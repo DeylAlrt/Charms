@@ -30,15 +30,19 @@ export default function AdminCallback() {
   }, []);
 
   return (
-    <main className="min-h-dvh grid place-items-center px-4 text-center">
-      {error ? (
-        <div className="space-y-3">
-          <p className="text-danger font-semibold">{error}</p>
-          <Link href="/admin" className="underline text-accent-blue">Back to sign in</Link>
-        </div>
-      ) : (
-        <p className="text-muted">Signing you in…</p>
-      )}
+    <main className="min-h-dvh grid place-items-center bg-navy px-6 text-center text-white">
+      <div className="max-w-sm space-y-4">
+        <p className="text-xs font-semibold uppercase tracking-[0.22em] text-pastel-blue">Navillera · Shop admin</p>
+        {error ? (
+          <>
+            <h1 className="font-serif text-3xl">This link didn’t work</h1>
+            <p className="text-white/75 leading-relaxed" role="alert">{error}</p>
+            <Link href="/admin" className="inline-block mt-2 font-semibold text-pastel-blue underline underline-offset-4 hover:text-white">Ask for a new link</Link>
+          </>
+        ) : (
+          <h1 className="font-serif text-3xl" role="status">Signing you in…</h1>
+        )}
+      </div>
     </main>
   );
 }

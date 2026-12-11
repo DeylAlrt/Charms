@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from 'react';
-import { api, INPUT, Note, PRIMARY, SECONDARY, chip, setOnSignedOut } from './adminUi';
+import { api, SECONDARY, chip, setOnSignedOut } from './adminUi';
+import AdminSignIn from './AdminSignIn';
 import ProductsTab from './ProductsTab';
 import OrdersTab from './OrdersTab';
 import PromosTab from './PromosTab';
@@ -32,8 +33,8 @@ export default function AdminClient() {
     setEmail(null);
   };
 
-  if (checking) return <main className="min-h-dvh grid place-items-center text-muted">Loading…</main>;
-  if (!email) return <SignIn />;
+  if (checking) return <main className="min-h-dvh bg-white" aria-busy="true" />;
+  if (!email) return <AdminSignIn />;
 
   return (
     <main className="min-h-dvh bg-sky-tint-light/60">
@@ -58,44 +59,3 @@ export default function AdminClient() {
   );
 }
 
-function SignIn() {
-  const [email, setEmail] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [sent, setSent] = useState(false);
-  const [note, setNote] = useState<{ text: string; type: 'error' | 'ok' } | null>(null);
-
-  const send = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (busy) return;
-    setBusy(true);
-    setNote(null);
-    const d = await api('POST', '/api/admin/sign-in', { email });
-    setBusy(false);
-    if (d.success) setSent(true);
-    else setNote({ text: d.error ?? 'Something went wrong — please try again.', type: 'error' });
-  };
-
-  return (
-    <main className="min-h-dvh grid place-items-center bg-sky-tint-light/60 px-4">
-      <div className="w-full max-w-sm bg-white rounded-3xl shadow-sm border border-navy/10 p-6 space-y-4">
-        <h1 className="text-2xl font-bold text-navy">Navillera admin</h1>
-        {sent ? (
-          <>
-            <p className="text-navy">If <b>{email}</b> is an admin email, a sign-in link is on its way.</p>
-            <p className="text-sm text-muted">Open the email and press the link — this page signs you in. The link works once and expires in an hour. Check spam if it doesn’t arrive.</p>
-            <button onClick={() => setSent(false)} className={SECONDARY}>Use another email</button>
-          </>
-        ) : (
-          <form onSubmit={send} className="space-y-3">
-            <label className="block">
-              <span className="block text-sm font-semibold text-navy mb-1">Email</span>
-              <input type="email" required autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} className={INPUT} />
-            </label>
-            <button disabled={busy} className={`${PRIMARY} w-full`}>{busy ? 'Sending…' : 'Email me a sign-in link'}</button>
-            <Note note={note} />
-          </form>
-        )}
-      </div>
-    </main>
-  );
-}

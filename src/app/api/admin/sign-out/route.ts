@@ -1,10 +1,8 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { clearSessionCookies, signOut } from '@/lib/customerAuth';
-import { ADMIN_COOKIES } from '@/lib/admin';
+import { NextResponse } from 'next/server';
+import { clearAdminCookie } from '@/lib/admin';
 
-export async function POST(request: NextRequest) {
-  await signOut(request, ADMIN_COOKIES);
-  const res = NextResponse.json({ success: true });
-  clearSessionCookies(res, ADMIN_COOKIES);
+export async function POST() {
+  const res = NextResponse.json({ success: true }, { headers: { 'Cache-Control': 'no-store' } });
+  clearAdminCookie(res);
   return res;
 }

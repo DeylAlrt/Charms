@@ -12,20 +12,17 @@ export default function AdminCallback() {
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.hash.slice(1));
+    const state = new URLSearchParams(window.location.search).get('state');
     // Remove the tokens from the address bar and history straight away
     history.replaceState(null, '', window.location.pathname);
-    if (params.get('error')) {
-      setError(params.get('error_description')?.replace(/\+/g, ' ') || 'That link has expired — please ask for a new one.');
+    if (params.get('error') || !state || !params.get('access_token')) {
+      setError('That link has expired or was already used — please ask for a new one.');
       return;
     }
     fetch('/api/admin/session', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        access_token: params.get('access_token'),
-        refresh_token: params.get('refresh_token'),
-        expires_in: params.get('expires_in'),
-      }),
+      body: JSON.stringify({ state, access_token: params.get('access_token') }),
     })
       .then(res => res.json())
       .then(d => (d.success ? window.location.replace('/admin') : setError(d.error || 'That link did not work — please ask for a new one.')))

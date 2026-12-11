@@ -1,27 +1,30 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { applyRenewal, emailForToken, setSessionCookies } from '@/lib/customerAuth';
-import { ADMIN_COOKIES, getAdmin, isAdminEmail } from '@/lib/admin';
+import { tooManyAttempts } from '@/lib/antiSpam';
+import { AdminError, getAdmin, isSameSite, setAdminCookie, startAdminSession } from '@/lib/admin';
+
+const NO_STORE = { 'Cache-Control': 'no-store' };
 
 /** Who's signed in to the admin panel ({ signedIn: false } if no one). */
 export async function GET(request: NextRequest) {
-  const admin = await getAdmin(request);
-  if (!admin) return NextResponse.json({ signedIn: false });
-  return applyRenewal(NextResponse.json({ signedIn: true, email: admin.email }), admin, ADMIN_COOKIES);
+  const email = getAdmin(request);
+  return NextResponse.json(email ? { signedIn: true, email } : { signedIn: false }, { headers: NO_STORE });
 }
 
-/** The sign-in link's session (from /admin/callback): checked with Supabase, then kept in the admin cookies. */
+/** The sign-in link's session and state (from /admin/callback) → the admin cookie. See src/lib/admin.ts. */
 export async function POST(request: NextRequest) {
-  const body = await request.json().catch(() => ({}));
-  const { access_token, refresh_token } = body;
-  const expires_in = Number(body.expires_in) || 3600;
-  if (typeof access_token !== 'string' || typeof refresh_token !== 'string') {
-    return NextResponse.json({ success: false, error: 'That link is incomplete — please ask for a new one.' }, { status: 400 });
+  try {
+    if (!isSameSite(request)) return NextResponse.json({ success: false, error: 'Not allowed.' }, { status: 403, headers: NO_STORE });
+    if (tooManyAttempts(request, 'admin-session', 10)) {
+      return NextResponse.json({ success: false, error: 'Too many tries — please wait a few minutes.' }, { status: 429, headers: NO_STORE });
+    }
+    const body = await request.json().catch(() => ({}));
+    const email = await startAdminSession(body?.state, body?.access_token);
+    const res = NextResponse.json({ success: true }, { headers: NO_STORE });
+    setAdminCookie(res, email);
+    return res;
+  } catch (err) {
+    if (!(err instanceof AdminError)) console.error('Admin sign-in failed:', err);
+    const error = err instanceof AdminError ? err.message : 'Something went wrong — please ask for a new link.';
+    return NextResponse.json({ success: false, error }, { status: err instanceof AdminError ? 401 : 500, headers: NO_STORE });
   }
-  const email = await emailForToken(access_token);
-  if (!email || !isAdminEmail(email)) {
-    return NextResponse.json({ success: false, error: 'That link has expired or is not for an admin — please ask for a new one.' }, { status: 401 });
-  }
-  const res = NextResponse.json({ success: true, email });
-  setSessionCookies(res, { access_token, refresh_token, expires_in }, ADMIN_COOKIES);
-  return res;
 }

@@ -9,7 +9,7 @@ let onSignedOut: () => void = () => {};
 export const setOnSignedOut = (fn: () => void) => { onSignedOut = fn; };
 
 /** A request to the admin API. Never throws: a lost connection comes back as an error to show. */
-export async function api(method: 'GET' | 'POST' | 'PATCH', url: string, body?: unknown): Promise<ApiResult> {
+export async function api(method: 'GET' | 'POST' | 'PATCH' | 'DELETE', url: string, body?: unknown): Promise<ApiResult> {
   try {
     const res = await fetch(url, {
       method,

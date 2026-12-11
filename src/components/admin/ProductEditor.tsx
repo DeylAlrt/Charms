@@ -49,17 +49,32 @@ const formOf = (p: AdminProduct | null): Form => ({
 const MAX_PHOTO_MB = 10;
 
 /** Adds a product (product = null) or edits one: its details and, optionally, a new photo. */
-export default function ProductEditor({ product, products, onClose, onSaved }: {
+export default function ProductEditor({ product, products, onClose, onSaved, onDeleted }: {
   product: AdminProduct | null;
   products: AdminProduct[];
   onClose: () => void;
   onSaved: (product: AdminProduct, problem: string | null) => void;
+  onDeleted: (product: AdminProduct) => void;
 }) {
   const [form, setForm] = useState<Form>(() => formOf(product));
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [note, setNote] = useState<{ text: string; type: 'error' } | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+
+  const remove = async () => {
+    if (!product || busy) return;
+    setBusy('Deleting…');
+    setNote(null);
+    const d = await api('DELETE', '/api/admin/products', { id: product.id });
+    setBusy(null);
+    if (d.success) onDeleted(product);
+    else {
+      setConfirmDelete(false);
+      setNote({ text: d.error ?? 'Could not delete — please try again.', type: 'error' });
+    }
+  };
 
   const sections = useMemo(() => [...new Set(products.map(p => p.section))].sort(), [products]);
   const builderCategories = useMemo(() => [...new Set(products.map(p => p.builder_category).filter(Boolean) as string[])].sort(), [products]);
@@ -202,11 +217,32 @@ export default function ProductEditor({ product, products, onClose, onSaved }: {
         </div>
 
         <Note note={note} />
-        <div className="flex flex-wrap items-center gap-2 justify-end">
-          {busy && <span className="text-sm text-muted mr-auto" role="status">{busy}</span>}
-          <button type="button" onClick={onClose} disabled={!!busy} className={SECONDARY}>Cancel</button>
-          <button disabled={!!busy} className={PRIMARY}>{product ? 'Save changes' : 'Add product'}</button>
-        </div>
+        {confirmDelete && product ? (
+          <div role="alertdialog" aria-labelledby="delete-title" className="rounded-2xl border border-danger/30 bg-danger/5 p-4 space-y-3">
+            <p id="delete-title" className="font-semibold text-navy">Delete “{product.name}” for good?</p>
+            <p className="text-sm text-navy/75">
+              It disappears from both sites and this list, and can’t be brought back — you’d have to add it again.
+              Past orders keep it. To take it off the sites for now, switch off “Shown on the sites” instead.
+            </p>
+            <div className="flex flex-wrap gap-2 justify-end">
+              <button type="button" onClick={() => setConfirmDelete(false)} disabled={!!busy} className={SECONDARY}>Keep it</button>
+              <button type="button" onClick={remove} disabled={!!busy} className="lift min-h-11 px-5 rounded-full bg-danger text-white font-bold hover:bg-danger/85 disabled:opacity-60">
+                {busy ? 'Deleting…' : 'Delete product'}
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div className="flex flex-wrap items-center gap-2 justify-end">
+            {product && !busy && (
+              <button type="button" onClick={() => setConfirmDelete(true)} className="mr-auto min-h-11 px-2 text-sm font-semibold text-danger hover:underline underline-offset-4">
+                Delete product
+              </button>
+            )}
+            {busy && <span className="text-sm text-muted mr-auto" role="status">{busy}</span>}
+            <button type="button" onClick={onClose} disabled={!!busy} className={SECONDARY}>Cancel</button>
+            <button disabled={!!busy} className={PRIMARY}>{product ? 'Save changes' : 'Add product'}</button>
+          </div>
+        )}
       </form>
     </div>
   );

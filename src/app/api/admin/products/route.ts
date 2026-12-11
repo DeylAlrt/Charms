@@ -1,5 +1,5 @@
 import { adminRoute, bodyOf } from '@/lib/admin';
-import { addProduct, listProducts, updateProduct } from '@/lib/adminProducts';
+import { addProduct, deleteProduct, listProducts, updateProduct } from '@/lib/adminProducts';
 
 // Making the pictures can take a few seconds
 export const maxDuration = 60;
@@ -15,3 +15,6 @@ export const PATCH = adminRoute(async (request) => {
   const { id, ...fields } = await bodyOf(request);
   return updateProduct(id, fields);
 });
+
+/** Deletes a product for good: { id }. */
+export const DELETE = adminRoute(async (request) => deleteProduct((await bodyOf(request)).id));

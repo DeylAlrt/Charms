@@ -207,3 +207,19 @@ export async function updateProduct(id: unknown, input: Record<string, unknown>)
   tellSites();
   return { product: toProduct(row), problem };
 }
+
+/**
+ * Deletes a product for good. Its pictures stay in storage, so past orders
+ * (My Orders, order emails) still show them; orders keep their own copy of
+ * the name and price.
+ */
+export async function deleteProduct(id: unknown) {
+  if (typeof id !== 'string' || !/^[0-9a-f-]{36}$/.test(id)) throw new AdminError('That product was not found.');
+  const rows = await supabase<{ name: string }[]>(`/rest/v1/products?id=eq.${id}&select=name`, {
+    method: 'DELETE',
+    headers: { Prefer: 'return=representation' },
+  });
+  if (rows.length === 0) throw new AdminError('That product was not found — it may already be deleted.');
+  tellSites();
+  return { deleted: rows[0].name };
+}

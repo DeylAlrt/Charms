@@ -45,6 +45,12 @@ export default function ProductsTab() {
       : { text: `Saved “${product.name}”. The sites show it within a minute.`, type: 'ok' });
   };
 
+  const deleted = (product: AdminProduct) => {
+    setProducts(list => list?.filter(p => p.id !== product.id) ?? null);
+    setEditing(null);
+    setNote({ text: `Deleted “${product.name}”. It’s gone from the sites within a minute.`, type: 'ok' });
+  };
+
   const quickSet = async (p: AdminProduct, fields: Partial<AdminProduct>) => {
     setSaving(p.id);
     setProducts(list => list?.map(x => (x.id === p.id ? { ...x, ...fields } : x)) ?? null);
@@ -121,6 +127,7 @@ export default function ProductsTab() {
           products={products}
           onClose={() => setEditing(null)}
           onSaved={saved}
+          onDeleted={deleted}
         />
       )}
     </div>

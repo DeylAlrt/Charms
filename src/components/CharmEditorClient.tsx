@@ -11,26 +11,27 @@ import type { Charm } from './charmEditorUtils';
 import { applyBuilderProducts, type ProductRow } from './liveProducts';
 
 type Props = {
-  charmFiles: string[];
   /** The products from Supabase (or the backup copy). */
   products: ProductRow[];
 };
 
-export default function CharmEditorClient({ charmFiles, products }: Props) {
+export default function CharmEditorClient({ products }: Props) {
   // Before anything reads the charm list: fill it with the products.
   applyBuilderProducts(products);
 
   const bracelet = useBracelet();
+
+  // The bracelet spot the customer tapped. While one is picked, the next
+  // charm tapped in the catalog goes into that exact spot.
+  const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
+
   const checkout = useCheckout({
     bracelet: bracelet.bracelet,
     maxSlots: bracelet.maxSlots,
     selectedBaseColor: bracelet.selectedBaseColor,
     subtotal: bracelet.subtotal,
+    onOrderPlaced: () => { bracelet.reset(); setSelectedIndex(null); },
   });
-
-  // The bracelet spot the customer tapped. While one is picked, the next
-  // charm tapped in the catalog goes into that exact spot.
-  const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
 
   // Forget the picked spot if it no longer exists (smaller bracelet size)
   useEffect(() => {
@@ -52,7 +53,8 @@ export default function CharmEditorClient({ charmFiles, products }: Props) {
   return (
     <div
       className="h-screen bg-gradient-to-br from-sky-tint-light via-white to-white flex flex-col overflow-hidden select-none touch-none"
-      onContextMenu={(e) => e.preventDefault()}
+      // No long-press / right-click menu on the charms, but text fields keep theirs (for Paste)
+      onContextMenu={(e) => { if (!(e.target as HTMLElement).closest('input, textarea')) e.preventDefault(); }}
     >
       <SiteHeader cartCount={cartCount} onOpenCart={checkout.openCart} />
 
@@ -77,7 +79,7 @@ export default function CharmEditorClient({ charmFiles, products }: Props) {
           onSelectIndex={setSelectedIndex}
         />
 
-        <CharmCatalog charmFiles={charmFiles} onAddCharm={handleAddCharm} />
+        <CharmCatalog onAddCharm={handleAddCharm} />
       </div>
 
       <CartDrawer

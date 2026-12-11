@@ -1,16 +1,17 @@
 import { getCatalogueEntry } from '@/components/charmCatalogue';
 import { getDeliveryOption } from '@/components/charmEditor/orderOptions';
 import { isTwinChain } from '@/components/charmEditor/twinChains';
+import { BRACELET_SIZES } from '@/components/charmEditor/braceletSizes';
 import { WATCH_LINKS, getWatch } from '@/components/charmEditor/watches';
 
 /**
- * Order pricing shared by the cart (for display) and the server (for
- * charging). The server never trusts a total sent from the browser — it
- * recomputes it here from the catalogue prices, delivery option and promo
- * code, so an edited request can't change what Ziina charges.
+ * Builder order pricing, on the server. It never trusts a total sent from the
+ * browser — it recomputes it here from the catalogue prices, delivery option
+ * and promo code, so an edited request can't change what Ziina charges.
  */
 
-export const BRACELET_SLOT_COUNTS = [16, 18, 20, 22];
+/** The bracelet sizes the builder offers, in links. */
+const SLOT_COUNTS: number[] = Object.values(BRACELET_SIZES);
 
 export type PricedOrder = {
   subtotal: number;      // charms, after any promo discount
@@ -25,13 +26,13 @@ const round2 = (n: number) => Math.round(n * 100) / 100;
  * `slots` is the image path of every link on the bracelet, in order —
  * empty spots are sent as the plain link in the chosen colour, which is
  * how they're made (and priced).
+ * `discountPercent` is the fraction off the charms (0.05 = 5%), from a promo code already checked with Supabase.
  * Throws an Error with a customer-readable message if anything is invalid.
  */
-/** `discountPercent`: the fraction off the charms (0.05 = 5%), from a promo code already checked with Supabase. */
 export function priceOrder(params: { slots: unknown; deliveryOptionId: unknown; discountPercent?: number }): PricedOrder {
   const { slots, deliveryOptionId, discountPercent = 0 } = params;
 
-  if (!Array.isArray(slots) || !BRACELET_SLOT_COUNTS.includes(slots.length)) {
+  if (!Array.isArray(slots) || !SLOT_COUNTS.includes(slots.length)) {
     throw new Error('Invalid bracelet size.');
   }
 

@@ -279,6 +279,8 @@ export class BraceletRenderer {
     if (!p) {
       p = new Promise((resolve, reject) => {
         const img = new Image();
+        // The pictures are on another site (Supabase): without this the browser won't let WebGL use them
+        img.crossOrigin = 'anonymous';
         img.onload = () => resolve(img);
         img.onerror = () => reject(new Error(`Couldn't load ${src}`));
         img.src = src;

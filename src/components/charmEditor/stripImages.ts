@@ -1,13 +1,17 @@
-import data from './stripImages.json';
+import { PICTURES_URL } from '@/lib/supabaseConfig';
 
 /**
- * Bracelet-strip pictures made by `npm run strip-images` (scripts/build-strip-images.mjs):
- * every link is the same width in them, with whatever hangs from it below.
+ * The product pictures, in Supabase Storage (made from each photo when it's
+ * uploaded — see src/lib/charmPictures.mjs): the photo, a thumbnail, and the
+ * bracelet picture(s), where every link is the same width with whatever hangs
+ * from it below. Where the link sits in a bracelet picture comes with the
+ * product (products.picture).
  */
 
 type Point = { x: number; y: number };
 type Entry = { w: number; h: number; x: number; y: number; lh: number; hl?: number; hr?: number; full?: boolean };
 type TwinEntry = { halves: (Entry & { anchor: Point })[] };
+type WatchEntry = { w: number; h: number; linkHeight: number; linkMiddle: number; faceLeft: number; faceRight: number };
 
 export type StripPicture = {
   src: string;
@@ -28,34 +32,45 @@ export type StripPicture = {
   anchor?: Point;
 };
 
-export const LINK_W: number = data.linkWidth;
+/** Width of every link in the bracelet pictures (LINK_W in src/lib/charmPictures.mjs). */
+export const LINK_W = 200;
 
-const images = data.images as Record<string, Entry | TwinEntry>;
+const isWebLink = (file: string) => /^https?:\/\//i.test(file);
 
-const stripUrl = (filename: string, suffix: string) =>
-  `/charms-strip/${filename.replace(/\.png$/i, suffix + '.webp').split('/').map(encodeURIComponent).join('/')}`;
+/** "Concave Links/Concave_Silver_Links (1).png" → "Concave%20Links/Concave_Silver_Links%20(1)" */
+const encodedBase = (file: string) => file.replace(/\.(png|jpe?g|webp)$/i, '').split('/').map(encodeURIComponent).join('/');
 
-/** The strip picture for a charm (or one half of a twin chain), or null if it has none. */
+/** The photo (at most 1200 px), or the full link for a photo given as one. */
+export const photoUrl = (file: string) => (isWebLink(file) ? file : `${PICTURES_URL}/photos/${encodedBase(file)}.webp`);
+
+/** A small square copy of the photo, for the charm list, cart and orders. */
+export const thumbUrl = (file: string) => (isWebLink(file) ? file : `${PICTURES_URL}/thumbs/${encodedBase(file)}.webp`);
+
+const stripUrl = (file: string, suffix = '') => `${PICTURES_URL}/strip/${encodedBase(file)}${suffix}.webp`;
+
+// Each product's bracelet picture measurements, from the products (see liveProducts.ts)
+let pictures = new Map<string, Entry | TwinEntry | WatchEntry>();
+
+/** Switches to these products' pictures. */
+export function setPictures(list: { file: string; picture: unknown }[]) {
+  pictures = new Map(list.filter(p => p.picture).map(p => [p.file, p.picture as Entry | TwinEntry | WatchEntry]));
+}
+
+/** The bracelet picture for a charm (or one half of a twin chain), or null if it has none. */
 export function getStripPicture(filename: string, half?: 0 | 1): StripPicture | null {
-  const entry = images[filename];
-  if (!entry) return null;
+  const entry = pictures.get(filename);
+  if (!entry || 'faceLeft' in entry) return null;
   if ('halves' in entry) {
     const h = half ?? 0;
     return { ...entry.halves[h], src: stripUrl(filename, h === 0 ? '__a' : '__b') };
   }
-  return { ...entry, src: stripUrl(filename, '') };
+  return { ...entry, src: stripUrl(filename) };
 }
 
-const thumbs = new Set(data.thumbs);
-
-/**
- * A small copy of a charm's photo for the charm list and cart (the originals
- * are up to 4 MB each). Falls back to the full photo for a charm added since
- * the last `npm run strip-images`.
- */
-export function thumbUrl(filename: string, fallback: string): string {
-  if (!thumbs.has(filename)) return fallback;
-  return `/charms-thumb/${filename.replace(/\.png$/i, '.webp').split('/').map(encodeURIComponent).join('/')}`;
+/** The sideways watch picture, or null. */
+export function getWatchPicture(file: string): (WatchEntry & { src: string }) | null {
+  const entry = pictures.get(file);
+  return entry && 'faceLeft' in entry ? { ...entry, src: stripUrl(file) } : null;
 }
 
 /**
@@ -64,7 +79,7 @@ export function thumbUrl(filename: string, fallback: string): string {
  * ready by the time the tap completes and the charm pops onto the bracelet.
  */
 export function preloadStripPicture(filename: string) {
-  const halves: (0 | 1 | undefined)[] = 'halves' in (images[filename] ?? {}) ? [0, 1] : [undefined];
+  const halves: (0 | 1 | undefined)[] = 'halves' in (pictures.get(filename) ?? {}) ? [0, 1] : [undefined];
   for (const half of halves) {
     const pic = getStripPicture(filename, half);
     if (pic) new Image().src = pic.src;

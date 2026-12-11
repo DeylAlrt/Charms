@@ -30,48 +30,12 @@
   --color-muted: #5a6b85;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
 body {
   background: var(--background);
   color: var(--foreground);
   font-family: var(--font-sans), system-ui, sans-serif;
 }
 
-/* FORCE RGB COLORS FOR SCREENSHOT COMPATIBILITY */
-* {
-  color-interpolation: sRGB !important;
-  color-rendering: optimizeSpeed !important;
-}
-
-/* Fallback for Next.js 15 default background */
-:root {
-  --background: rgb(255, 255, 255);
-  --foreground: rgb(26, 42, 68);
-}
-
-/* This forces the browser to convert all modern colors to standard RGB */
-/* It acts as a shield for older libraries like html2canvas */
-@media screen {
-  :root {
-    color-interpolation: sRGB !important;
-  }
-}
-
-/*
- * Hides the native scrollbar on an otherwise-scrollable element. Used on the
- * bracelet strip (which draws its own draggable bar instead — see
- * BraceletStrip.tsx — so the native one doesn't double up with it, which
- * happened on devices that report a coarse pointer but still render a real
- * OS scrollbar, e.g. a Windows touchscreen) and on the category row (which
- * scrolls natively but hides the bar for a cleaner look, matching the
- * jump-nav row on navilleracharms.vercel.app's collection page).
- */
 /*
  * Hover animations, matching navilleracharms.vercel.app. Only `translate` and
  * `scale` are animated (no layout work, so no lag), and only on devices with
@@ -96,6 +60,15 @@ body {
   }
 }
 
+/*
+ * Hides the native scrollbar on an otherwise-scrollable element. Used on the
+ * bracelet strip (which draws its own draggable bar instead — see
+ * BraceletStrip.tsx — so the native one doesn't double up with it, which
+ * happened on devices that report a coarse pointer but still render a real
+ * OS scrollbar, e.g. a Windows touchscreen) and on the category row (which
+ * scrolls natively but hides the bar for a cleaner look, matching the
+ * jump-nav row on navilleracharms.vercel.app's collection page).
+ */
 .no-scrollbar {
   scrollbar-width: none;
   -ms-overflow-style: none;
@@ -123,15 +96,6 @@ body {
   animation: bracelet-scrollbar-flutter 1.6s ease-in-out infinite;
 }
 
-.screenshot-safe-zone * {
-  color: #000 !important;
-  background-image: none !important;
-  background-color: #ffffff !important; /* <--- ADD THIS */
-  border-color: #d1d5db !important;
-  box-shadow: none !important;
-  text-shadow: none !important;
-  appearance: none !important;        /* <--- ADD THIS */
-}
 /* Loading skeleton: charm pictures shimmer until they arrive (same look as
    the main site's Css_Folder/skeleton.css). Only the background moves. */
 .sk {
@@ -163,8 +127,6 @@ body {
   from { scale: 0.4; opacity: 0; }
   to { scale: 1; opacity: 1; }
 }
-
-
 
 /* Size / colour menus (PickerMenu): a quick drop-in when they open */
 .picker-pop {

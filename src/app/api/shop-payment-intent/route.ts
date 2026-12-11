@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { loadLiveProducts } from '@/lib/products';
 import { createPaymentIntent } from '@/lib/ziina';
-import { DiscountInvalidError, OutOfStockError, resolveDiscount, saveOrder } from '@/lib/orderStore';
+import { DiscountInvalidError, resolveDiscount, saveOrder } from '@/lib/orderStore';
 import { checkSpam, noteSend, text } from '@/lib/antiSpam';
 import { CORS_HEADERS, readShopOrder, shopRecord } from '@/lib/shopOrder';
 
@@ -68,12 +68,11 @@ export async function POST(request: NextRequest) {
       failureUrl: returnUrl(body.returnPath, 'failed'),
     });
 
-    const { record, stockLines } = shopRecord(order, PAYMENT, intent.id);
+    const { record } = shopRecord(order, PAYMENT, intent.id);
     try {
-      await saveOrder(record, stockLines, false);
+      await saveOrder(record, false);
     } catch (err) {
       if (err instanceof DiscountInvalidError) return NextResponse.json({ success: false, error: err.message, promoInvalid: true }, { status: 400, headers });
-      if (err instanceof OutOfStockError) return fail(err.message, 409);
       // Without the saved order, a payment couldn't be matched to it — so don't send the customer to pay.
       console.error('Could not save the Ziina order in Supabase:', err);
       return fail('Online payment is unavailable right now — please choose Cash on Delivery or Bank Transfer.', 503);

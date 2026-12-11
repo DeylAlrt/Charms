@@ -8,17 +8,15 @@ import { partnerOf } from './twinChains';
 import { baseColorOptions, charmImageUrl, plainCharmFile, type BaseColor, type Charm } from '../charmEditorUtils';
 import { useBraceletScrollbar } from './useBraceletScrollbar';
 import FullDesignModal from './FullDesignModal';
-import { BRACELET_SIZES, BRACELET_SIZE_INFO } from './useBracelet';
+import { BRACELET_SIZES, BRACELET_SIZE_INFO, type BraceletSize } from './braceletSizes';
 import PickerMenu from './PickerMenu';
 import { thumbUrl } from './stripImages';
-
-type BraceletSize = keyof typeof BRACELET_SIZES;
 
 /** A small picture of the plain link in this colour, for the colour menu. */
 function ColorSwatch({ color }: { color: BaseColor }) {
   const file = plainCharmFile(color);
   // eslint-disable-next-line @next/next/no-img-element
-  return <img src={thumbUrl(file, charmImageUrl(file))} alt="" draggable={false} className="w-full h-full object-contain scale-110" />;
+  return <img src={thumbUrl(file)} alt="" draggable={false} className="w-full h-full object-contain scale-110" />;
 }
 
 
@@ -272,14 +270,14 @@ export default function BraceletStrip({
                 detail: w.soldOut ? 'Sold out' : `${w.price.toFixed(2)} AED · in the middle, takes ${WATCH_LINKS} links`,
                 disabled: !!w.soldOut,
                 // eslint-disable-next-line @next/next/no-img-element
-                icon: <img src={thumbUrl(w.file, charmImageUrl(w.file))} alt="" draggable={false} className="w-full h-full object-contain" />,
+                icon: <img src={thumbUrl(w.file)} alt="" draggable={false} className="w-full h-full object-contain" />,
               })),
             ]}
           >
             <span className="w-6 h-6 rounded-full bg-sky-tint-light flex items-center justify-center overflow-hidden">
               {watch
                 // eslint-disable-next-line @next/next/no-img-element
-                ? <img src={thumbUrl(watch, charmImageUrl(watch))} alt="" draggable={false} className="w-full h-full object-contain" />
+                ? <img src={thumbUrl(watch)} alt="" draggable={false} className="w-full h-full object-contain" />
                 : <WatchIcon />}
             </span>
             <span className="hidden sm:inline whitespace-nowrap">{watch ? getWatch(watch)?.name : 'No watch'}</span>

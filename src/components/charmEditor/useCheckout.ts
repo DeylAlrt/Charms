@@ -18,6 +18,8 @@ type CheckoutContext = {
   maxSlots: number;
   selectedBaseColor: BaseColor;
   subtotal: number;
+  /** Called once an order has gone through, to start a fresh bracelet. */
+  onOrderPlaced: () => void;
 };
 
 /**
@@ -25,9 +27,9 @@ type CheckoutContext = {
  * the checkout form's fields, the promo code, and submitting the finished
  * order — mirrors the drawer on navilleracharms.com's collection page
  * (Js_Folder/cart.js). The order is sent to the server, which works out the
- * price, the email and the sheet row from the bracelet itself.
+ * price and the order email from the bracelet itself.
  */
-export function useCheckout({ bracelet, maxSlots, selectedBaseColor, subtotal }: CheckoutContext) {
+export function useCheckout({ bracelet, maxSlots, selectedBaseColor, subtotal, onOrderPlaced }: CheckoutContext) {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [view, setView] = useState<'items' | 'form'>('items');
 
@@ -63,10 +65,11 @@ export function useCheckout({ bracelet, maxSlots, selectedBaseColor, subtotal }:
 
   // Ziina is paid on Ziina's own page; Cash on Delivery and Bank Transfer
   // just send the order, and the details follow on WhatsApp.
-  const [ziinaSubmitting, setZiinaSubmitting] = useState(false);
-  const [ziinaEmbedUrl, setZiinaEmbedUrl] = useState<string | null>(null);
   const [ziinaResult, setZiinaResult] = useState<'success' | 'failed' | 'canceled' | null>(null);
-  const ziinaIframeRef = useRef<HTMLIFrameElement | null>(null);
+
+  // The latest onOrderPlaced, for the effect below (which runs once)
+  const onOrderPlacedRef = useRef(onOrderPlaced);
+  onOrderPlacedRef.current = onOrderPlaced;
 
   // Back from Ziina's payment page (?ziina=success / cancel / failed): show
   // the result and tidy the address bar. The order itself is only confirmed
@@ -78,6 +81,7 @@ export function useCheckout({ bracelet, maxSlots, selectedBaseColor, subtotal }:
     if (!outcome) return;
     if (outcome === 'success') {
       setZiinaResult('success');
+      onOrderPlacedRef.current();
     } else if (outcome === 'cancel') {
       setZiinaResult('canceled');
     } else if (outcome === 'failed') {
@@ -86,34 +90,6 @@ export function useCheckout({ bracelet, maxSlots, selectedBaseColor, subtotal }:
     params.delete('ziina');
     const query = params.toString();
     window.history.replaceState(null, '', window.location.pathname + (query ? '?' + query : '') + window.location.hash);
-  }, []);
-
-  // Listens for Ziina's embedded-checkout postMessage events. The order
-  // itself isn't confirmed here — that only happens once the Ziina webhook
-  // re-verifies payment status server-side — this just drives the UI.
-  useEffect(() => {
-    function handleZiinaMessage(event: MessageEvent) {
-      const iframe = ziinaIframeRef.current;
-      if (!iframe || event.source !== iframe.contentWindow) return;
-      if (event.origin !== 'https://pay.ziina.com') return;
-
-      const { type, data } = (event.data || {}) as { type?: string; data?: { status?: string } };
-      if (type !== 'ZIINA_PAYMENT_STATUS_CHANGE') return;
-
-      if (data?.status === 'COMPLETED') {
-        setZiinaResult('success');
-        setZiinaEmbedUrl(null);
-      } else if (data?.status === 'FAILED') {
-        setZiinaResult('failed');
-        setZiinaEmbedUrl(null);
-      } else if (data?.status === 'CANCELED') {
-        setZiinaResult('canceled');
-        setZiinaEmbedUrl(null);
-      }
-    }
-
-    window.addEventListener('message', handleZiinaMessage);
-    return () => window.removeEventListener('message', handleZiinaMessage);
   }, []);
 
   const openCart = () => {
@@ -187,7 +163,7 @@ export function useCheckout({ bracelet, maxSlots, selectedBaseColor, subtotal }:
     return null;
   };
 
-  /** Sends the order to the server; it works out the price, the email and the sheet row from the bracelet itself. */
+  /** Sends the order to the server; it works out the price and the order email from the bracelet itself. */
   const postOrder = async (url: string): Promise<{ success: boolean; error?: string; redirect_url?: string; orderNumber?: number | null; promoInvalid?: boolean }> => {
     try {
       const response = await fetch(url, {
@@ -230,7 +206,6 @@ export function useCheckout({ bracelet, maxSlots, selectedBaseColor, subtotal }:
     setOrderStatus(null);
 
     if (paymentMethod === 'ziina') {
-      setZiinaSubmitting(true);
       try {
         const data = await postOrder('/api/create-payment-intent');
         if (data.promoInvalid) {
@@ -249,7 +224,6 @@ export function useCheckout({ bracelet, maxSlots, selectedBaseColor, subtotal }:
       } catch (error) {
         setOrderStatus({ text: 'Could not start online payment: ' + getErrorMessage(error), type: 'error' });
       } finally {
-        setZiinaSubmitting(false);
         setSubmitting(false);
       }
       return;
@@ -277,7 +251,11 @@ export function useCheckout({ bracelet, maxSlots, selectedBaseColor, subtotal }:
       setPromoInput('');
       setPromoMessage(null);
       resetForm();
-      setTimeout(() => setDrawerOpen(false), 3500);
+      // Leave the thank-you showing for a moment, then close and start a fresh bracelet
+      setTimeout(() => {
+        setDrawerOpen(false);
+        onOrderPlacedRef.current();
+      }, 3500);
     } catch (error) {
       console.error('Sending the order failed:', error);
       setOrderStatus({ text: 'Sorry, something went wrong sending your order: ' + getErrorMessage(error), type: 'error' });
@@ -304,11 +282,7 @@ export function useCheckout({ bracelet, maxSlots, selectedBaseColor, subtotal }:
     backToItems,
     paymentMethod,
     setPaymentMethod,
-    ziinaSubmitting,
-    ziinaEmbedUrl,
-    setZiinaEmbedUrl,
     ziinaResult,
-    ziinaIframeRef,
     closeZiinaResult,
     form: {
       customerName, setCustomerName,
@@ -324,7 +298,6 @@ export function useCheckout({ bracelet, maxSlots, selectedBaseColor, subtotal }:
     promo: {
       input: promoInput, setInput: setPromoInput,
       message: promoMessage,
-      applied: appliedPromo,
       checking: promoChecking,
       apply: applyPromoCode,
     },

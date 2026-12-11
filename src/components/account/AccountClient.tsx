@@ -5,15 +5,24 @@ import Link from 'next/link';
 import SiteHeader from '../SiteHeader';
 import OrderCard, { ContactUs, type CustomerOrder } from './OrderCard';
 import CodeBoxes from './CodeBoxes';
+import { HoneypotField } from '../charmEditor/HumanCheck';
 
 type Step = 'loading' | 'email' | 'code' | 'orders';
+
+/** Digits in the sign-in code — must match Supabase → Authentication → Sign In / Providers → Email → Email OTP Length. */
+const CODE_LENGTH = 8;
 
 const INPUT = 'min-h-[52px] px-4 border-2 border-navy rounded-xl text-base text-navy outline-none focus:border-accent-blue bg-white';
 const PRIMARY = 'lift min-h-[52px] px-6 rounded-full bg-navy text-white text-lg font-bold hover:bg-pastel-blue hover:text-navy disabled:opacity-70';
 
+/** Posts to the server. Never throws: a lost connection comes back as an error to show. */
 async function post(url: string, body: unknown) {
-  const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-  return res.json().catch(() => ({ success: false, error: 'No answer from the server — please try again.' }));
+  try {
+    const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    return await res.json().catch(() => ({ success: false, error: 'No answer from the server — please try again.' }));
+  } catch {
+    return { success: false, error: 'We could not reach the server — please check your connection and try again.' };
+  }
 }
 
 /** navillera.vercel.app/account — sign in with an email code, then see and cancel your orders. */
@@ -58,9 +67,9 @@ export default function AccountClient() {
     setMessage({ text: `We sent a code to ${email.trim()}. It can take a minute — check your spam folder too.`, type: 'info' });
   };
 
-  /** Checks the code — runs by itself once all six boxes are filled. */
+  /** Checks the code — runs by itself once every box is filled. */
   const checkCode = async (value: string = code) => {
-    if (busy || value.length < 6) return;
+    if (busy || value.length < CODE_LENGTH) return;
     setBusy(true);
     setMessage(null);
     const data = await post('/api/account/verify', { email, code: value });
@@ -122,9 +131,7 @@ export default function AccountClient() {
               Email address
               <input type="email" autoComplete="email" required value={email} onChange={e => setEmail(e.target.value)} placeholder="you@example.com" className={INPUT} />
             </label>
-            <div aria-hidden="true" style={{ position: 'absolute', left: '-10000px', width: 1, height: 1, overflow: 'hidden' }}>
-              <label>Website <input type="text" tabIndex={-1} autoComplete="off" value={website} onChange={e => setWebsite(e.target.value)} /></label>
-            </div>
+            <HoneypotField value={website} onChange={setWebsite} />
             <button type="submit" disabled={busy || !email.trim()} className={PRIMARY}>{busy ? 'Sending…' : 'Send me a code'}</button>
           </form>
         )}
@@ -132,8 +139,8 @@ export default function AccountClient() {
         {step === 'code' && (
           <form onSubmit={e => { e.preventDefault(); checkCode(); }} noValidate className="rounded-3xl bg-white shadow-[0_6px_24px_rgba(15,42,79,0.08)] p-6 flex flex-col gap-4">
             <p className="font-semibold text-navy">Code from the email</p>
-            <CodeBoxes value={code} onChange={setCode} onComplete={checkCode} disabled={busy} />
-            <button type="submit" disabled={busy || code.length < 6} className={PRIMARY}>{busy ? 'Checking…' : 'Sign in'}</button>
+            <CodeBoxes length={CODE_LENGTH} value={code} onChange={setCode} onComplete={checkCode} disabled={busy} />
+            <button type="submit" disabled={busy || code.length < CODE_LENGTH} className={PRIMARY}>{busy ? 'Checking…' : 'Sign in'}</button>
             <button type="button" onClick={() => { setStep('email'); setMessage(null); }} className="text-sm text-muted underline underline-offset-2 hover:text-navy self-center">
               Use a different email or send a new code
             </button>

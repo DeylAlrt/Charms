@@ -119,7 +119,7 @@ export function StripCharmPicture({ charm, mirrored = false, meet, gapPx = 0 }: 
       {!loaded && charm.half === undefined && (
         // eslint-disable-next-line @next/next/no-img-element
         <img
-          src={thumbUrl(charm.filename, charm.img)}
+          src={thumbUrl(charm.filename)}
           alt=""
           draggable={false}
           className="absolute inset-0 w-full h-full object-contain select-none pointer-events-none"

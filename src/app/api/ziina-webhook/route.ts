@@ -9,8 +9,8 @@ import { markEmailSent, markOrderPaid, orderLinkToken, withOrderNumber } from '@
  * The webhook body is never trusted for the payment status: it's only used to
  * learn the payment id, and the real status is fetched from Ziina directly
  * (server to server, with the secret key). So a forged call can't fake a
- * payment. Once paid, the order in Supabase is marked 'paid' (taking its
- * stock) and the order email is sent — once, even if Ziina repeats the call.
+ * payment. Once paid, the order in Supabase is marked 'paid' and the
+ * order email is sent — once, even if Ziina repeats the call.
  */
 
 /** The payment id — the exact payload shape isn't fully documented, so a few likely places are checked. */

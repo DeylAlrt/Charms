@@ -18,12 +18,17 @@ export default function OrderLinkClient({ token }: { token: string }) {
   }, [token]);
 
   const cancel = async (reason: string): Promise<string | null> => {
-    const res = await fetch(`/api/order/${encodeURIComponent(token)}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ reason }),
-    });
-    const data = await res.json().catch(() => ({ success: false }));
+    let data;
+    try {
+      const res = await fetch(`/api/order/${encodeURIComponent(token)}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ reason }),
+      });
+      data = await res.json().catch(() => ({ success: false }));
+    } catch {
+      return 'We could not reach the server — please check your connection and try again.';
+    }
     if (data.order) setOrder(data.order);
     return data.success ? null : data.error || 'Something went wrong — please try again.';
   };

@@ -1,0 +1,158 @@
+"use client";
+
+import { useEffect, useState } from 'react';
+import { thumbUrl } from '../charmEditor/stripImages';
+import { api, Note, chip, money } from './adminUi';
+
+type Order = {
+  id: string;
+  order_number: number;
+  created_at: string;
+  source: 'builder' | 'shop';
+  status: string;
+  payment_method: 'ziina' | 'cod' | 'bank';
+  customer_name: string;
+  email: string;
+  phone: string;
+  address: string | null;
+  delivery_text: string;
+  bracelet_size: string | null;
+  base_color: string | null;
+  items: unknown;
+  discount_code: string | null;
+  subtotal_aed: number;
+  discount_aed: number;
+  delivery_fee_aed: number;
+  total_aed: number;
+  notes: string | null;
+  email_sent_at: string | null;
+  cancel_reason: string | null;
+  cancelled_by: 'customer' | 'shop' | null;
+};
+
+const STATUSES: { id: string; label: string; color: string }[] = [
+  { id: 'awaiting_payment', label: 'Awaiting payment', color: '#5a6b85' },
+  { id: 'pending', label: 'To confirm', color: '#2d79ba' },
+  { id: 'paid', label: 'Paid', color: '#2e7d4f' },
+  { id: 'preparing', label: 'Being made', color: '#b7791f' },
+  { id: 'shipped', label: 'Shipped', color: '#2d79ba' },
+  { id: 'delivered', label: 'Delivered', color: '#2e7d4f' },
+  { id: 'cancelled', label: 'Cancelled', color: '#d1293d' },
+];
+const statusOf = (id: string) => STATUSES.find(s => s.id === id) ?? { id, label: id, color: '#5a6b85' };
+
+const PAYMENT: Record<string, string> = { ziina: 'Ziina (card)', cod: 'Cash on Delivery', bank: 'Bank Transfer' };
+
+/** The products in an order, whichever site it came from. */
+function linesOf(order: Order) {
+  type Raw = { name?: string; qty?: number; file?: string; unit_price_aed?: number };
+  const raw = order.items as { charms?: Raw[] } | Raw[] | null;
+  const list = Array.isArray(raw) ? raw : raw?.charms ?? [];
+  return list.filter(l => l && l.name).map(l => ({ name: l.name!, qty: Number(l.qty) || 1, file: l.file, price: l.unit_price_aed }));
+}
+
+const when = (iso: string) => new Date(iso).toLocaleString('en-AE', { timeZone: 'Asia/Dubai', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+
+/** The latest orders, newest first, with their status to change. */
+export default function OrdersTab() {
+  const [orders, setOrders] = useState<Order[] | null>(null);
+  const [filter, setFilter] = useState('');
+  const [open, setOpen] = useState<string | null>(null);
+  const [note, setNote] = useState<{ text: string; type: 'error' | 'ok' } | null>(null);
+  const [saving, setSaving] = useState<string | null>(null);
+
+  useEffect(() => {
+    setOrders(null);
+    api('GET', `/api/admin/orders${filter ? `?status=${filter}` : ''}`).then(d => {
+      if (d.success) setOrders(d.orders as Order[]);
+      else setNote({ text: d.error ?? 'Could not load the orders.', type: 'error' });
+    });
+  }, [filter]);
+
+  const setStatus = async (order: Order, status: string) => {
+    if (status === 'cancelled' && !confirm(`Cancel order #${order.order_number}? This can’t be undone (any promo code use is given back). The customer isn’t emailed — let them know yourself.`)) return;
+    setSaving(order.id);
+    const d = await api('PATCH', '/api/admin/orders', { id: order.id, status });
+    setSaving(null);
+    if (d.success) {
+      setOrders(list => list?.map(o => (o.id === order.id ? d.order as Order : o)) ?? null);
+      setNote({ text: `Order #${order.order_number} is now “${statusOf(status).label}”.`, type: 'ok' });
+    } else setNote({ text: d.error ?? 'Could not change the status.', type: 'error' });
+  };
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap gap-2">
+        <button onClick={() => setFilter('')} className={chip(filter === '')}>All</button>
+        {STATUSES.map(s => <button key={s.id} onClick={() => setFilter(s.id)} className={chip(filter === s.id)}>{s.label}</button>)}
+      </div>
+      <Note note={note} />
+      {!orders ? <p className="text-muted">Loading orders…</p> : orders.length === 0 ? <p className="text-muted">No orders here.</p> : (
+        <ul className="space-y-2">
+          {orders.map(o => {
+            const s = statusOf(o.status);
+            const isOpen = open === o.id;
+            return (
+              <li key={o.id} className="bg-white rounded-2xl border border-navy/10">
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
+                  <button onClick={() => setOpen(isOpen ? null : o.id)} className="flex-1 min-w-52 text-left" aria-expanded={isOpen}>
+                    <p className="font-bold text-navy">#{o.order_number} · {o.customer_name}</p>
+                    <p className="text-sm text-muted">
+                      {when(o.created_at)} · {o.source === 'builder' ? 'Bracelet' : 'Shop'} · {PAYMENT[o.payment_method]} · <b className="text-navy">{money(o.total_aed)}</b>
+                    </p>
+                  </button>
+                  <select
+                    value={o.status} disabled={saving === o.id || o.status === 'cancelled'}
+                    onChange={e => setStatus(o, e.target.value)}
+                    aria-label={`Status of order #${o.order_number}`}
+                    className="min-h-10 px-3 rounded-full border-2 font-semibold text-sm bg-white"
+                    style={{ borderColor: s.color, color: s.color }}
+                  >
+                    {STATUSES.filter(x => x.id !== 'awaiting_payment' || o.status === 'awaiting_payment').map(x => <option key={x.id} value={x.id}>{x.label}</option>)}
+                  </select>
+                </div>
+                {isOpen && <OrderDetails order={o} />}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+function OrderDetails({ order: o }: { order: Order }) {
+  const lines = linesOf(o);
+  return (
+    <div className="border-t border-navy/10 px-4 py-3 grid md:grid-cols-2 gap-4 text-sm text-navy">
+      <div className="space-y-1">
+        <p><b>Phone:</b> <a className="underline" href={`https://wa.me/${o.phone.replace(/\D/g, '')}`} target="_blank" rel="noopener noreferrer">{o.phone}</a></p>
+        <p><b>Email:</b> <a className="underline" href={`mailto:${o.email}`}>{o.email}</a></p>
+        <p><b>Delivery:</b> {o.delivery_text}</p>
+        {o.address && <p><b>Address:</b> {o.address}</p>}
+        {o.bracelet_size && <p><b>Bracelet:</b> {o.bracelet_size}{o.base_color ? `, ${o.base_color}` : ''}</p>}
+        {o.notes && <p className="whitespace-pre-line"><b>Notes:</b> {o.notes}</p>}
+        {o.status === 'cancelled' && <p className="text-danger"><b>Cancelled by {o.cancelled_by ?? 'shop'}</b>{o.cancel_reason ? `: ${o.cancel_reason}` : ''}</p>}
+        {!o.email_sent_at && o.status !== 'awaiting_payment' && <p className="text-[#b7791f]">The order email was not sent.</p>}
+      </div>
+      <div>
+        <ul className="space-y-1.5">
+          {lines.map((l, i) => (
+            <li key={i} className="flex items-center gap-2">
+              {/* eslint-disable-next-line @next/next/no-img-element -- Supabase thumbnails */}
+              {l.file && <img src={thumbUrl(l.file)} alt="" loading="lazy" className="w-9 h-9 object-contain rounded bg-sky-tint-light/50" />}
+              <span className="flex-1">{l.qty > 1 ? `${l.qty} × ` : ''}{l.name}</span>
+              {l.price !== undefined && <span className="tabular-nums">{money(Number(l.price) * l.qty)}</span>}
+            </li>
+          ))}
+        </ul>
+        <div className="mt-3 pt-2 border-t border-dashed border-navy/20 space-y-0.5 tabular-nums">
+          <p className="flex justify-between"><span>Items</span><span>{money(o.subtotal_aed)}</span></p>
+          {Number(o.discount_aed) > 0 && <p className="flex justify-between text-success"><span>Promo {o.discount_code}</span><span>−{money(o.discount_aed)}</span></p>}
+          <p className="flex justify-between"><span>Delivery</span><span>{money(o.delivery_fee_aed)}</span></p>
+          <p className="flex justify-between font-bold"><span>Total</span><span>{money(o.total_aed)}</span></p>
+        </div>
+      </div>
+    </div>
+  );
+}

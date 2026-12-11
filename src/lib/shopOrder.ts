@@ -1,8 +1,8 @@
 import { describeDelivery, getDeliveryOption, DELIVERY_DATE_TEXT } from '@/components/charmEditor/orderOptions';
+import { thumbUrl } from '@/components/charmEditor/stripImages';
 import { checkContactDetails, text } from './antiSpam';
 import { getSiteItem } from './siteCatalogue';
-import type { Discount, NewOrder, StockLine } from './orderStore';
-import { productIdForSiteKey } from './products';
+import type { Discount, NewOrder } from './orderStore';
 
 /**
  * A main site cart order (navilleracharms.com, Js_Folder/cart.js),
@@ -17,8 +17,8 @@ export const CORS_HEADERS = {
   'Access-Control-Allow-Headers': 'Content-Type',
 };
 
-const IMAGE_URL = (file: string) =>
-  `https://navillera.vercel.app/_next/image?url=${encodeURIComponent('/charms/' + file)}&w=256&q=75`;
+/** A small copy of the photo for the email. */
+const IMAGE_URL = thumbUrl;
 
 const escapeHtml = (s: string) =>
   s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
@@ -136,16 +136,13 @@ export function shopEmailParams(order: ShopOrder, payment: string): Record<strin
   };
 }
 
-/** The order as saved in Supabase, and the stock it uses. */
+/** The order as saved in Supabase. */
 export function shopRecord(
   order: ShopOrder,
   payment: { method: 'ziina' | 'cod' | 'bank'; label: string },
   ziinaPaymentId?: string,
-): { record: NewOrder; stockLines: StockLine[] } {
+): { record: NewOrder } {
   const { customer } = order;
-  const stockLines = order.lines
-    .map(l => ({ product_id: productIdForSiteKey(`${l.section}::${l.file}`), qty: l.qty }))
-    .filter((l): l is StockLine => !!l.product_id);
   return {
     record: {
       source: 'shop',
@@ -168,6 +165,5 @@ export function shopRecord(
       email_template: 'site',
       email_params: shopEmailParams(order, payment.label),
     },
-    stockLines,
   };
 }

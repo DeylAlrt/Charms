@@ -4,15 +4,14 @@ import { createPaymentIntent } from '@/lib/ziina';
 import { checkSpam, noteSend, text } from '@/lib/antiSpam';
 import { publicOrigin } from '@/lib/siteUrls';
 import { braceletRecord, readBraceletOrder } from '@/lib/builderOrder';
-import { DiscountInvalidError, OutOfStockError, resolveDiscount, saveOrder } from '@/lib/orderStore';
+import { DiscountInvalidError, resolveDiscount, saveOrder } from '@/lib/orderStore';
 
 const PAYMENT = { method: 'ziina', label: 'Paid Online (Ziina)' } as const;
 
 /**
  * Starts a Ziina payment for a charm builder order.
  *
- * The order is saved in Supabase as 'awaiting_payment' (stock checked, not
- * taken yet). /api/ziina-webhook marks it paid, takes the stock and emails the
+ * The order is saved in Supabase as 'awaiting_payment'. /api/ziina-webhook marks it paid and emails the
  * shop once Ziina confirms the payment.
  */
 export async function POST(request: NextRequest) {
@@ -38,7 +37,7 @@ export async function POST(request: NextRequest) {
 
     let order;
     try {
-      order = readBraceletOrder(body, publicOrigin(request), discount);
+      order = readBraceletOrder(body, discount);
     } catch (err) {
       return NextResponse.json({ success: false, error: (err as Error).message }, { status: 400 });
     }
@@ -52,19 +51,18 @@ export async function POST(request: NextRequest) {
       failureUrl: `${origin}/?ziina=failed`,
     });
 
-    const { record, stockLines } = braceletRecord(order, PAYMENT, intent.id);
+    const { record } = braceletRecord(order, PAYMENT, intent.id);
     try {
-      await saveOrder(record, stockLines, false);
+      await saveOrder(record, false);
     } catch (err) {
       if (err instanceof DiscountInvalidError) return NextResponse.json({ success: false, error: err.message, promoInvalid: true }, { status: 400 });
-      if (err instanceof OutOfStockError) return NextResponse.json({ success: false, error: err.message }, { status: 409 });
       // Without the saved order, a payment couldn't be matched to it — so don't send the customer to pay.
       console.error('Could not save the Ziina order in Supabase:', err);
       return NextResponse.json({ success: false, error: 'Online payment is unavailable right now — please choose Cash on Delivery or Bank Transfer.' }, { status: 503 });
     }
     noteSend(request, 'builder-order');
 
-    return NextResponse.json({ success: true, id: intent.id, redirect_url: intent.redirect_url, embedded_url: intent.embedded_url });
+    return NextResponse.json({ success: true, redirect_url: intent.redirect_url });
   } catch (error) {
     console.error('Error creating Ziina payment intent:', error);
     return NextResponse.json({ success: false, error: 'Something went wrong on our side — please try again, or choose Cash on Delivery or Bank Transfer.' }, { status: 500 });

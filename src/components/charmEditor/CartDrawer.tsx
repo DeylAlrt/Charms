@@ -140,7 +140,7 @@ export default function CartDrawer({ checkout, bracelet, subtotal, onDecrement, 
                       &times;
                     </button>
                     <div className="w-[72px] h-[72px] flex-shrink-0 rounded-xl bg-white flex items-center justify-center overflow-hidden">
-                      <Image src={thumbUrl(item.filename, item.img)} alt="" width={60} height={60} className="w-full h-full object-contain" unoptimized />
+                      <Image src={thumbUrl(item.filename)} alt="" width={60} height={60} className="w-full h-full object-contain" unoptimized />
                     </div>
                     <div className="flex-1 min-w-0 pr-6 flex flex-col gap-0.5">
                       <span className="font-bold text-navy truncate">{item.displayName}</span>
@@ -153,6 +153,7 @@ export default function CartDrawer({ checkout, bracelet, subtotal, onDecrement, 
                         <span className="text-sm text-muted">Qty:</span>
                         <button
                           onClick={() => onDecrement(item.filename)}
+                          aria-label={`One less ${item.displayName}`}
                           className="pop w-8 h-8 rounded-full border border-pastel-blue bg-white text-navy flex items-center justify-center hover:bg-sky-tint-light"
                         >
                           &minus;
@@ -160,6 +161,7 @@ export default function CartDrawer({ checkout, bracelet, subtotal, onDecrement, 
                         <span className="min-w-[20px] text-center font-bold text-navy">{count}</span>
                         <button
                           onClick={() => onIncrement(item)}
+                          aria-label={`One more ${item.displayName}`}
                           className="pop w-8 h-8 rounded-full border border-pastel-blue bg-white text-navy flex items-center justify-center hover:bg-sky-tint-light"
                         >
                           +
@@ -368,42 +370,15 @@ export default function CartDrawer({ checkout, bracelet, subtotal, onDecrement, 
               <button type="button" onClick={checkout.backToItems} className="lift flex-1 min-h-14 rounded-full border border-pastel-blue bg-white text-navy font-semibold hover:bg-sky-tint-light">
                 Back
               </button>
-              <button type="submit" disabled={checkout.submitting || checkout.ziinaSubmitting} className="lift flex-[2] min-h-14 rounded-full bg-navy text-white text-lg font-bold hover:bg-pastel-blue hover:text-navy disabled:opacity-70">
-                {checkout.ziinaSubmitting
-                  ? 'Opening payment...'
-                  : checkout.submitting
-                    ? 'Sending...'
-                    : checkout.paymentMethod === 'ziina' ? 'Continue to payment' : 'Place my order'}
+              <button type="submit" disabled={checkout.submitting} className="lift flex-[2] min-h-14 rounded-full bg-navy text-white text-lg font-bold hover:bg-pastel-blue hover:text-navy disabled:opacity-70">
+                {checkout.submitting
+                  ? checkout.paymentMethod === 'ziina' ? 'Opening payment...' : 'Sending...'
+                  : checkout.paymentMethod === 'ziina' ? 'Continue to payment' : 'Place my order'}
               </button>
             </div>
           </form>
         )}
       </aside>
-
-      {checkout.ziinaEmbedUrl && (
-        <div className="fixed inset-0 flex items-center justify-center z-[60]">
-          <div className="absolute inset-0 bg-navy/60" />
-          <div className="relative bg-white rounded-lg shadow-lg overflow-hidden">
-            <button
-              type="button"
-              onClick={() => checkout.setZiinaEmbedUrl(null)}
-              className="pop absolute top-2 right-2 z-10 bg-sky-tint-light hover:bg-sky-tint rounded-full w-8 h-8 flex items-center justify-center text-navy"
-              aria-label="Close payment"
-            >
-              &times;
-            </button>
-            <iframe
-              ref={checkout.ziinaIframeRef}
-              src={`${checkout.ziinaEmbedUrl}?version=latest`}
-              width={500}
-              height={820}
-              style={{ maxWidth: '92vw', maxHeight: '85vh', border: 'none' }}
-              allow="payment"
-              title="Ziina Payment"
-            />
-          </div>
-        </div>
-      )}
 
       {checkout.ziinaResult && (
         <div className="fixed inset-0 flex items-center justify-center z-[60]">

@@ -1,5 +1,6 @@
 import { setCatalogueEntries, type CatalogueEntry } from './charmCatalogue';
 import { setWatches, type Watch } from './charmEditor/watches';
+import { setPictures } from './charmEditor/stripImages';
 
 /**
  * Products from the Supabase `products` table (only the active ones — hidden
@@ -8,8 +9,6 @@ import { setWatches, type Watch } from './charmEditor/watches';
  * out and hiding are changed in the Supabase dashboard, not in the code.
  */
 export type ProductRow = {
-  /** Only on the server (not sent to the browser). */
-  id?: string;
   name: string;
   category: string;
   section: string;
@@ -20,14 +19,15 @@ export type ProductRow = {
   image_path: string | null;
   image_url: string | null;
   sold_out: boolean;
-  stock: number | null;
   sort_order: number;
+  /** Where the link sits in the bracelet picture (see stripImages.ts); null until made. */
+  picture?: unknown;
 };
 
 /** The photo a product is known by: its file in public/charms, or its full link. */
 export const productFile = (row: ProductRow) => (row.image_path ?? row.image_url)!;
 
-export const isRowSoldOut = (row: ProductRow) => row.sold_out || row.stock === 0;
+export const isRowSoldOut = (row: ProductRow) => row.sold_out;
 
 // ---------------------------------------------------------------------------
 // How the builder orders its charms. Edit these to change the order.
@@ -82,6 +82,7 @@ let applied: ProductRow[] | null = null;
 export function applyBuilderProducts(rows: ProductRow[]) {
   if (rows === applied) return;
   applied = rows;
+  setPictures(rows.map(r => ({ file: productFile(r), picture: r.picture })));
 
   const entries: CatalogueEntry[] = builderOrder(rows.filter(r => r.builder_category && r.kind !== 'watch'))
     .map(r => ({

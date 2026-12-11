@@ -1,14 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { loadLiveProducts } from '@/lib/products';
 import { checkSpam, noteSend, text } from '@/lib/antiSpam';
-import { publicOrigin } from '@/lib/siteUrls';
 import { braceletRecord, readBraceletOrder } from '@/lib/builderOrder';
-import { DiscountInvalidError, OutOfStockError, placeOrderNow, resolveDiscount } from '@/lib/orderStore';
+import { DiscountInvalidError, placeOrderNow, resolveDiscount } from '@/lib/orderStore';
 import { paymentLabel } from '@/components/charmEditor/orderOptions';
 
 /**
  * A charm builder order paid by Cash on Delivery or Bank Transfer: saved in
- * Supabase (taking stock), then emailed to the shop. Ziina orders go through
+ * Supabase, then emailed to the shop. Ziina orders go through
  * /api/create-payment-intent instead.
  */
 export async function POST(request: NextRequest) {
@@ -38,18 +37,17 @@ export async function POST(request: NextRequest) {
 
     let order;
     try {
-      order = readBraceletOrder(body, publicOrigin(request), discount);
+      order = readBraceletOrder(body, discount);
     } catch (err) {
       return NextResponse.json({ success: false, error: (err as Error).message }, { status: 400 });
     }
 
-    const { record, stockLines } = braceletRecord(order, { method: body.paymentMethod, label: paymentLabel(body.paymentMethod) });
+    const { record } = braceletRecord(order, { method: body.paymentMethod, label: paymentLabel(body.paymentMethod) });
     let orderNumber: number | null;
     try {
-      ({ orderNumber } = await placeOrderNow(record, stockLines));
+      ({ orderNumber } = await placeOrderNow(record));
     } catch (err) {
       if (err instanceof DiscountInvalidError) return NextResponse.json({ success: false, error: err.message, promoInvalid: true }, { status: 400 });
-      if (err instanceof OutOfStockError) return NextResponse.json({ success: false, error: err.message }, { status: 409 });
       throw err;
     }
     noteSend(request, 'builder-order');

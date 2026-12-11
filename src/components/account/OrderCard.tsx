@@ -1,30 +1,10 @@
 "use client";
 
 import { useState } from 'react';
-import { charmImageUrl } from '../charmEditorUtils';
 import { thumbUrl } from '../charmEditor/stripImages';
+import type { CustomerOrder } from '../../lib/orderStore';
 
-/** An order as the account pages get it (see supabase/migrations/20261113000000_customer_orders.sql). */
-export type CustomerOrder = {
-  id: string;
-  order_number: number;
-  created_at: string;
-  status: string;
-  payment_method: 'ziina' | 'cod' | 'bank';
-  delivery_text: string;
-  bracelet_size: string | null;
-  base_color: string | null;
-  items: unknown;
-  source: 'builder' | 'shop';
-  discount_code: string | null;
-  subtotal_aed: number;
-  discount_aed: number;
-  delivery_fee_aed: number;
-  total_aed: number;
-  cancelled_at: string | null;
-  cancelled_by: 'customer' | 'shop' | null;
-  can_cancel: boolean;
-};
+export type { CustomerOrder };
 
 export const INSTAGRAM_URL = 'https://www.instagram.com/navilleracharms.ae/';
 export const WHATSAPP_URL = 'https://wa.me/971521437484';
@@ -166,7 +146,7 @@ export default function OrderCard({ order, onCancel }: Props) {
                 <li key={i} className="flex items-center gap-3">
                   {line.file ? (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={thumbUrl(line.file, charmImageUrl(line.file))} alt="" className="w-9 h-9 flex-shrink-0 rounded-md bg-sky-tint-light object-contain p-0.5" loading="lazy" />
+                    <img src={thumbUrl(line.file)} alt="" className="w-9 h-9 flex-shrink-0 rounded-md bg-sky-tint-light object-contain p-0.5" loading="lazy" />
                   ) : (
                     <span className="w-9 h-9 flex-shrink-0 rounded-md bg-sky-tint-light" />
                   )}

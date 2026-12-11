@@ -1,24 +1,13 @@
 import { sendOrderNotificationEmail } from './emailNotify';
-import { SUPABASE_URL } from './products';
+import { SUPABASE_URL } from './supabaseConfig';
+import { secretHeaders } from './supabaseServer';
 import { BUILDER_URL } from './siteUrls';
 
 /**
- * Saving orders in Supabase (server only). Uses SUPABASE_SECRET_KEY from
- * Vercel's environment variables. That key can do anything in the database,
- * so it must never reach a browser or the repo.
+ * Saving orders in Supabase (server only, with the secret key — see supabaseServer.ts).
  *
  * The SQL behind these lives in supabase/migrations/20261111000000_order_saving.sql.
  */
-
-/** A product in the order ran out (stock reached 0) — the customer is told which. */
-export class OutOfStockError extends Error {
-  constructor(public productName: string) {
-    super(`Sorry, "${productName}" just sold out — please remove it and try again.`);
-  }
-}
-
-/** One product's share of an order's stock. */
-export type StockLine = { product_id: string; qty: number };
 
 export type NewOrder = {
   source: 'builder' | 'shop';
@@ -44,24 +33,10 @@ export type NewOrder = {
   email_params: Record<string, string>;
 };
 
-function secretKey(): string {
-  const key = process.env.SUPABASE_SECRET_KEY;
-  if (!key) throw new Error('SUPABASE_SECRET_KEY is not set in the environment.');
-  return key;
-}
-
-function headers(): Record<string, string> {
-  const key = secretKey();
-  // New-style keys (sb_secret_…) go in `apikey` only; an old service_role key also needs Authorization.
-  return key.startsWith('sb_')
-    ? { apikey: key, 'Content-Type': 'application/json' }
-    : { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' };
-}
-
 async function rpc<T>(fn: string, args: Record<string, unknown>): Promise<T> {
   const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fn}`, {
     method: 'POST',
-    headers: headers(),
+    headers: secretHeaders(),
     body: JSON.stringify(args),
     cache: 'no-store',
     signal: AbortSignal.timeout(10000),
@@ -70,7 +45,6 @@ async function rpc<T>(fn: string, args: Record<string, unknown>): Promise<T> {
   if (!res.ok) {
     let error: { message?: string; details?: string } = {};
     try { error = JSON.parse(text); } catch {}
-    if (error.message === 'OUT_OF_STOCK') throw new OutOfStockError(error.details || 'an item');
     if (error.message === 'DISCOUNT_INVALID') throw new DiscountInvalidError(error.details || "That code isn't valid.");
     throw new Error(`Supabase ${fn} failed (${res.status}): ${text}`);
   }
@@ -78,15 +52,16 @@ async function rpc<T>(fn: string, args: Record<string, unknown>): Promise<T> {
 }
 
 /**
- * Saves an order. With takeStock, the stock is taken now (Cash on Delivery /
- * Bank Transfer); without, it's only checked, and taken once paid (Ziina).
- * Throws OutOfStockError if something ran out.
+ * Saves an order. With countNow, its promo code use is counted now (Cash on
+ * Delivery / Bank Transfer); without, once paid (Ziina). Stock isn't counted
+ * (it's kept by hand), so no stock lines are passed — the database's
+ * p_take_stock flag is what counts the promo code use.
  */
-export function saveOrder(order: NewOrder, stockLines: StockLine[], takeStock: boolean) {
+export function saveOrder(order: NewOrder, countNow: boolean) {
   return rpc<{ id: string; order_number: number }>('create_order', {
     p_order: order,
-    p_stock_lines: stockLines,
-    p_take_stock: takeStock,
+    p_stock_lines: [],
+    p_take_stock: countNow,
   });
 }
 
@@ -98,7 +73,7 @@ export type PaidOrder = {
   email_sent: boolean;
 };
 
-/** Marks a Ziina order as paid (and takes its stock). Null if no order has that payment. Safe to repeat. */
+/** Marks a Ziina order as paid. Null if no order has that payment. Safe to repeat. */
 export function markOrderPaid(ziinaPaymentId: string) {
   return rpc<PaidOrder | null>('mark_order_paid', { p_ziina_payment_id: ziinaPaymentId });
 }
@@ -107,7 +82,7 @@ export function markOrderPaid(ziinaPaymentId: string) {
 export async function markEmailSent(orderId: string): Promise<void> {
   const res = await fetch(`${SUPABASE_URL}/rest/v1/orders?id=eq.${encodeURIComponent(orderId)}`, {
     method: 'PATCH',
-    headers: headers(),
+    headers: secretHeaders(),
     body: JSON.stringify({ email_sent_at: new Date().toISOString() }),
     cache: 'no-store',
     signal: AbortSignal.timeout(10000),
@@ -131,18 +106,17 @@ export function withOrderNumber(params: Record<string, string>, orderNumber: num
 }
 
 /**
- * Cash on Delivery / Bank Transfer: saves the order (taking stock), then emails it.
- * - Out of stock: throws OutOfStockError (nothing saved, nothing sent).
+ * Cash on Delivery / Bank Transfer: saves the order, then emails it.
  * - Supabase unavailable: the email still goes out, marked as not saved, so the order isn't lost.
  * - Saved but the email failed: still counts — the order is in Supabase.
  * Returns the order number (null if only emailed).
  */
-export async function placeOrderNow(record: NewOrder, stockLines: StockLine[]): Promise<{ orderNumber: number | null }> {
+export async function placeOrderNow(record: NewOrder): Promise<{ orderNumber: number | null }> {
   let saved: { id: string; order_number: number } | null = null;
   try {
-    saved = await saveOrder(record, stockLines, true);
+    saved = await saveOrder(record, true);
   } catch (err) {
-    if (err instanceof OutOfStockError || err instanceof DiscountInvalidError) throw err;
+    if (err instanceof DiscountInvalidError) throw err;
     console.error('Could not save the order in Supabase — sending the email anyway:', err);
   }
 
@@ -253,7 +227,7 @@ export async function notifyShopOfCancellation(order: CustomerOrder, reason: str
     email: '',
     message: [
       `Order #${order.order_number} (${order.total_aed} AED, Cash on Delivery) was cancelled by the customer ${how}.`,
-      'Its stock and any promo code use were given back automatically.',
+      'Any promo code use was given back automatically.',
       reason ? `Reason: ${reason}` : 'No reason given.',
     ].join('\n'),
   }, 'contact');

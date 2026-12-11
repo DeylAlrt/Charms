@@ -1,0 +1,223 @@
+"use client";
+
+import { useEffect, useMemo, useState } from 'react';
+import { photoUrl } from '../charmEditor/stripImages';
+import type { AdminProduct } from '../../lib/adminProducts';
+import { api, INPUT, LABEL, Note, PRIMARY, SECONDARY, Toggle } from './adminUi';
+
+const PAGES = [
+  { id: 'links', label: 'Charm links' },
+  { id: 'bracelets', label: 'Bracelets' },
+  { id: 'watch', label: 'Watches' },
+  { id: 'keychain', label: 'Keychains' },
+];
+
+const KINDS = [
+  { id: 'charm', label: 'Charm link' },
+  { id: 'plain', label: 'Plain link' },
+  { id: 'dangling', label: 'Dangling (something hangs from the link)' },
+  { id: 'magnet', label: 'Magnet heart' },
+  { id: 'twin_chain', label: 'Twin chain (takes two links)' },
+  { id: 'watch', label: 'Watch' },
+  { id: 'other', label: 'Other' },
+];
+
+type Form = {
+  name: string;
+  section: string;
+  category: string;
+  builder_category: string;
+  kind: string;
+  metal: string;
+  price_aed: string;
+  sold_out: boolean;
+  is_active: boolean;
+};
+
+const formOf = (p: AdminProduct | null): Form => ({
+  name: p?.name ?? '',
+  section: p?.section ?? '',
+  category: p?.category ?? 'links',
+  builder_category: p?.builder_category ?? '',
+  kind: p?.kind ?? 'charm',
+  metal: p?.metal ?? '',
+  price_aed: p ? String(p.price_aed) : '',
+  sold_out: p?.sold_out ?? false,
+  is_active: p?.is_active ?? true,
+});
+
+const MAX_PHOTO_MB = 10;
+
+/** Adds a product (product = null) or edits one: its details and, optionally, a new photo. */
+export default function ProductEditor({ product, products, onClose, onSaved }: {
+  product: AdminProduct | null;
+  products: AdminProduct[];
+  onClose: () => void;
+  onSaved: (product: AdminProduct, problem: string | null) => void;
+}) {
+  const [form, setForm] = useState<Form>(() => formOf(product));
+  const [file, setFile] = useState<File | null>(null);
+  const [preview, setPreview] = useState<string | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [note, setNote] = useState<{ text: string; type: 'error' } | null>(null);
+
+  const sections = useMemo(() => [...new Set(products.map(p => p.section))].sort(), [products]);
+  const builderCategories = useMemo(() => [...new Set(products.map(p => p.builder_category).filter(Boolean) as string[])].sort(), [products]);
+
+  // Close with Escape
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && !busy) onClose(); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [busy, onClose]);
+
+  useEffect(() => () => { if (preview) URL.revokeObjectURL(preview); }, [preview]);
+
+  const set = <K extends keyof Form>(key: K, value: Form[K]) => setForm(f => ({ ...f, [key]: value }));
+
+  /** A new product in an existing section starts with that section's settings. */
+  const pickSection = (section: string) => {
+    const like = !product && products.find(p => p.section === section);
+    setForm(f => like
+      ? { ...f, section, category: like.category, builder_category: like.builder_category ?? '', kind: like.kind, metal: like.metal ?? '', price_aed: f.price_aed || String(like.price_aed) }
+      : { ...f, section });
+  };
+
+  const pickFile = (picked: File | undefined) => {
+    setNote(null);
+    if (!picked) return;
+    if (!['image/png', 'image/jpeg', 'image/webp'].includes(picked.type)) return setNote({ text: 'Please pick a PNG, JPG or WebP photo.', type: 'error' });
+    if (picked.size > MAX_PHOTO_MB * 1024 * 1024) return setNote({ text: `That photo is over ${MAX_PHOTO_MB} MB — please make it smaller.`, type: 'error' });
+    setFile(picked);
+    setPreview(URL.createObjectURL(picked));
+  };
+
+  const save = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (busy) return;
+    if (!product && !file) return setNote({ text: 'Please add a photo.', type: 'error' });
+    if (product && !file && Object.keys(changedFields(product, form)).length === 0) return onClose();
+    setNote(null);
+
+    let original: string | undefined;
+    if (file) {
+      setBusy('Uploading the photo…');
+      const link = await api('POST', '/api/admin/upload', { contentType: file.type });
+      if (!link.success) { setBusy(null); return setNote({ text: link.error ?? 'Could not upload the photo.', type: 'error' }); }
+      try {
+        const res = await fetch(String(link.uploadUrl), { method: 'PUT', headers: { 'Content-Type': file.type }, body: file });
+        if (!res.ok) throw new Error(String(res.status));
+      } catch {
+        setBusy(null);
+        return setNote({ text: 'The photo did not upload — please check your connection and try again.', type: 'error' });
+      }
+      original = String(link.original);
+    }
+
+    setBusy(file ? 'Making the pictures…' : 'Saving…');
+    const fields = { ...form, ...(original ? { original } : {}) };
+    const d = product
+      ? await api('PATCH', '/api/admin/products', { id: product.id, ...changedFields(product, fields) })
+      : await api('POST', '/api/admin/products', fields);
+    setBusy(null);
+    if (d.success) onSaved(d.product as AdminProduct, (d.problem as string | null) ?? null);
+    else setNote({ text: d.error ?? 'Could not save — please try again.', type: 'error' });
+  };
+
+  const currentPhoto = product ? photoUrl((product.image_path ?? product.image_url)!) : null;
+
+  return (
+    <div className="fixed inset-0 z-50 bg-navy/40 grid place-items-center p-3" onClick={() => !busy && onClose()}>
+      <form
+        onSubmit={save} onClick={e => e.stopPropagation()}
+        role="dialog" aria-modal="true" aria-labelledby="editor-title"
+        className="w-full max-w-2xl max-h-[92dvh] overflow-y-auto bg-white rounded-3xl p-5 space-y-4 shadow-xl"
+      >
+        <div className="flex items-center gap-3">
+          <h2 id="editor-title" className="text-xl font-bold text-navy mr-auto">{product ? `Edit “${product.name}”` : 'Add a product'}</h2>
+          <button type="button" onClick={onClose} disabled={!!busy} className="w-10 h-10 rounded-full hover:bg-sky-tint-light text-2xl text-navy" aria-label="Close">×</button>
+        </div>
+
+        <div className="grid sm:grid-cols-[180px_1fr] gap-4">
+          <div>
+            <span className={LABEL}>Photo</span>
+            <label className="block cursor-pointer rounded-2xl border-2 border-dashed border-navy/25 hover:border-accent-blue bg-sky-tint-light/40 aspect-square overflow-hidden">
+              {preview || currentPhoto
+                // eslint-disable-next-line @next/next/no-img-element -- a local preview or a Supabase photo
+                ? <img src={preview ?? currentPhoto!} alt="" className="w-full h-full object-contain" />
+                : <span className="h-full grid place-items-center text-sm text-muted text-center px-3">Tap to add a photo</span>}
+              <input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={e => pickFile(e.target.files?.[0])} />
+            </label>
+            <p className="text-xs text-muted mt-1.5">{product ? 'Tap to replace. ' : ''}PNG with a see-through background, link at the top.</p>
+          </div>
+
+          <div className="space-y-3">
+            <label className="block">
+              <span className={LABEL}>Name</span>
+              <input required value={form.name} onChange={e => set('name', e.target.value)} className={INPUT} maxLength={80} />
+            </label>
+            <label className="block">
+              <span className={LABEL}>Section <span className="font-normal text-muted">(pick one or type a new one)</span></span>
+              <input required list="admin-sections" value={form.section} onChange={e => pickSection(e.target.value)} className={INPUT} maxLength={80} />
+              <datalist id="admin-sections">{sections.map(s => <option key={s} value={s} />)}</datalist>
+            </label>
+            <label className="block">
+              <span className={LABEL}>Price (AED)</span>
+              <input required type="number" inputMode="decimal" min="0" step="0.01" value={form.price_aed} onChange={e => set('price_aed', e.target.value)} className={INPUT} />
+            </label>
+          </div>
+        </div>
+
+        <div className="grid sm:grid-cols-2 gap-3">
+          <label className="block">
+            <span className={LABEL}>Main site page</span>
+            <select value={form.category} onChange={e => set('category', e.target.value)} className={INPUT}>
+              {PAGES.map(p => <option key={p.id} value={p.id}>{p.label}</option>)}
+            </select>
+          </label>
+          <label className="block">
+            <span className={LABEL}>Builder category <span className="font-normal text-muted">(empty = not in the builder)</span></span>
+            <input list="admin-builder-categories" value={form.builder_category} onChange={e => set('builder_category', e.target.value)} className={INPUT} maxLength={80} />
+            <datalist id="admin-builder-categories">{builderCategories.map(c => <option key={c} value={c} />)}</datalist>
+          </label>
+          <label className="block">
+            <span className={LABEL}>On the bracelet it is a…</span>
+            <select value={form.kind} onChange={e => set('kind', e.target.value)} className={INPUT}>
+              {KINDS.map(k => <option key={k.id} value={k.id}>{k.label}</option>)}
+            </select>
+          </label>
+          <label className="block">
+            <span className={LABEL}>Metal</span>
+            <select value={form.metal} onChange={e => set('metal', e.target.value)} className={INPUT}>
+              <option value="">—</option>
+              <option value="silver">Silver</option>
+              <option value="gold">Gold</option>
+            </select>
+          </label>
+        </div>
+
+        <div className="flex flex-wrap gap-6">
+          <Toggle label="Sold out" on={form.sold_out} onChange={on => set('sold_out', on)} />
+          <Toggle label="Shown on the sites" on={form.is_active} onChange={on => set('is_active', on)} />
+        </div>
+
+        <Note note={note} />
+        <div className="flex flex-wrap items-center gap-2 justify-end">
+          {busy && <span className="text-sm text-muted mr-auto" role="status">{busy}</span>}
+          <button type="button" onClick={onClose} disabled={!!busy} className={SECONDARY}>Cancel</button>
+          <button disabled={!!busy} className={PRIMARY}>{product ? 'Save changes' : 'Add product'}</button>
+        </div>
+      </form>
+    </div>
+  );
+}
+
+/** Only what changed (so an edit never overwrites something it didn't touch). */
+function changedFields(product: AdminProduct, fields: Form & { original?: string }) {
+  const before = formOf(product);
+  const out: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(fields)) {
+    if (key === 'original' || before[key as keyof Form] !== value) out[key] = value;
+  }
+  return out;
+}

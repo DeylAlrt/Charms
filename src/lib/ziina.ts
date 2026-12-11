@@ -43,7 +43,6 @@ export type ZiinaPaymentIntent = {
   amount: number;
   currency_code: string;
   redirect_url: string;
-  embedded_url: string;
   [key: string]: unknown;
 };
 

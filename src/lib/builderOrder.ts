@@ -5,8 +5,7 @@ import { isTwinChain } from '@/components/charmEditor/twinChains';
 import { WATCH_LINKS, getWatch } from '@/components/charmEditor/watches';
 import { checkContactDetails, text } from './antiSpam';
 import { priceOrder, type PricedOrder } from './orderPricing';
-import type { Discount, NewOrder, StockLine } from './orderStore';
-import { productIdForBuilderFile } from './products';
+import type { Discount, NewOrder } from './orderStore';
 
 /**
  * A charm builder order, worked out entirely on the server from the bracelet
@@ -39,7 +38,7 @@ export type BraceletOrder = {
 const MAX_EMAIL_SLOTS = 22;
 
 /** Reads and checks an order from the builder's checkout. Throws an Error with a customer-readable message. */
-export function readBraceletOrder(body: Record<string, unknown>, origin: string, discount: Discount | null = null): BraceletOrder {
+export function readBraceletOrder(body: Record<string, unknown>, discount: Discount | null = null): BraceletOrder {
   const name = text(body.customerName, 100);
   const phone = text(body.phone, 30);
   const email = text(body.email, 254);
@@ -58,6 +57,8 @@ export function readBraceletOrder(body: Record<string, unknown>, origin: string,
   const slots = body.slots as string[];
 
   const plainFile = plainCharmFile(baseColor);
+  // A picture's full address for the email
+  const pictureUrl = charmImageUrl;
   const twinSeen = new Map<string, number>();
   const watchSeen = new Map<string, number>();
   const slotFields: Record<string, string> = {};
@@ -66,7 +67,7 @@ export function readBraceletOrder(body: Record<string, unknown>, origin: string,
   for (let i = 0; i < MAX_EMAIL_SLOTS; i++) {
     const file = slots[i];
     if (file === undefined) {
-      slotFields[`charm_${i + 1}_url`] = origin + charmImageUrl(plainFile);
+      slotFields[`charm_${i + 1}_url`] = pictureUrl(plainFile);
       slotFields[`charm_${i + 1}_name`] = 'Empty';
       continue;
     }
@@ -87,7 +88,7 @@ export function readBraceletOrder(body: Record<string, unknown>, origin: string,
     } else {
       label = `${entry!.displayName} (${entry!.category})`;
     }
-    slotFields[`charm_${i + 1}_url`] = origin + charmImageUrl(file);
+    slotFields[`charm_${i + 1}_url`] = pictureUrl(file);
     slotFields[`charm_${i + 1}_name`] = label;
     layout.push(file === plainFile ? `[${i + 1}] ${baseColor} Plain Charm` : `[${i + 1}] ${label}`);
   }
@@ -153,16 +154,13 @@ export function braceletEmailParams(order: BraceletOrder, payment: string): Reco
   };
 }
 
-/** The order as saved in Supabase, and the stock it uses. */
+/** The order as saved in Supabase. */
 export function braceletRecord(
   order: BraceletOrder,
   payment: { method: 'ziina' | 'cod' | 'bank'; label: string },
   ziinaPaymentId?: string,
-): { record: NewOrder; stockLines: StockLine[] } {
+): { record: NewOrder } {
   const { customer, priced } = order;
-  const stockLines = order.lines
-    .map(l => ({ product_id: productIdForBuilderFile(l.file), qty: l.qty }))
-    .filter((l): l is StockLine => !!l.product_id);
   return {
     record: {
       source: 'builder',
@@ -187,6 +185,5 @@ export function braceletRecord(
       email_template: 'builder',
       email_params: braceletEmailParams(order, payment.label),
     },
-    stockLines,
   };
 }

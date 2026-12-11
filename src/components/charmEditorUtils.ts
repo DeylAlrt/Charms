@@ -1,5 +1,6 @@
 import { getCatalogueEntry } from "./charmCatalogue";
 import { getWatch } from "./charmEditor/watches";
+import { photoUrl } from "./charmEditor/stripImages";
 
 /**
  * Base bracelet colours customers can choose (empty spots are plain links in
@@ -31,13 +32,11 @@ export const getPrice = (filename: string): number => getCatalogueEntry(filename
 /** A product photo given as a full link (e.g. ImageKit) rather than a file in public/charms. */
 export const isWebLink = (filename: string) => /^https?:\/\//i.test(filename);
 
-/** Public URL for a charm image; paths contain folders and spaces, so each segment is encoded. */
-export const charmImageUrl = (filename: string): string =>
-  isWebLink(filename) ? filename : `/charms/${filename.split("/").map(encodeURIComponent).join("/")}`;
+/** A charm's photo (in Supabase Storage), as a full link. */
+export const charmImageUrl = (filename: string): string => photoUrl(filename);
 
-/** Sold out = ticked (or stock 0) in Supabase. */
-export const isCharmSoldOut = (filename: string): boolean =>
-  !!getCatalogueEntry(filename)?.soldOut || filename.toLowerCase().includes("sold");
+/** Sold out = ticked in Supabase. */
+export const isCharmSoldOut = (filename: string): boolean => !!getCatalogueEntry(filename)?.soldOut;
 
 /** The plain link that fills empty bracelet slots in the given base color. */
 export const plainCharmFile = (color: BaseColor) => `Plain Links/${color}_Plain_Charm.png`;

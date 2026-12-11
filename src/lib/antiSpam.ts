@@ -21,7 +21,7 @@ const recentSends = new Map<string, number[]>();
 export const visitorIp = (request: NextRequest) =>
   request.headers.get('x-real-ip') || request.headers.get('x-forwarded-for')?.split(',')[0].trim() || 'unknown';
 
-const sendsInWindow = (key: string) => (recentSends.get(key) ?? []).filter(t => Date.now() - t < WINDOW_MS);
+const sendsInWindow = (key: string, windowMs = WINDOW_MS) => (recentSends.get(key) ?? []).filter(t => Date.now() - t < windowMs);
 
 const tooManySends = (key: string) => sendsInWindow(key).length >= LIMIT;
 
@@ -90,10 +90,10 @@ export function checkContactDetails(email: string, phone: string, name: string):
   return null;
 }
 
-/** Counts an attempt and says whether this visitor has made more than `limit` in the last 10 minutes (e.g. guessing promo codes). */
-export function tooManyAttempts(request: NextRequest, route: string, limit: number): boolean {
+/** Counts an attempt and says whether this visitor has made more than `limit` in the last `minutes` (default 10) — e.g. guessing promo codes. */
+export function tooManyAttempts(request: NextRequest, route: string, limit: number, minutes = 10): boolean {
   const key = `${route}:${visitorIp(request)}`;
-  const times = [...sendsInWindow(key), Date.now()];
+  const times = [...sendsInWindow(key, minutes * 60 * 1000), Date.now()];
   recentSends.set(key, times);
   return times.length > limit;
 }

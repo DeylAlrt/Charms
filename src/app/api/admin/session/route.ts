@@ -14,7 +14,7 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   try {
     if (!isSameSite(request)) return NextResponse.json({ success: false, error: 'Not allowed.' }, { status: 403, headers: NO_STORE });
-    if (tooManyAttempts(request, 'admin-session', 10)) {
+    if (tooManyAttempts(request, 'admin-session', 10, 5)) {
       return NextResponse.json({ success: false, error: 'Too many tries — please wait a few minutes.' }, { status: 429, headers: NO_STORE });
     }
     const body = await request.json().catch(() => ({}));

@@ -12,7 +12,7 @@ export async function POST(request: NextRequest) {
     const body = await request.json().catch(() => ({}));
     const email = text(body?.email, 254).toLowerCase();
     if (!isEmail(email)) return NextResponse.json({ success: false, error: 'Please check the email address.' }, { status: 400, headers: NO_STORE });
-    if (tooManyAttempts(request, 'admin-sign-in', 5) || tooManyAttempts(request, `admin-sign-in:${email}`, 3)) {
+    if (tooManyAttempts(request, 'admin-sign-in', 5, 5) || tooManyAttempts(request, `admin-sign-in:${email}`, 3, 5)) {
       return NextResponse.json({ success: false, error: 'Too many tries — please wait a few minutes.' }, { status: 429, headers: NO_STORE });
     }
     await sendAdminLink(email, request);

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { isEmail, text, tooManyAttempts } from '@/lib/antiSpam';
-import { sendSignInCode } from '@/lib/customerAuth';
+import { SignInError, sendSignInCode } from '@/lib/customerAuth';
 
 /** Emails a one-time sign-in code to the customer. */
 export async function POST(request: NextRequest) {
@@ -15,6 +15,9 @@ export async function POST(request: NextRequest) {
     await sendSignInCode(email);
     return NextResponse.json({ success: true });
   } catch (err) {
-    return NextResponse.json({ success: false, error: (err as Error).message || 'Something went wrong — please try again.' }, { status: 500 });
+    // Only our own messages reach the customer; anything else (a timeout, a bad request) gets a plain one
+    if (!(err instanceof SignInError)) console.error('Sending a sign-in code failed:', err);
+    const error = err instanceof SignInError ? err.message : "We couldn't send the code right now — please try again in a few minutes.";
+    return NextResponse.json({ success: false, error }, { status: 500 });
   }
 }

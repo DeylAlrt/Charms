@@ -42,3 +42,6 @@ next-env.d.ts
 
 # Google Cloud credentials
 google-credentials.json
+
+# Windows folder settings
+desktop.ini

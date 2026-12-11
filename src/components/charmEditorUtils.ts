@@ -36,8 +36,7 @@ export const charmImageUrl = (filename: string): string =>
   isWebLink(filename) ? filename : `/charms/${filename.split("/").map(encodeURIComponent).join("/")}`;
 
 /** Sold out = ticked (or stock 0) in Supabase. */
-export const isCharmSoldOut = (filename: string): boolean =>
-  !!getCatalogueEntry(filename)?.soldOut || filename.toLowerCase().includes("sold");
+export const isCharmSoldOut = (filename: string): boolean => !!getCatalogueEntry(filename)?.soldOut;
 
 /** The plain link that fills empty bracelet slots in the given base color. */
 export const plainCharmFile = (color: BaseColor) => `Plain Links/${color}_Plain_Charm.png`;

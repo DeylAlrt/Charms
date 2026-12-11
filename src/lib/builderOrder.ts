@@ -1,5 +1,5 @@
 import { getCatalogueEntry } from '@/components/charmCatalogue';
-import { baseColorOptions, charmImageUrl, plainCharmFile, type BaseColor } from '@/components/charmEditorUtils';
+import { baseColorOptions, charmImageUrl, isWebLink, plainCharmFile, type BaseColor } from '@/components/charmEditorUtils';
 import { describeDelivery, getDeliveryOption, DELIVERY_DATE_TEXT } from '@/components/charmEditor/orderOptions';
 import { isTwinChain } from '@/components/charmEditor/twinChains';
 import { WATCH_LINKS, getWatch } from '@/components/charmEditor/watches';
@@ -58,6 +58,8 @@ export function readBraceletOrder(body: Record<string, unknown>, origin: string,
   const slots = body.slots as string[];
 
   const plainFile = plainCharmFile(baseColor);
+  // A picture's full address for the email (a product photo given as a full link is used as it is)
+  const pictureUrl = (file: string) => (isWebLink(file) ? file : origin + charmImageUrl(file));
   const twinSeen = new Map<string, number>();
   const watchSeen = new Map<string, number>();
   const slotFields: Record<string, string> = {};
@@ -66,7 +68,7 @@ export function readBraceletOrder(body: Record<string, unknown>, origin: string,
   for (let i = 0; i < MAX_EMAIL_SLOTS; i++) {
     const file = slots[i];
     if (file === undefined) {
-      slotFields[`charm_${i + 1}_url`] = origin + charmImageUrl(plainFile);
+      slotFields[`charm_${i + 1}_url`] = pictureUrl(plainFile);
       slotFields[`charm_${i + 1}_name`] = 'Empty';
       continue;
     }
@@ -87,7 +89,7 @@ export function readBraceletOrder(body: Record<string, unknown>, origin: string,
     } else {
       label = `${entry!.displayName} (${entry!.category})`;
     }
-    slotFields[`charm_${i + 1}_url`] = origin + charmImageUrl(file);
+    slotFields[`charm_${i + 1}_url`] = pictureUrl(file);
     slotFields[`charm_${i + 1}_name`] = label;
     layout.push(file === plainFile ? `[${i + 1}] ${baseColor} Plain Charm` : `[${i + 1}] ${label}`);
   }

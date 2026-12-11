@@ -2,26 +2,12 @@ import { useEffect, useRef, useState } from 'react';
 import { baseColorOptions, charmImageUrl, getPlaceholderCharm, getPrice, type BaseColor, type Charm } from '../charmEditorUtils';
 import { getCatalogueEntry } from '../charmCatalogue';
 import {
-  MAX_LINKS_BETWEEN, dropBrokenPairs, emptyPairAt, findPairSpots, isTwinChain, makeHalves, pairsAreValid, partnerOf, spotNear,
+  MAX_LINKS_BETWEEN, dropBrokenPairs, emptyPairAt, findPairSpots, isTwinChain, makeHalves, pairsAreValid, spotNear,
 } from './twinChains';
 import { WATCH_LINKS, freeSpots, getWatch, isWatchPart, layOutAroundWatch, sidesOfWatch, watchOn, watchParts, watchSpots } from './watches';
+import { BRACELET_SIZES, type BraceletSize } from './braceletSizes';
 
 const SAVED_DESIGN_KEY = 'navillera-bracelet-design';
-
-export const BRACELET_SIZES: Record<'small' | 'medium' | 'large' | 'xl', number> = {
-  small: 16,
-  medium: 18,
-  large: 20,
-  xl: 22,
-};
-
-/** ✏️ What the size menu shows — same as the main site's size guide (size-guide.html). */
-export const BRACELET_SIZE_INFO: Record<keyof typeof BRACELET_SIZES, { label: string; wrist: string; note?: string }> = {
-  small: { label: 'Small', wrist: '14–15 cm' },
-  medium: { label: 'Medium', wrist: '16–17 cm', note: 'Most popular' },
-  large: { label: 'Large', wrist: '18–19 cm' },
-  xl: { label: 'XL', wrist: '20–21 cm' },
-};
 
 /** Total price of every real (non-placeholder) charm; a twin chain is priced once (first half), a watch once (first part). */
 const calculateSubtotal = (bracelet: (Charm | undefined)[]) =>
@@ -43,7 +29,7 @@ const withNewId = (charm: Charm): Charm => ({ ...charm, id: `bracelet-${Date.now
  * and go together; see twinChains.ts for the rules.
  */
 export function useBracelet() {
-  const [size, setSize] = useState<keyof typeof BRACELET_SIZES>('large');
+  const [size, setSize] = useState<BraceletSize>('large');
   const maxSlots = BRACELET_SIZES[size];
 
   const [selectedBaseColor, setSelectedBaseColor] = useState<BaseColor>('Silver');
@@ -84,7 +70,7 @@ export function useBracelet() {
         const watch = watchOn(items);
         if (watch) {
           const { left, right } = sidesOfWatch(items);
-          items = layOutAroundWatch(left, right, BRACELET_SIZES[saved.size as keyof typeof BRACELET_SIZES], watchParts(watch.filename, watch.img), emptyOf);
+          items = layOutAroundWatch(left, right, BRACELET_SIZES[saved.size as BraceletSize], watchParts(watch.filename, watch.img), emptyOf);
         } else {
           items = items.map(item => (isWatchPart(item) ? emptyOf() : item));
         }
@@ -135,6 +121,9 @@ export function useBracelet() {
 
   /** Empties every spot — except the watch, which stays until it's switched off. */
   const clear = () => setBracelet(prev => prev.map(item => (isWatchPart(item) ? item : empty())));
+
+  /** A fresh bracelet after an order: every spot empty, the watch taken off too (size and colour stay). */
+  const reset = () => setBracelet(prev => prev.map(() => empty()));
 
   /**
    * Puts a watch in the middle of the bracelet (or swaps it for another), or
@@ -211,12 +200,6 @@ export function useBracelet() {
     setBracelet(next);
   };
 
-  /** Would this move keep every twin chain within reach? (For live feedback while dragging.) */
-  const canMove = (fromIndex: number, toIndex: number) => {
-    const next = afterMove(fromIndex, toIndex);
-    return !!next && pairsAreValid(next);
-  };
-
   /** Puts `charm` in this exact spot, replacing whatever is there (a whole
    *  twin chain if the spot holds one of its halves). A new twin chain's
    *  second half goes in the nearest empty spot within reach. Not on the watch. */
@@ -272,16 +255,13 @@ export function useBracelet() {
     watch: watch?.filename ?? null,
     setWatch,
     clear,
+    reset,
     addCharm,
     removeCharmAt,
     moveCharm,
-    canMove,
     replaceCharmAt,
     decrementCharm,
     incrementCharm,
     removeAllOfFilename,
-    partnerOf: (index: number) => partnerOf(bracelet, index),
   };
 }
-
-export type UseBraceletResult = ReturnType<typeof useBracelet>;

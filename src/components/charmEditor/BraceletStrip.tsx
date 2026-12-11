@@ -8,11 +8,9 @@ import { partnerOf } from './twinChains';
 import { baseColorOptions, charmImageUrl, plainCharmFile, type BaseColor, type Charm } from '../charmEditorUtils';
 import { useBraceletScrollbar } from './useBraceletScrollbar';
 import FullDesignModal from './FullDesignModal';
-import { BRACELET_SIZES, BRACELET_SIZE_INFO } from './useBracelet';
+import { BRACELET_SIZES, BRACELET_SIZE_INFO, type BraceletSize } from './braceletSizes';
 import PickerMenu from './PickerMenu';
 import { thumbUrl } from './stripImages';
-
-type BraceletSize = keyof typeof BRACELET_SIZES;
 
 /** A small picture of the plain link in this colour, for the colour menu. */
 function ColorSwatch({ color }: { color: BaseColor }) {

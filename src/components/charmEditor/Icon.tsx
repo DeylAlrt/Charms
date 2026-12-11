@@ -1,7 +1,3 @@
-/**
- * Line icons for the builder and cart, drawn to match the watch icon in the picker:
- * a 24px grid, rounded strokes, in the text colour (`currentColor`).
- */
 
 const PATHS = {
   sparkles: (

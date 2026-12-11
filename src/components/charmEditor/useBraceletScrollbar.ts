@@ -3,11 +3,9 @@ import { useEffect, useRef, useState } from 'react';
 /**
  * Drives the custom draggable scrollbar shown under the bracelet strip.
  *
- * Mobile browsers ignore native scrollbar styling, and native touch-scroll
- * is disabled on the strip itself (that gesture drags charms instead), so
- * touch devices need an explicit, always-visible scrollbar to move through
- * the strip. Desktop keeps its native scrollbar (see the .no-scrollbar
- * CSS class) and this bar is hidden there.
+ * Swiping is disabled on the strip itself (that gesture drags charms instead),
+ * so this always-visible bar is the strip's only scrollbar, on every device.
+ * The browser's own scrollbar is hidden (the .no-scrollbar CSS class).
  */
 export function useBraceletScrollbar(maxSlots: number, size: string) {
   const scrollRef = useRef<HTMLDivElement | null>(null);

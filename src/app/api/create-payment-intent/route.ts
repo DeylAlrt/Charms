@@ -64,7 +64,7 @@ export async function POST(request: NextRequest) {
     }
     noteSend(request, 'builder-order');
 
-    return NextResponse.json({ success: true, id: intent.id, redirect_url: intent.redirect_url, embedded_url: intent.embedded_url });
+    return NextResponse.json({ success: true, redirect_url: intent.redirect_url });
   } catch (error) {
     console.error('Error creating Ziina payment intent:', error);
     return NextResponse.json({ success: false, error: 'Something went wrong on our side — please try again, or choose Cash on Delivery or Bank Transfer.' }, { status: 500 });

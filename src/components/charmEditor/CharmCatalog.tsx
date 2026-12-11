@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import DraggableCharm from '../DraggableCharm';
-import { charmImageUrl, isCharmSoldOut, isWebLink, type Charm } from '../charmEditorUtils';
+import { charmImageUrl, isWebLink, type Charm } from '../charmEditorUtils';
 import { getCatalogueCategories, getCatalogueEntries } from '../charmCatalogue';
 import { preloadStripPicture, thumbUrl } from './stripImages';
 
@@ -158,10 +158,6 @@ export default function CharmCatalog({ charmFiles, onAddCharm }: CharmCatalogPro
 
   const filteredCharms = activeCategory === 'All' ? charmData : charmData.filter(c => c.category === activeCategory);
 
-  const handleTap = (charm: Charm) => {
-    if (!isCharmSoldOut(charm.filename)) onAddCharm(charm);
-  };
-
   return (
     <>
       {/* CATEGORIES — pills with a little picture each, that swipe/drag
@@ -247,10 +243,9 @@ export default function CharmCatalog({ charmFiles, onAddCharm }: CharmCatalogPro
         style={{ touchAction: 'pan-y', overscrollBehavior: 'contain' }}
       >
         <div className="grid grid-cols-4 sm:grid-cols-5 md:grid-cols-8 lg:grid-cols-10 xl:grid-cols-12 gap-2 justify-items-center">
+          {/* DraggableCharm does nothing when a sold-out charm is tapped */}
           {filteredCharms.map((charm) => (
-            <div key={charm.id} className="relative group pointer-events-auto">
-              <DraggableCharm charm={charm} onTap={handleTap} onPress={c => preloadStripPicture(c.filename)} soldOut={isCharmSoldOut(charm.filename)} />
-            </div>
+            <DraggableCharm key={charm.id} charm={charm} onTap={onAddCharm} onPress={c => preloadStripPicture(c.filename)} />
           ))}
         </div>
         <div className="h-8" />

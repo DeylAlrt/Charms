@@ -35,11 +35,9 @@ export const DELIVERY_METHODS: { method: DeliveryMethod; icon: IconName; title: 
 export const getDeliveryOption = (id: string): DeliveryOption | undefined =>
   DELIVERY_OPTIONS.find(option => option.id === id);
 
-export const getDeliveryFee = (id: string): number => getDeliveryOption(id)?.fee ?? 0;
-
 export const formatFee = (fee: number) => (fee === 0 ? 'FREE' : `${fee} AED`);
 
-/** One-line description for the order email / sheet, e.g. "Metro meet-up: DMCC Metro (Thursday or Friday)". */
+/** One-line description for the order email and saved order, e.g. "Metro meet-up: DMCC Metro (Thursday or Friday)". */
 export const describeDelivery = (option: DeliveryOption, address: string): string => {
   if (option.method === 'pickup') return `Pick up: ${option.detail}`;
   if (option.method === 'metro') return `Metro meet-up: ${option.title} (${option.detail})`;

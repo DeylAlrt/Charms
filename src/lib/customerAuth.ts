@@ -33,13 +33,16 @@ async function auth(path: string, init: { method?: string; body?: unknown; token
   return { ok: res.ok, status: res.status, data };
 }
 
-/** Emails a sign-in code. Throws an Error with a message for the customer if it can't. */
+/** A sign-in problem, with a message for the customer. */
+export class SignInError extends Error {}
+
+/** Emails a sign-in code. Throws a SignInError if it can't. */
 export async function sendSignInCode(email: string): Promise<void> {
   const { ok, status, data } = await auth('/otp', { body: { email, create_user: true } });
   if (ok) return;
   console.error('Supabase could not send a sign-in code:', status, data);
-  if (status === 429) throw new Error('A code was just sent — please wait a minute before asking for another.');
-  throw new Error("We couldn't send the code right now — please try again in a few minutes.");
+  if (status === 429) throw new SignInError('A code was just sent — please wait a minute before asking for another.');
+  throw new SignInError("We couldn't send the code right now — please try again in a few minutes.");
 }
 
 /** Checks the code. Returns the new session, or null if the code is wrong or expired. */

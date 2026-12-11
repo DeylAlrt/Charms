@@ -1,5 +1,7 @@
 import { describeDelivery, getDeliveryOption, DELIVERY_DATE_TEXT } from '@/components/charmEditor/orderOptions';
+import { isWebLink } from '@/components/charmEditorUtils';
 import { checkContactDetails, text } from './antiSpam';
+import { BUILDER_URL } from './siteUrls';
 import { getSiteItem } from './siteCatalogue';
 import type { Discount, NewOrder, StockLine } from './orderStore';
 import { productIdForSiteKey } from './products';
@@ -17,8 +19,9 @@ export const CORS_HEADERS = {
   'Access-Control-Allow-Headers': 'Content-Type',
 };
 
+/** A small copy of the photo for the email; a product photo given as a full link is used as it is. */
 const IMAGE_URL = (file: string) =>
-  `https://navillera.vercel.app/_next/image?url=${encodeURIComponent('/charms/' + file)}&w=256&q=75`;
+  isWebLink(file) ? file : `${BUILDER_URL}/_next/image?url=${encodeURIComponent('/charms/' + file)}&w=256&q=75`;
 
 const escapeHtml = (s: string) =>
   s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));

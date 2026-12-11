@@ -1,5 +1,5 @@
 import { getCatalogueEntry } from '@/components/charmCatalogue';
-import { baseColorOptions, charmImageUrl, isWebLink, plainCharmFile, type BaseColor } from '@/components/charmEditorUtils';
+import { baseColorOptions, charmImageUrl, plainCharmFile, type BaseColor } from '@/components/charmEditorUtils';
 import { describeDelivery, getDeliveryOption, DELIVERY_DATE_TEXT } from '@/components/charmEditor/orderOptions';
 import { isTwinChain } from '@/components/charmEditor/twinChains';
 import { WATCH_LINKS, getWatch } from '@/components/charmEditor/watches';
@@ -39,7 +39,7 @@ export type BraceletOrder = {
 const MAX_EMAIL_SLOTS = 22;
 
 /** Reads and checks an order from the builder's checkout. Throws an Error with a customer-readable message. */
-export function readBraceletOrder(body: Record<string, unknown>, origin: string, discount: Discount | null = null): BraceletOrder {
+export function readBraceletOrder(body: Record<string, unknown>, discount: Discount | null = null): BraceletOrder {
   const name = text(body.customerName, 100);
   const phone = text(body.phone, 30);
   const email = text(body.email, 254);
@@ -58,8 +58,8 @@ export function readBraceletOrder(body: Record<string, unknown>, origin: string,
   const slots = body.slots as string[];
 
   const plainFile = plainCharmFile(baseColor);
-  // A picture's full address for the email (a product photo given as a full link is used as it is)
-  const pictureUrl = (file: string) => (isWebLink(file) ? file : origin + charmImageUrl(file));
+  // A picture's full address for the email
+  const pictureUrl = charmImageUrl;
   const twinSeen = new Map<string, number>();
   const watchSeen = new Map<string, number>();
   const slotFields: Record<string, string> = {};

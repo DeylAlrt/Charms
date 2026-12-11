@@ -140,7 +140,7 @@ export default function CartDrawer({ checkout, bracelet, subtotal, onDecrement, 
                       &times;
                     </button>
                     <div className="w-[72px] h-[72px] flex-shrink-0 rounded-xl bg-white flex items-center justify-center overflow-hidden">
-                      <Image src={thumbUrl(item.filename, item.img)} alt="" width={60} height={60} className="w-full h-full object-contain" unoptimized />
+                      <Image src={thumbUrl(item.filename)} alt="" width={60} height={60} className="w-full h-full object-contain" unoptimized />
                     </div>
                     <div className="flex-1 min-w-0 pr-6 flex flex-col gap-0.5">
                       <span className="font-bold text-navy truncate">{item.displayName}</span>

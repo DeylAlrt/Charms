@@ -1,5 +1,6 @@
 import { setCatalogueEntries, type CatalogueEntry } from './charmCatalogue';
 import { setWatches, type Watch } from './charmEditor/watches';
+import { setPictures } from './charmEditor/stripImages';
 
 /**
  * Products from the Supabase `products` table (only the active ones — hidden
@@ -22,6 +23,8 @@ export type ProductRow = {
   sold_out: boolean;
   stock: number | null;
   sort_order: number;
+  /** Where the link sits in the bracelet picture (see stripImages.ts); null until made. */
+  picture?: unknown;
 };
 
 /** The photo a product is known by: its file in public/charms, or its full link. */
@@ -82,6 +85,7 @@ let applied: ProductRow[] | null = null;
 export function applyBuilderProducts(rows: ProductRow[]) {
   if (rows === applied) return;
   applied = rows;
+  setPictures(rows.map(r => ({ file: productFile(r), picture: r.picture })));
 
   const entries: CatalogueEntry[] = builderOrder(rows.filter(r => r.builder_category && r.kind !== 'watch'))
     .map(r => ({

@@ -1,5 +1,5 @@
 import type { Charm } from '../charmEditorUtils';
-import data from './stripImages.json';
+import { getWatchPicture } from './stripImages';
 
 export type Watch = { name: string; file: string; price: number; soldOut?: boolean; links: 'Silver' | 'Gold' };
 
@@ -18,15 +18,8 @@ export const setWatches = (list: Watch[]) => { watches = list; };
 
 export const getWatch = (file: string) => watches.find(w => w.file === file);
 
-type WatchPicture = { w: number; h: number; linkHeight: number; linkMiddle: number; faceLeft: number; faceRight: number };
-const pictures = data.watches as Record<string, WatchPicture>;
-
-/** The sideways watch picture made by `npm run strip-images`, or null. */
-export function watchPicture(file: string): (WatchPicture & { src: string }) | null {
-  const pic = pictures[file];
-  if (!pic) return null;
-  return { ...pic, src: `/charms-strip/${file.replace(/\.png$/i, '.webp').split('/').map(encodeURIComponent).join('/')}` };
-}
+/** The sideways watch picture (made when its photo was uploaded), or null. */
+export const watchPicture = getWatchPicture;
 
 /** The spots the watch takes: always the middle WATCH_LINKS of the bracelet. */
 export function watchSpots(slots: number): { start: number; end: number } {

@@ -38,7 +38,7 @@ export async function POST(request: NextRequest) {
 
     let order;
     try {
-      order = readBraceletOrder(body, publicOrigin(request), discount);
+      order = readBraceletOrder(body, discount);
     } catch (err) {
       return NextResponse.json({ success: false, error: (err as Error).message }, { status: 400 });
     }

@@ -1,6 +1,7 @@
 import { applyBuilderProducts, isRowSoldOut, productFile, type ProductRow } from '@/components/liveProducts';
 import { setSiteItems } from './siteCatalogue';
 import backup from '@/data/products-backup.json';
+import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from './supabaseConfig';
 
 /**
  * Reads the products from Supabase (server only).
@@ -11,13 +12,9 @@ import backup from '@/data/products-backup.json';
  * made by scripts/backup-products.mjs) is used instead, so the sites never break.
  */
 
-// Public on purpose: the publishable key only allows reading active products.
-export const SUPABASE_URL = 'https://bdmblwuvbcfosadnmskv.supabase.co';
-export const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_pJ9zqlsj92-PfgkMmntg3w_6Zz3h588';
-
 const REFRESH_SECONDS = 60;
 
-const COLUMNS = 'id,name,category,section,builder_category,kind,metal,price_aed,image_path,image_url,sold_out,stock,sort_order';
+const COLUMNS = 'id,name,category,section,builder_category,kind,metal,price_aed,image_path,image_url,sold_out,stock,sort_order,picture';
 
 /** The active products, or null if Supabase couldn't be reached. */
 export async function fetchProducts(): Promise<ProductRow[] | null> {

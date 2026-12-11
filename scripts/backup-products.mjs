@@ -10,7 +10,7 @@ import fs from 'fs';
 
 const SUPABASE_URL = 'https://bdmblwuvbcfosadnmskv.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_pJ9zqlsj92-PfgkMmntg3w_6Zz3h588';
-const COLUMNS = 'id,name,category,section,builder_category,kind,metal,price_aed,image_path,image_url,sold_out,stock,sort_order';
+const COLUMNS = 'id,name,category,section,builder_category,kind,metal,price_aed,image_path,image_url,sold_out,stock,sort_order,picture';
 const FILE = new URL('../src/data/products-backup.json', import.meta.url);
 
 const res = await fetch(`${SUPABASE_URL}/rest/v1/products?select=${COLUMNS}&order=category,section,sort_order,image_path`, {

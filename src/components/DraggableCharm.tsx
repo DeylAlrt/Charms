@@ -14,7 +14,7 @@ export default function DraggableCharm({ charm, onTap, onPress }: DraggableCharm
   const isSoldOut = isCharmSoldOut(charm.filename);
   // Which picture has finished loading, so a swapped-in charm shimmers again until it arrives
   const [loadedImg, setLoadedImg] = useState<string | null>(null);
-  const src = thumbUrl(charm.filename, charm.img);
+  const src = thumbUrl(charm.filename);
 
   return (
     <button

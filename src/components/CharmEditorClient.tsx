@@ -11,12 +11,11 @@ import type { Charm } from './charmEditorUtils';
 import { applyBuilderProducts, type ProductRow } from './liveProducts';
 
 type Props = {
-  charmFiles: string[];
   /** The products from Supabase (or the backup copy). */
   products: ProductRow[];
 };
 
-export default function CharmEditorClient({ charmFiles, products }: Props) {
+export default function CharmEditorClient({ products }: Props) {
   // Before anything reads the charm list: fill it with the products.
   applyBuilderProducts(products);
 
@@ -80,7 +79,7 @@ export default function CharmEditorClient({ charmFiles, products }: Props) {
           onSelectIndex={setSelectedIndex}
         />
 
-        <CharmCatalog charmFiles={charmFiles} onAddCharm={handleAddCharm} />
+        <CharmCatalog onAddCharm={handleAddCharm} />
       </div>
 
       <CartDrawer

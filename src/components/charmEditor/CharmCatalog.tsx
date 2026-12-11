@@ -2,18 +2,13 @@
 
 import { useEffect, useRef, useState } from 'react';
 import DraggableCharm from '../DraggableCharm';
-import { charmImageUrl, isWebLink, type Charm } from '../charmEditorUtils';
+import { charmImageUrl, type Charm } from '../charmEditorUtils';
 import { getCatalogueCategories, getCatalogueEntries } from '../charmCatalogue';
 import { preloadStripPicture, thumbUrl } from './stripImages';
 
-/**
- * Builds catalog entries in the main site's order, from its catalogue rather
- * than the filenames. Catalogue links whose image is missing are skipped.
- */
-function buildCatalog(charmFiles: string[]): Charm[] {
-  const onDisk = new Set(charmFiles);
+/** The charm list, in the main site's order (see liveProducts.ts). */
+function buildCatalog(): Charm[] {
   return getCatalogueEntries()
-    .filter(entry => onDisk.has(entry.file) || isWebLink(entry.file))
     .map((entry, i) => ({
       id: `catalog-${i}`,
       filename: entry.file,
@@ -25,7 +20,6 @@ function buildCatalog(charmFiles: string[]): Charm[] {
 }
 
 type CharmCatalogProps = {
-  charmFiles: string[];
   onAddCharm: (charm: Charm) => void;
 };
 
@@ -54,7 +48,7 @@ const CATEGORY_PICTURES: Record<string, string> = {
 
 const categoryPicture = (category: string): string | null => {
   const file = CATEGORY_PICTURES[category] ?? getCatalogueEntries().find(e => e.category === category)?.file;
-  return file ? thumbUrl(file, charmImageUrl(file)) : null;
+  return file ? thumbUrl(file) : null;
 };
 
 /** "All": a small grid of four tiles. */
@@ -68,7 +62,7 @@ function AllIcon() {
 }
 
 /** Category filter bar plus the scrollable charm grid. */
-export default function CharmCatalog({ charmFiles, onAddCharm }: CharmCatalogProps) {
+export default function CharmCatalog({ onAddCharm }: CharmCatalogProps) {
   const [activeCategory, setActiveCategory] = useState('All');
   const containerRef = useRef<HTMLDivElement | null>(null);
   const categoryRowRef = useRef<HTMLDivElement | null>(null);
@@ -149,7 +143,7 @@ export default function CharmCatalog({ charmFiles, onAddCharm }: CharmCatalogPro
 
   const onBarPointerUp = () => { barDrag.current = null; };
 
-  const charmData = buildCatalog(charmFiles);
+  const charmData = buildCatalog();
   const categories = ["All", ...getCatalogueCategories()];
   const categoryCounts: Record<string, number> = { All: charmData.length };
   for (const charm of charmData) {

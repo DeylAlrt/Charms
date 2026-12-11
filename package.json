@@ -7,8 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "strip-images": "node scripts/build-strip-images.mjs",
-    "backup-products": "node scripts/backup-products.mjs"
+    "backup-products": "node scripts/backup-products.mjs",
+    "upload-pictures": "node --env-file-if-exists=.env.local scripts/upload-pictures.mjs"
   },
   "dependencies": {
     "next": "^15.5.9",

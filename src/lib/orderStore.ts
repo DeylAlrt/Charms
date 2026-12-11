@@ -1,5 +1,5 @@
 import { sendOrderNotificationEmail } from './emailNotify';
-import { SUPABASE_URL } from './products';
+import { SUPABASE_URL } from './supabaseConfig';
 import { BUILDER_URL } from './siteUrls';
 
 /**

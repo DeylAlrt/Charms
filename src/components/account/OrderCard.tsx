@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from 'react';
-import { charmImageUrl } from '../charmEditorUtils';
 import { thumbUrl } from '../charmEditor/stripImages';
 import type { CustomerOrder } from '../../lib/orderStore';
 
@@ -147,7 +146,7 @@ export default function OrderCard({ order, onCancel }: Props) {
                 <li key={i} className="flex items-center gap-3">
                   {line.file ? (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={thumbUrl(line.file, charmImageUrl(line.file))} alt="" className="w-9 h-9 flex-shrink-0 rounded-md bg-sky-tint-light object-contain p-0.5" loading="lazy" />
+                    <img src={thumbUrl(line.file)} alt="" className="w-9 h-9 flex-shrink-0 rounded-md bg-sky-tint-light object-contain p-0.5" loading="lazy" />
                   ) : (
                     <span className="w-9 h-9 flex-shrink-0 rounded-md bg-sky-tint-light" />
                   )}

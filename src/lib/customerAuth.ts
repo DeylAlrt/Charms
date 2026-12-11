@@ -1,5 +1,5 @@
 import type { NextRequest, NextResponse } from 'next/server';
-import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from './products';
+import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from './supabaseConfig';
 
 /**
  * Customer sign-in with Supabase Auth: the customer types their email, gets

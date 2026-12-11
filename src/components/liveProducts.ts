@@ -9,8 +9,6 @@ import { setPictures } from './charmEditor/stripImages';
  * out and hiding are changed in the Supabase dashboard, not in the code.
  */
 export type ProductRow = {
-  /** Only on the server (not sent to the browser). */
-  id?: string;
   name: string;
   category: string;
   section: string;
@@ -21,7 +19,6 @@ export type ProductRow = {
   image_path: string | null;
   image_url: string | null;
   sold_out: boolean;
-  stock: number | null;
   sort_order: number;
   /** Where the link sits in the bracelet picture (see stripImages.ts); null until made. */
   picture?: unknown;
@@ -30,7 +27,7 @@ export type ProductRow = {
 /** The photo a product is known by: its file in public/charms, or its full link. */
 export const productFile = (row: ProductRow) => (row.image_path ?? row.image_url)!;
 
-export const isRowSoldOut = (row: ProductRow) => row.sold_out || row.stock === 0;
+export const isRowSoldOut = (row: ProductRow) => row.sold_out;
 
 // ---------------------------------------------------------------------------
 // How the builder orders its charms. Edit these to change the order.

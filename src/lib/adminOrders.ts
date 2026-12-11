@@ -1,0 +1,107 @@
+import { AdminError } from './admin';
+import { supabase } from './supabaseServer';
+
+/** The admin panel's orders and promo codes. */
+
+// ---------------------------------------------------------------------------
+// Orders
+// ---------------------------------------------------------------------------
+
+export const ORDER_STATUSES = ['awaiting_payment', 'pending', 'paid', 'preparing', 'shipped', 'delivered', 'cancelled'] as const;
+
+const ORDER_COLUMNS = [
+  'id', 'order_number', 'created_at', 'source', 'status', 'payment_method', 'customer_name', 'email', 'phone',
+  'address', 'delivery_text', 'bracelet_size', 'base_color', 'items', 'discount_code', 'subtotal_aed', 'discount_aed',
+  'delivery_fee_aed', 'total_aed', 'notes', 'email_sent_at', 'cancel_reason', 'cancelled_by',
+].join(',');
+
+/** The latest orders (newest first), optionally only those with one status. */
+export function listOrders(status: string | null) {
+  const filter = status && ORDER_STATUSES.includes(status as never) ? `&status=eq.${status}` : '';
+  return supabase<unknown[]>(`/rest/v1/orders?select=${ORDER_COLUMNS}${filter}&order=created_at.desc&limit=300`);
+}
+
+/**
+ * Changes an order's status. Cancelling gives its promo code use back (the
+ * database does that); a cancelled order stays cancelled.
+ */
+export async function setOrderStatus(id: unknown, status: unknown) {
+  if (typeof id !== 'string' || !/^[0-9a-f-]{36}$/.test(id)) throw new AdminError('That order was not found.');
+  if (!ORDER_STATUSES.includes(status as never) || status === 'awaiting_payment') throw new AdminError('Please pick a status.');
+  const rows = await supabase<unknown[]>(`/rest/v1/orders?id=eq.${id}&status=neq.cancelled&select=${ORDER_COLUMNS}`, {
+    method: 'PATCH',
+    headers: { Prefer: 'return=representation' },
+    body: { status },
+  });
+  if (rows.length === 0) throw new AdminError('A cancelled order can’t be changed — ask the customer to order again.');
+  return rows[0];
+}
+
+// ---------------------------------------------------------------------------
+// Promo codes
+// ---------------------------------------------------------------------------
+
+const PROMO_COLUMNS = 'code,percent_off,first_order_only,expires_at,max_uses,times_used,is_active,created_at';
+
+export function listPromos() {
+  return supabase<unknown[]>(`/rest/v1/discount_codes?select=${PROMO_COLUMNS}&order=created_at.desc`);
+}
+
+const codeOf = (value: unknown) => {
+  const code = typeof value === 'string' ? value.trim().toUpperCase() : '';
+  if (!/^[A-Z0-9_-]{2,30}$/.test(code)) throw new AdminError('Codes are 2–30 letters or numbers, no spaces.');
+  return code;
+};
+
+/** The promo fields in `input`, checked. */
+function promoFields(input: Record<string, unknown>, partial: boolean) {
+  const out: Record<string, unknown> = {};
+  const has = (k: string) => k in input || !partial;
+  if (has('percent_off')) {
+    const p = Number(input.percent_off);
+    if (!(p > 0 && p <= 100)) throw new AdminError('The discount must be more than 0% and at most 100%.');
+    out.percent_off = Math.round(p * 100) / 100;
+  }
+  if (has('first_order_only')) out.first_order_only = input.first_order_only === true;
+  if (has('is_active')) out.is_active = input.is_active !== false;
+  if (has('max_uses')) {
+    if (input.max_uses === '' || input.max_uses == null) out.max_uses = null;
+    else {
+      const n = Number(input.max_uses);
+      if (!Number.isInteger(n) || n < 1) throw new AdminError('Max uses must be a whole number (or empty for unlimited).');
+      out.max_uses = n;
+    }
+  }
+  if (has('expires_at')) {
+    // A date (yyyy-mm-dd): the code works until the end of that day, UAE time
+    if (input.expires_at === '' || input.expires_at == null) out.expires_at = null;
+    else if (typeof input.expires_at === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(input.expires_at)) out.expires_at = `${input.expires_at}T23:59:59+04:00`;
+    else throw new AdminError('Please pick an end date (or leave it empty).');
+  }
+  return out;
+}
+
+export async function addPromo(input: Record<string, unknown>) {
+  const code = codeOf(input.code);
+  const existing = await supabase<unknown[]>(`/rest/v1/discount_codes?select=code&code=eq.${encodeURIComponent(code)}`);
+  if (existing.length) throw new AdminError(`${code} already exists.`);
+  const [row] = await supabase<unknown[]>(`/rest/v1/discount_codes?select=${PROMO_COLUMNS}`, {
+    method: 'POST',
+    headers: { Prefer: 'return=representation' },
+    body: { code, ...promoFields(input, false) },
+  });
+  return row;
+}
+
+export async function updatePromo(input: Record<string, unknown>) {
+  const code = codeOf(input.code);
+  const fields = promoFields(input, true);
+  if (Object.keys(fields).length === 0) throw new AdminError('Nothing to change.');
+  const [row] = await supabase<unknown[]>(`/rest/v1/discount_codes?code=eq.${encodeURIComponent(code)}&select=${PROMO_COLUMNS}`, {
+    method: 'PATCH',
+    headers: { Prefer: 'return=representation' },
+    body: fields,
+  });
+  if (!row) throw new AdminError('That code was not found.');
+  return row;
+}

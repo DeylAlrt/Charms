@@ -5,8 +5,7 @@ import { isTwinChain } from '@/components/charmEditor/twinChains';
 import { WATCH_LINKS, getWatch } from '@/components/charmEditor/watches';
 import { checkContactDetails, text } from './antiSpam';
 import { priceOrder, type PricedOrder } from './orderPricing';
-import type { Discount, NewOrder, StockLine } from './orderStore';
-import { productIdForBuilderFile } from './products';
+import type { Discount, NewOrder } from './orderStore';
 
 /**
  * A charm builder order, worked out entirely on the server from the bracelet
@@ -155,16 +154,13 @@ export function braceletEmailParams(order: BraceletOrder, payment: string): Reco
   };
 }
 
-/** The order as saved in Supabase, and the stock it uses. */
+/** The order as saved in Supabase. */
 export function braceletRecord(
   order: BraceletOrder,
   payment: { method: 'ziina' | 'cod' | 'bank'; label: string },
   ziinaPaymentId?: string,
-): { record: NewOrder; stockLines: StockLine[] } {
+): { record: NewOrder } {
   const { customer, priced } = order;
-  const stockLines = order.lines
-    .map(l => ({ product_id: productIdForBuilderFile(l.file), qty: l.qty }))
-    .filter((l): l is StockLine => !!l.product_id);
   return {
     record: {
       source: 'builder',
@@ -189,6 +185,5 @@ export function braceletRecord(
       email_template: 'builder',
       email_params: braceletEmailParams(order, payment.label),
     },
-    stockLines,
   };
 }

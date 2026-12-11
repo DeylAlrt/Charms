@@ -1,0 +1,209 @@
+import { revalidateTag } from 'next/cache';
+import { randomUUID } from 'node:crypto';
+import { makePictures, pictureBase } from './charmPictures.mjs';
+import { AdminError } from './admin';
+import { SUPABASE_URL } from './supabaseConfig';
+import { secretHeaders, supabase } from './supabaseServer';
+
+/**
+ * The admin panel's products: listing (hidden ones too), adding, editing, and
+ * making the pictures from an uploaded photo.
+ *
+ * A photo goes straight from the browser to Supabase Storage (originals/…,
+ * with a one-time upload link from uploadLink()), so its size isn't limited
+ * by Vercel. The server then makes the photo, thumbnail and bracelet pictures
+ * from it (charmPictures.mjs), like scripts/upload-pictures.mjs did.
+ */
+
+const BUCKET = 'charms';
+export const CATEGORIES = ['links', 'bracelets', 'watch', 'keychain'] as const;
+export const KINDS = ['charm', 'plain', 'twin_chain', 'dangling', 'magnet', 'watch', 'other'] as const;
+
+export type AdminProduct = {
+  id: string;
+  name: string;
+  category: string;
+  section: string;
+  builder_category: string | null;
+  kind: string;
+  metal: 'silver' | 'gold' | null;
+  price_aed: number;
+  image_path: string | null;
+  image_url: string | null;
+  sold_out: boolean;
+  is_active: boolean;
+  sort_order: number;
+  /** Whether it has a bracelet picture (builder products without one show as their whole photo). */
+  has_picture: boolean;
+};
+
+const COLUMNS = 'id,name,category,section,builder_category,kind,metal,price_aed,image_path,image_url,sold_out,is_active,sort_order,picture';
+
+type Row = Omit<AdminProduct, 'has_picture'> & { picture: unknown };
+const toProduct = ({ picture, ...row }: Row): AdminProduct => ({ ...row, price_aed: Number(row.price_aed), has_picture: picture != null });
+
+/** Every product, hidden ones included. */
+export async function listProducts(): Promise<AdminProduct[]> {
+  const rows = await supabase<Row[]>(`/rest/v1/products?select=${COLUMNS}&order=category,section,sort_order`);
+  return rows.map(toProduct);
+}
+
+// ---------------------------------------------------------------------------
+// Checking what the admin typed
+// ---------------------------------------------------------------------------
+
+const str = (value: unknown, field: string, max = 80) => {
+  const s = typeof value === 'string' ? value.trim() : '';
+  if (!s) throw new AdminError(`Please fill in the ${field}.`);
+  if (s.length > max) throw new AdminError(`The ${field} is too long (at most ${max} characters).`);
+  return s;
+};
+
+/**
+ * The editable fields in `input`, checked. With `partial`, only the fields
+ * given are checked (an edit); otherwise all are required (a new product).
+ */
+export function cleanFields(input: Record<string, unknown>, partial: boolean): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  const has = (k: string) => k in input || !partial;
+
+  if (has('name')) out.name = str(input.name, 'name');
+  if (has('section')) out.section = str(input.section, 'section');
+  if (has('category')) {
+    if (!CATEGORIES.includes(input.category as never)) throw new AdminError('Please pick a collection page.');
+    out.category = input.category;
+  }
+  if (has('builder_category')) {
+    const b = typeof input.builder_category === 'string' ? input.builder_category.trim() : '';
+    if (b.length > 80) throw new AdminError('The builder category is too long.');
+    out.builder_category = b || null;
+  }
+  if (has('kind')) {
+    if (!KINDS.includes(input.kind as never)) throw new AdminError('Please pick how it sits on the bracelet.');
+    out.kind = input.kind;
+  }
+  if (has('metal')) {
+    if (input.metal !== 'silver' && input.metal !== 'gold' && input.metal != null && input.metal !== '') throw new AdminError('Metal must be silver, gold or none.');
+    out.metal = input.metal || null;
+  }
+  if (has('price_aed')) {
+    const price = Number(input.price_aed);
+    if (input.price_aed === '' || input.price_aed == null || !Number.isFinite(price) || price < 0 || price > 100000) throw new AdminError('Please enter a price (0 or more).');
+    out.price_aed = Math.round(price * 100) / 100;
+  }
+  if ('sold_out' in input) out.sold_out = input.sold_out === true;
+  if ('is_active' in input) out.is_active = input.is_active === true;
+  if ('sort_order' in input) {
+    const n = Number(input.sort_order);
+    if (!Number.isInteger(n)) throw new AdminError('The position must be a whole number.');
+    out.sort_order = n;
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------------------
+// Pictures
+// ---------------------------------------------------------------------------
+
+const PHOTO_TYPES: Record<string, string> = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp' };
+
+/** A one-time link the browser uploads a photo to (originals/<random>.<ext>). */
+export async function uploadLink(contentType: string): Promise<{ uploadUrl: string; original: string }> {
+  const ext = PHOTO_TYPES[contentType];
+  if (!ext) throw new AdminError('Please upload a PNG, JPG or WebP photo.');
+  const original = `originals/${randomUUID()}.${ext}`;
+  const { url } = await supabase<{ url: string }>(`/storage/v1/object/upload/sign/${BUCKET}/${original}`, { method: 'POST', body: {} });
+  return { uploadUrl: `${SUPABASE_URL}/storage/v1${url}`, original };
+}
+
+/** How the pictures are made for a product: on the bracelet or not, and how. */
+const pictureKind = (p: { builder_category: unknown; kind: unknown }) =>
+  !p.builder_category ? 'photo' : p.kind === 'twin_chain' ? 'twin' : p.kind === 'watch' ? 'watch' : 'link';
+
+/** Letters, digits, spaces and a few safe signs — for picture paths. */
+const safe = (s: string) => s.replace(/[^A-Za-z0-9 _()-]/g, '').replace(/\s+/g, ' ').trim() || 'Product';
+
+async function putPicture(path: string, buffer: Buffer) {
+  const res = await fetch(`${SUPABASE_URL}/storage/v1/object/${BUCKET}/${path.split('/').map(encodeURIComponent).join('/')}`, {
+    method: 'POST',
+    headers: { ...secretHeaders(), 'Content-Type': 'image/webp', 'Cache-Control': 'max-age=86400', 'x-upsert': 'true' },
+    body: new Uint8Array(buffer),
+    signal: AbortSignal.timeout(20000),
+  });
+  if (!res.ok) throw new Error(`Uploading ${path} failed (${res.status}): ${await res.text()}`);
+}
+
+/**
+ * Makes and uploads every picture from an uploaded original. Each new photo gets
+ * a new name, so no one sees an old copy from their browser's cache.
+ * Returns the product's new image_path and picture, and why there's no
+ * bracelet picture (if there isn't one).
+ */
+async function makeProductPictures(original: string, product: { name: string; section: string; builder_category: unknown; kind: unknown }) {
+  if (!/^originals\/[0-9a-f-]{36}\.(png|jpg|webp)$/.test(original)) throw new AdminError('That upload was not found — please pick the photo again.');
+  const res = await fetch(`${SUPABASE_URL}/storage/v1/object/${BUCKET}/${original}`, { headers: secretHeaders(), cache: 'no-store', signal: AbortSignal.timeout(20000) });
+  if (!res.ok) throw new AdminError('The photo did not finish uploading — please try again.');
+  const input = Buffer.from(await res.arrayBuffer());
+
+  let made;
+  try {
+    made = await makePictures(input, { kind: pictureKind(product) });
+  } catch (err) {
+    console.error('Could not read the uploaded photo:', err);
+    throw new AdminError('That photo could not be read — please use a PNG with a see-through background.');
+  }
+
+  const imagePath = `${safe(product.section)}/${safe(product.name)} ${randomUUID().slice(0, 6)}.webp`;
+  const base = pictureBase(imagePath);
+  await putPicture(`photos/${base}.webp`, made.photo);
+  await putPicture(`thumbs/${base}.webp`, made.thumb);
+  for (const [suffix, buffer] of Object.entries(made.strips)) await putPicture(`strip/${base}${suffix}.webp`, buffer as Buffer);
+  return { image_path: imagePath, image_url: null, picture: made.picture, problem: made.problem as string | null };
+}
+
+const tellSites = () => revalidateTag('products');
+
+// ---------------------------------------------------------------------------
+// Adding and editing
+// ---------------------------------------------------------------------------
+
+/** Adds a product (its photo already uploaded to `original`). */
+export async function addProduct(input: Record<string, unknown>) {
+  const fields = cleanFields(input, false);
+  if (typeof input.original !== 'string') throw new AdminError('Please add a photo.');
+  // Listed last in its section
+  const last = await supabase<{ sort_order: number }[]>(`/rest/v1/products?select=sort_order&section=eq.${encodeURIComponent(String(fields.section))}&order=sort_order.desc&limit=1`);
+  const { problem, ...pictures } = await makeProductPictures(input.original, fields as never);
+  const [row] = await supabase<Row[]>(`/rest/v1/products?select=${COLUMNS}`, {
+    method: 'POST',
+    headers: { Prefer: 'return=representation' },
+    body: { ...fields, ...pictures, sort_order: (last[0]?.sort_order ?? 0) + 1 },
+  });
+  tellSites();
+  return { product: toProduct(row), problem: fields.builder_category ? problem : null };
+}
+
+/** Changes a product's fields, and its photo if a new `original` was uploaded. */
+export async function updateProduct(id: unknown, input: Record<string, unknown>) {
+  if (typeof id !== 'string' || !/^[0-9a-f-]{36}$/.test(id)) throw new AdminError('That product was not found.');
+  const fields = cleanFields(input, true);
+  let problem: string | null = null;
+  if (typeof input.original === 'string') {
+    // The pictures depend on the product's name, section and kind: use the new ones where given
+    const [current] = await supabase<Row[]>(`/rest/v1/products?select=${COLUMNS}&id=eq.${id}`);
+    if (!current) throw new AdminError('That product was not found.');
+    const made = await makeProductPictures(input.original, { ...current, ...fields } as never);
+    ({ problem } = made);
+    Object.assign(fields, { image_path: made.image_path, image_url: made.image_url, picture: made.picture });
+    if (!({ ...current, ...fields }).builder_category) problem = null;
+  }
+  if (Object.keys(fields).length === 0) throw new AdminError('Nothing to change.');
+  const [row] = await supabase<Row[]>(`/rest/v1/products?id=eq.${id}&select=${COLUMNS}`, {
+    method: 'PATCH',
+    headers: { Prefer: 'return=representation' },
+    body: fields,
+  });
+  if (!row) throw new AdminError('That product was not found.');
+  tellSites();
+  return { product: toProduct(row), problem };
+}

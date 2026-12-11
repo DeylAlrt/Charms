@@ -8,14 +8,16 @@ import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from './supabaseConfig';
  * The session is kept in two cookies the page's scripts can't read
  * (httpOnly): a short-lived access token and a refresh token. Every account
  * request checks the access token with Supabase, renewing it when it expires.
+ * The admin panel (src/lib/admin.ts) uses the same helpers with its own cookies.
  */
 
 const AUTH = `${SUPABASE_URL}/auth/v1`;
-const ACCESS_COOKIE = 'nv_access';
-const REFRESH_COOKIE = 'nv_refresh';
-const REFRESH_DAYS = 30;
 
-type Session = { access_token: string; refresh_token: string; expires_in: number };
+/** The cookies a session is kept in. Customers and the admin panel each have their own. */
+export type SessionCookies = { access: string; refresh: string; days: number };
+const CUSTOMER: SessionCookies = { access: 'nv_access', refresh: 'nv_refresh', days: 30 };
+
+export type Session = { access_token: string; refresh_token: string; expires_in: number };
 
 async function auth(path: string, init: { method?: string; body?: unknown; token?: string } = {}) {
   const res = await fetch(`${AUTH}${path}`, {
@@ -51,16 +53,31 @@ export async function verifySignInCode(email: string, code: string): Promise<Ses
   return ok && data.access_token ? (data as Session) : null;
 }
 
-/** Puts the session in the cookies of a response. */
-export function setSessionCookies(res: NextResponse, session: Session) {
-  const base = { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax' as const, path: '/' };
-  res.cookies.set(ACCESS_COOKIE, session.access_token, { ...base, maxAge: session.expires_in });
-  res.cookies.set(REFRESH_COOKIE, session.refresh_token, { ...base, maxAge: REFRESH_DAYS * 24 * 60 * 60 });
+/** The email behind an access token, or null if Supabase doesn't accept it. */
+export async function emailForToken(accessToken: string): Promise<string | null> {
+  const { ok, data } = await auth('/user', { method: 'GET', token: accessToken });
+  return ok && data.email ? String(data.email) : null;
 }
 
-export function clearSessionCookies(res: NextResponse) {
-  res.cookies.delete(ACCESS_COOKIE);
-  res.cookies.delete(REFRESH_COOKIE);
+/** Emails a sign-in link (Supabase's "Reset Password" email) that opens `redirectTo`. */
+export async function sendSignInLink(email: string, redirectTo: string): Promise<void> {
+  const { ok, status, data } = await auth(`/recover?redirect_to=${encodeURIComponent(redirectTo)}`, { body: { email } });
+  if (ok) return;
+  console.error('Supabase could not send a sign-in link:', status, data);
+  if (status === 429) throw new SignInError('A link was just sent — please wait a minute before asking for another.');
+  throw new SignInError("We couldn't send the link right now — please try again in a few minutes.");
+}
+
+/** Puts the session in the cookies of a response. */
+export function setSessionCookies(res: NextResponse, session: Session, names = CUSTOMER) {
+  const base = { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax' as const, path: '/' };
+  res.cookies.set(names.access, session.access_token, { ...base, maxAge: session.expires_in });
+  res.cookies.set(names.refresh, session.refresh_token, { ...base, maxAge: names.days * 24 * 60 * 60 });
+}
+
+export function clearSessionCookies(res: NextResponse, names = CUSTOMER) {
+  res.cookies.delete(names.access);
+  res.cookies.delete(names.refresh);
 }
 
 export type Customer = { email: string; renewed: Session | null };
@@ -69,13 +86,13 @@ export type Customer = { email: string; renewed: Session | null };
  * The signed-in customer, or null. If the access token has expired, the
  * refresh token renews it — pass the result to applyRenewal() on the response.
  */
-export async function getCustomer(request: NextRequest): Promise<Customer | null> {
-  const access = request.cookies.get(ACCESS_COOKIE)?.value;
+export async function getCustomer(request: NextRequest, names = CUSTOMER): Promise<Customer | null> {
+  const access = request.cookies.get(names.access)?.value;
   if (access) {
-    const { ok, data } = await auth('/user', { method: 'GET', token: access });
-    if (ok && data.email) return { email: String(data.email), renewed: null };
+    const email = await emailForToken(access);
+    if (email) return { email, renewed: null };
   }
-  const refresh = request.cookies.get(REFRESH_COOKIE)?.value;
+  const refresh = request.cookies.get(names.refresh)?.value;
   if (!refresh) return null;
   const { ok, data } = await auth('/token?grant_type=refresh_token', { body: { refresh_token: refresh } });
   if (!ok || !data.access_token || !data.user?.email) return null;
@@ -83,13 +100,13 @@ export async function getCustomer(request: NextRequest): Promise<Customer | null
 }
 
 /** Saves a renewed session (if any) on the response. */
-export function applyRenewal(res: NextResponse, customer: Customer | null) {
-  if (customer?.renewed) setSessionCookies(res, customer.renewed);
+export function applyRenewal(res: NextResponse, customer: Customer | null, names = CUSTOMER) {
+  if (customer?.renewed) setSessionCookies(res, customer.renewed, names);
   return res;
 }
 
 /** Signs the customer out at Supabase too (best effort). */
-export async function signOut(request: NextRequest): Promise<void> {
-  const access = request.cookies.get(ACCESS_COOKIE)?.value;
+export async function signOut(request: NextRequest, names = CUSTOMER): Promise<void> {
+  const access = request.cookies.get(names.access)?.value;
   if (access) await auth('/logout', { token: access }).catch(() => undefined);
 }

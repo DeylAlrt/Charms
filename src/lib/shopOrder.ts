@@ -2,8 +2,7 @@ import { describeDelivery, getDeliveryOption, DELIVERY_DATE_TEXT } from '@/compo
 import { thumbUrl } from '@/components/charmEditor/stripImages';
 import { checkContactDetails, text } from './antiSpam';
 import { getSiteItem } from './siteCatalogue';
-import type { Discount, NewOrder, StockLine } from './orderStore';
-import { productIdForSiteKey } from './products';
+import type { Discount, NewOrder } from './orderStore';
 
 /**
  * A main site cart order (navilleracharms.com, Js_Folder/cart.js),
@@ -137,16 +136,13 @@ export function shopEmailParams(order: ShopOrder, payment: string): Record<strin
   };
 }
 
-/** The order as saved in Supabase, and the stock it uses. */
+/** The order as saved in Supabase. */
 export function shopRecord(
   order: ShopOrder,
   payment: { method: 'ziina' | 'cod' | 'bank'; label: string },
   ziinaPaymentId?: string,
-): { record: NewOrder; stockLines: StockLine[] } {
+): { record: NewOrder } {
   const { customer } = order;
-  const stockLines = order.lines
-    .map(l => ({ product_id: productIdForSiteKey(`${l.section}::${l.file}`), qty: l.qty }))
-    .filter((l): l is StockLine => !!l.product_id);
   return {
     record: {
       source: 'shop',
@@ -169,6 +165,5 @@ export function shopRecord(
       email_template: 'site',
       email_params: shopEmailParams(order, payment.label),
     },
-    stockLines,
   };
 }

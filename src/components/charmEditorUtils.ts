@@ -35,7 +35,7 @@ export const isWebLink = (filename: string) => /^https?:\/\//i.test(filename);
 /** A charm's photo (in Supabase Storage), as a full link. */
 export const charmImageUrl = (filename: string): string => photoUrl(filename);
 
-/** Sold out = ticked (or stock 0) in Supabase. */
+/** Sold out = ticked in Supabase. */
 export const isCharmSoldOut = (filename: string): boolean => !!getCatalogueEntry(filename)?.soldOut;
 
 /** The plain link that fills empty bracelet slots in the given base color. */

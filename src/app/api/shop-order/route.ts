@@ -2,12 +2,12 @@ import { NextRequest, NextResponse } from 'next/server';
 import { loadLiveProducts } from '@/lib/products';
 import { checkSpam, noteSend, text } from '@/lib/antiSpam';
 import { CORS_HEADERS, readShopOrder, shopRecord } from '@/lib/shopOrder';
-import { DiscountInvalidError, OutOfStockError, placeOrderNow, resolveDiscount } from '@/lib/orderStore';
+import { DiscountInvalidError, placeOrderNow, resolveDiscount } from '@/lib/orderStore';
 
 /**
  * A MAIN SITE cart order paid by Cash on Delivery or Bank Transfer
- * (navilleracharms.com): priced from the products in Supabase, saved there
- * (taking stock), then emailed to the shop.
+ * (navilleracharms.com): priced from the products in Supabase, saved there,
+ * then emailed to the shop.
  */
 
 const PAYMENTS: Record<string, string> = { cod: 'Cash on Delivery', bank: 'Bank Transfer' };
@@ -46,13 +46,12 @@ export async function POST(request: NextRequest) {
       return fail((err as Error).message);
     }
 
-    const { record, stockLines } = shopRecord(order, { method: body.paymentMethod, label });
+    const { record } = shopRecord(order, { method: body.paymentMethod, label });
     let orderNumber: number | null;
     try {
-      ({ orderNumber } = await placeOrderNow(record, stockLines));
+      ({ orderNumber } = await placeOrderNow(record));
     } catch (err) {
       if (err instanceof DiscountInvalidError) return NextResponse.json({ success: false, error: err.message, promoInvalid: true }, { status: 400, headers });
-      if (err instanceof OutOfStockError) return fail(err.message, 409);
       throw err;
     }
     noteSend(request, 'shop-order');

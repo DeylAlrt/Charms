@@ -14,7 +14,7 @@ import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from './supabaseConfig';
 
 const REFRESH_SECONDS = 60;
 
-const COLUMNS = 'id,name,category,section,builder_category,kind,metal,price_aed,image_path,image_url,sold_out,stock,sort_order,picture';
+const COLUMNS = 'name,category,section,builder_category,kind,metal,price_aed,image_path,image_url,sold_out,sort_order,picture';
 
 /** The active products, or null if Supabase couldn't be reached. */
 export async function fetchProducts(): Promise<ProductRow[] | null> {
@@ -34,13 +34,6 @@ export async function fetchProducts(): Promise<ProductRow[] | null> {
   }
 }
 
-// Product ids, for taking stock: by builder photo, and by main site cart key ("<section>::<file>")
-let idByBuilderFile = new Map<string, string>();
-let idBySiteKey = new Map<string, string>();
-
-export const productIdForBuilderFile = (file: string) => idByBuilderFile.get(file);
-export const productIdForSiteKey = (key: string) => idBySiteKey.get(key);
-
 /** The products: from Supabase, or the backup copy if Supabase can't be reached. */
 export async function getProducts(): Promise<ProductRow[]> {
   return (await fetchProducts()) ?? (backup.products as ProductRow[]);
@@ -50,8 +43,6 @@ export async function getProducts(): Promise<ProductRow[]> {
 export async function loadLiveProducts(): Promise<void> {
   const rows = await getProducts();
   applyBuilderProducts(rows);
-  idByBuilderFile = new Map(rows.filter(r => r.id && r.builder_category).map(r => [productFile(r), r.id!]));
-  idBySiteKey = new Map(rows.filter(r => r.id).map(r => [`${r.section}::${productFile(r)}`, r.id!]));
   setSiteItems(rows.map(r => ({
     label: r.name,
     section: r.section,

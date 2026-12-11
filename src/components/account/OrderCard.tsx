@@ -225,7 +225,7 @@ export default function OrderCard({ order, onCancel }: Props) {
         <ContactUs title={order.payment_method === 'cod' ? 'Want to change or cancel this order?' : 'Want to cancel, or a refund?'}>
           {order.payment_method === 'cod'
             ? "We've already started on it, so please message us and we'll sort it out."
-            : 'Orders paid online or by bank transfer can’t be cancelled here — message us about cancelling or a refund.'}
+            : 'Orders paid online or by bank transfer can’t be cancelled here. Message us about cancelling or a refund.'}
         </ContactUs>
       )}
     </article>

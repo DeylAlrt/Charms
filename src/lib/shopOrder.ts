@@ -2,11 +2,12 @@ import { describeDelivery, getDeliveryOption, DELIVERY_DATE_TEXT } from '@/compo
 import { thumbUrl } from '@/components/charmEditor/stripImages';
 import { checkContactDetails, text } from './antiSpam';
 import { getSiteItem } from './siteCatalogue';
-import type { Discount, NewOrder } from './orderStore';
+import { workOutBundle } from './linkBundle';
+import { checkMinSpend, type Discount, type NewOrder } from './orderStore';
 
 /**
  * A main site cart order (navilleracharms.com, Js_Folder/cart.js),
- * priced and described on the server from the products in Supabase — the browser's
+ * priced and described on the server from the products in Supabase - the browser's
  * prices, totals and item names are never used.
  */
 
@@ -25,7 +26,8 @@ const escapeHtml = (s: string) =>
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
-type PricedLine = { label: string; section: string; file: string; price: number; qty: number };
+/** `free`: a Classic link given free by the bundle offer (priced 0). */
+type PricedLine = { label: string; section: string; file: string; price: number; qty: number; free?: boolean };
 
 export type ShopOrder = {
   customer: { name: string; phone: string; email: string; notes: string };
@@ -34,7 +36,9 @@ export type ShopOrder = {
   address: string;
   meetupPlace: string;
   code: string;
-  itemsTotal: number;
+  itemsTotal: number;      // after the free bundle links, before the promo code
+  bundleFree: number;      // how many links the bundle offer made free
+  bundleSaving: number;
   discount: number;
   deliveryFee: number;
   total: number;
@@ -51,15 +55,27 @@ export function readShopOrder(body: Record<string, unknown>, promo: Discount | n
   const items = body.items;
   if (!Array.isArray(items) || items.length === 0 || items.length > 100) throw new Error('Your cart is empty.');
 
-  const lines: PricedLine[] = [];
+  const cartLines: (PricedLine & { group?: string | null })[] = [];
   for (const it of items) {
     const entry = getSiteItem(`${it?.subcollection}::${it?.file}`);
     const qty = Number(it?.qty);
-    if (!entry) throw new Error('Something in your cart is no longer available — please remove it and try again.');
-    if (entry.soldOut) throw new Error(`"${entry.label}" is sold out — please remove it from your cart.`);
+    if (!entry) throw new Error('Something in your cart is no longer available. Please remove it and try again.');
+    if (entry.soldOut) throw new Error(`"${entry.label}" is sold out. Please remove it from your cart.`);
     if (!Number.isInteger(qty) || qty < 1 || qty > 99) throw new Error('Please check the quantities in your cart.');
-    lines.push({ ...entry, qty });
+    cartLines.push({ ...entry, qty });
   }
+
+  // Bundle offer (linkBundle.ts): free Classic links get their own line at 0 AED
+  const keyOf = (l: PricedLine) => `${l.section}::${l.file}`;
+  const bundle = workOutBundle(cartLines.map(l => ({ key: keyOf(l), group: l.group, price: l.price, qty: l.qty })));
+  const lines: PricedLine[] = cartLines.flatMap(({ label, section, file, price, qty }) => {
+    const l = { label, section, file, price, qty };
+    const free = bundle.freeQty.get(keyOf(l)) ?? 0;
+    return [
+      ...(qty > free ? [{ ...l, qty: qty - free }] : []),
+      ...(free > 0 ? [{ ...l, qty: free, price: 0, free: true }] : []),
+    ];
+  });
 
   const delivery = typeof body.deliveryOptionId === 'string' ? getDeliveryOption(body.deliveryOptionId) : undefined;
   if (!delivery) throw new Error('Please choose how you want to get your order.');
@@ -70,6 +86,7 @@ export function readShopOrder(body: Record<string, unknown>, promo: Discount | n
   const percent = promo?.percent ?? 0;
 
   const itemsTotal = round2(lines.reduce((sum, l) => sum + l.price * l.qty, 0));
+  checkMinSpend(promo, itemsTotal);
   const discount = round2(itemsTotal * percent);
   return {
     customer: { name, phone, email, notes: text(body.notes, 1000) },
@@ -79,6 +96,8 @@ export function readShopOrder(body: Record<string, unknown>, promo: Discount | n
     meetupPlace: describeDelivery(delivery, address),
     code: percent ? code : '',
     itemsTotal,
+    bundleFree: bundle.freeUsed,
+    bundleSaving: bundle.saving,
     discount,
     deliveryFee: delivery.fee,
     total: round2(itemsTotal - discount + delivery.fee),
@@ -94,13 +113,22 @@ function buildItemsHtml(order: ShopOrder): string {
           <td style="width:72px; padding:12px;"><img src="${IMAGE_URL(l.file)}" alt="${escapeHtml(l.label)}" width="60" height="60" style="width:60px;height:60px;object-fit:contain;border-radius:8px;background:#ffffff;display:block;"></td>
           <td style="padding:12px 12px 12px 0; font-family:Arial,sans-serif; color:#1a2a44;">
             <div style="font-size:16px; font-weight:bold;">${escapeHtml(l.label)}</div>
-            <div style="font-size:12px; color:#6b7a90; margin-top:2px;">${escapeHtml(l.section)}</div>
-            <div style="font-size:13px; margin-top:6px;">Qty: ${l.qty} &middot; ${l.price.toFixed(2)} AED each</div>
+            <div style="font-size:12px; color:#6b7a90; margin-top:2px;">${escapeHtml(l.section)}${l.free ? ' &middot; <span style="color:#2e7d4f; font-weight:bold;">FREE with the bundle offer</span>' : ''}</div>
+            <div style="font-size:13px; margin-top:6px;">Qty: ${l.qty} &middot; ${l.free ? 'free' : `${l.price.toFixed(2)} AED each`}</div>
           </td>
-          <td style="padding:12px; font-family:Arial,sans-serif; font-size:15px; font-weight:bold; color:#1a2a44; text-align:right; white-space:nowrap; vertical-align:middle;">${(l.price * l.qty).toFixed(2)} AED</td>
+          <td style="padding:12px; font-family:Arial,sans-serif; font-size:15px; font-weight:bold; color:${l.free ? '#2e7d4f' : '#1a2a44'}; text-align:right; white-space:nowrap; vertical-align:middle;">${(l.price * l.qty).toFixed(2)} AED</td>
         </tr>
       </table>
     </td></tr>`).join('');
+  const bundleRow = order.bundleFree > 0 ? `
+    <tr><td style="padding:0 0 10px;">
+      <table style="width:100%; border-collapse:collapse; background:#e9f7ee; border-radius:12px; overflow:hidden;">
+        <tr>
+          <td style="padding:12px; font-family:Arial,sans-serif; color:#2e7d4f;"><div style="font-size:15px; font-weight:bold;">Bundle offer: ${order.bundleFree} free Classic link${order.bundleFree === 1 ? '' : 's'}</div></td>
+          <td style="padding:12px; font-family:Arial,sans-serif; font-size:15px; font-weight:bold; color:#2e7d4f; text-align:right; white-space:nowrap;">saved ${order.bundleSaving.toFixed(2)} AED</td>
+        </tr>
+      </table>
+    </td></tr>` : '';
   const discountRow = order.discount > 0 ? `
     <tr><td style="padding:0 0 10px;">
       <table style="width:100%; border-collapse:collapse; background:#e9f7ee; border-radius:12px; overflow:hidden;">
@@ -110,7 +138,7 @@ function buildItemsHtml(order: ShopOrder): string {
         </tr>
       </table>
     </td></tr>` : '';
-  return `<table style="width:100%; border-collapse:collapse;">${cards}${discountRow}</table>`;
+  return `<table style="width:100%; border-collapse:collapse;">${cards}${bundleRow}${discountRow}</table>`;
 }
 
 /** The main site's EmailJS order email. */
@@ -155,7 +183,7 @@ export function shopRecord(
       address: order.address || undefined,
       delivery_option: order.deliveryOptionId,
       delivery_text: order.meetupPlace,
-      items: order.lines.map(l => ({ name: l.label, section: l.section, file: l.file, qty: l.qty, unit_price_aed: l.price })),
+      items: order.lines.map(l => ({ name: l.free ? `${l.label} (free with the bundle offer)` : l.label, section: l.section, file: l.file, qty: l.qty, unit_price_aed: l.price })),
       discount_code: order.code || undefined,
       subtotal_aed: order.itemsTotal,
       discount_aed: order.discount,

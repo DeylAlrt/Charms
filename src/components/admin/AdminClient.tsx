@@ -14,7 +14,7 @@ const TABS = [
 ] as const;
 type Tab = typeof TABS[number]['id'];
 
-/** navillera.vercel.app/admin — sign in with an email link, then manage products, orders and promo codes. */
+/** navillera.vercel.app/admin - sign in with an email link, then manage products, orders and promo codes. */
 export default function AdminClient() {
   const [email, setEmail] = useState<string | null>(null);
   const [checking, setChecking] = useState(true);

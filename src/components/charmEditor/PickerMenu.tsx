@@ -34,7 +34,7 @@ type PickerMenuProps<T extends string> = {
 };
 
 /**
- * A rounded pill button that opens a card of choices, in the shop's style —
+ * A rounded pill button that opens a card of choices, in the shop's style -
  * in place of the browser's plain dropdown. Closes on a choice, a tap
  * outside, or Escape.
  */

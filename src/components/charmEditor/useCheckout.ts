@@ -1,5 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
-import { plainCharmFile, type BaseColor, type Charm } from '../charmEditorUtils';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { getPrice, plainCharmFile, type BaseColor, type Charm } from '../charmEditorUtils';
+import { getCatalogueEntry } from '../charmCatalogue';
+import { workOutBundle, type BundleItem } from '@/lib/linkBundle';
+import { minSpendProblem } from '@/lib/promoRules';
+import { isTwinChain } from './twinChains';
 import { DELIVERY_OPTIONS, getDeliveryOption, type DeliveryMethod, type PaymentMethod } from './orderOptions';
 import { TURNSTILE_SITE_KEY } from './HumanCheck';
 
@@ -13,6 +17,20 @@ const getErrorMessage = (err: unknown, fallback = 'Unknown error'): string => {
   return typeof err === 'string' ? err : fallback;
 };
 
+const round2 = (n: number) => Math.round(n * 100) / 100;
+
+/** The bracelet's single links (not twin chains or the watch), for the bundle offer - priced the same way as on the server (orderPricing.ts). */
+function bundleItems(bracelet: Charm[]): BundleItem[] {
+  const byFile = new Map<string, BundleItem>();
+  for (const item of bracelet) {
+    if (!item || item.watchPart !== undefined || isTwinChain(item.filename)) continue;
+    const seen = byFile.get(item.filename);
+    if (seen) seen.qty += 1;
+    else byFile.set(item.filename, { key: item.filename, group: getCatalogueEntry(item.filename)?.category, price: getPrice(item.filename), qty: 1 });
+  }
+  return [...byFile.values()];
+}
+
 type CheckoutContext = {
   bracelet: Charm[];
   maxSlots: number;
@@ -25,7 +43,7 @@ type CheckoutContext = {
 /**
  * The cart drawer's full lifecycle: which of its two views is showing,
  * the checkout form's fields, the promo code, and submitting the finished
- * order — mirrors the drawer on navilleracharms.com's collection page
+ * order - mirrors the drawer on navilleracharms.com's collection page
  * (Js_Folder/cart.js). The order is sent to the server, which works out the
  * price and the order email from the bracelet itself.
  */
@@ -52,7 +70,8 @@ export function useCheckout({ bracelet, maxSlots, selectedBaseColor, subtotal, o
 
   const [promoInput, setPromoInput] = useState('');
   const [promoMessage, setPromoMessage] = useState<{ text: string; type: 'success' | 'error' } | null>(null);
-  const [appliedPromo, setAppliedPromo] = useState<{ code: string; percent: number } | null>(null);
+  // A code with a minimum spend stays here while the cart is below it, and works once it's reached
+  const [appliedPromo, setAppliedPromo] = useState<{ code: string; percent: number; minSpend: number | null } | null>(null);
   const [promoChecking, setPromoChecking] = useState(false);
 
   const [orderStatus, setOrderStatus] = useState<{ text: string; type: 'success' | 'error' } | null>(null);
@@ -122,10 +141,10 @@ export function useCheckout({ bracelet, maxSlots, selectedBaseColor, subtotal, o
         setPromoMessage({ text: data.error || "That code isn't valid.", type: 'error' });
         return;
       }
-      setAppliedPromo({ code: data.code, percent: data.percent });
-      setPromoMessage({ text: `"${data.code}" applied — ${Math.round(data.percent * 100)}% off!`, type: 'success' });
+      setAppliedPromo({ code: data.code, percent: data.percent, minSpend: data.minSpend ?? null });
+      setPromoMessage(null);
     } catch {
-      setPromoMessage({ text: "We couldn't check the code right now — please try again.", type: 'error' });
+      setPromoMessage({ text: "We couldn't check the code right now. Please try again.", type: 'error' });
     } finally {
       setPromoChecking(false);
     }
@@ -138,8 +157,31 @@ export function useCheckout({ bracelet, maxSlots, selectedBaseColor, subtotal, o
     setPromoMessage({ text: message, type: 'error' });
   };
 
-  const discount = subtotal * (appliedPromo?.percent ?? 0);
-  const subtotalAfterDiscount = subtotal - discount;
+  // Bundle offer: 10 Premium links → up to 8 Classic links free (linkBundle.ts)
+  const bundle = useMemo(() => workOutBundle(bundleItems(bracelet)), [bracelet]);
+  const itemsTotal = round2(subtotal - bundle.saving);
+
+  // The code only takes effect while the items (delivery not counted) reach its minimum spend
+  const promoProblem = appliedPromo ? minSpendProblem(appliedPromo.code, appliedPromo.minSpend, itemsTotal) : null;
+  const activePromo = appliedPromo && !promoProblem ? appliedPromo : null;
+  const shownPromoMessage = appliedPromo
+    ? (promoProblem
+      ? { text: promoProblem, type: 'error' as const }
+      : { text: `"${appliedPromo.code}" applied: ${Math.round(appliedPromo.percent * 100)}% off!`, type: 'success' as const })
+    : promoMessage;
+
+  const discount = round2(itemsTotal * (activePromo?.percent ?? 0));
+  const subtotalAfterDiscount = round2(itemsTotal - discount);
+
+  // A one-time popup when the 10th Premium link goes on
+  const [bundleJustUnlocked, setBundleJustUnlocked] = useState(false);
+  const wasUnlocked = useRef(false);
+  useEffect(() => {
+    if (bundle.unlocked && !wasUnlocked.current) setBundleJustUnlocked(true);
+    if (!bundle.unlocked) setBundleJustUnlocked(false);
+    wasUnlocked.current = bundle.unlocked;
+  }, [bundle.unlocked]);
+  const dismissBundleNotice = useCallback(() => setBundleJustUnlocked(false), []);
 
   const resetForm = () => {
     setEmail('');
@@ -179,12 +221,12 @@ export function useCheckout({ bracelet, maxSlots, selectedBaseColor, subtotal, o
           paymentMethod,
           baseColor: selectedBaseColor,
           slots: Array.from({ length: maxSlots }, (_, i) => bracelet[i]?.filename ?? plainCharmFile(selectedBaseColor)),
-          promoCode: appliedPromo?.code ?? '',
+          promoCode: activePromo?.code ?? '',
           website,
           turnstileToken: humanToken,
         }),
       });
-      return await response.json().catch(() => ({ success: false, error: 'No answer from the server — please try again.' }));
+      return await response.json().catch(() => ({ success: false, error: 'No answer from the server. Please try again.' }));
     } finally {
       // Each "I'm human" pass is good for one send.
       setHumanToken('');
@@ -210,7 +252,7 @@ export function useCheckout({ bracelet, maxSlots, selectedBaseColor, subtotal, o
         const data = await postOrder('/api/create-payment-intent');
         if (data.promoInvalid) {
           dropPromo(data.error ?? "That code can't be used.");
-          setOrderStatus({ text: `${data.error} The code has been removed — press the button again to continue without it.`, type: 'error' });
+          setOrderStatus({ text: `${data.error} The code has been removed. Press the button again to continue without it.`, type: 'error' });
           return;
         }
         if (!data.success || !data.redirect_url) {
@@ -234,11 +276,11 @@ export function useCheckout({ bracelet, maxSlots, selectedBaseColor, subtotal, o
       const data = await postOrder('/api/place-order');
       if (data.promoInvalid) {
         dropPromo(data.error ?? "That code can't be used.");
-        setOrderStatus({ text: `${data.error} The code has been removed — press the button again to continue without it.`, type: 'error' });
+        setOrderStatus({ text: `${data.error} The code has been removed. Press the button again to continue without it.`, type: 'error' });
         return;
       }
       if (!data.success) {
-        setOrderStatus({ text: data.error || 'Sorry, something went wrong sending your order — please try again.', type: 'error' });
+        setOrderStatus({ text: data.error || 'Sorry, something went wrong sending your order. Please try again.', type: 'error' });
         return;
       }
       setOrderStatus({
@@ -297,10 +339,14 @@ export function useCheckout({ bracelet, maxSlots, selectedBaseColor, subtotal, o
     deliveryFee,
     promo: {
       input: promoInput, setInput: setPromoInput,
-      message: promoMessage,
+      message: shownPromoMessage,
       checking: promoChecking,
       apply: applyPromoCode,
     },
+    bundle,
+    bundleJustUnlocked,
+    dismissBundleNotice,
+    itemsTotal,
     discount,
     subtotalAfterDiscount,
     orderStatus,

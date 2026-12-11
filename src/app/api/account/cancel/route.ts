@@ -20,6 +20,6 @@ export async function POST(request: NextRequest) {
     return applyRenewal(cancelAnswer(outcome), customer);
   } catch (err) {
     console.error('Customer cancel failed:', err);
-    return NextResponse.json({ success: false, error: 'Something went wrong — please try again.' }, { status: 500 });
+    return NextResponse.json({ success: false, error: 'Something went wrong. Please try again.' }, { status: 500 });
   }
 }

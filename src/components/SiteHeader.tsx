@@ -140,7 +140,7 @@ export default function SiteHeader({ cartCount = 0, onOpenCart, current = 'build
         </div>
 
         <nav aria-label="Mobile navigation links" className="flex flex-col gap-1 px-4 py-5">
-          {/* Build Now — highlighted first item, like the site; this is the current page */}
+          {/* Build Now - highlighted first item, like the site; this is the current page */}
           <Link
             href="/"
             aria-current={current === 'builder' ? 'page' : undefined}

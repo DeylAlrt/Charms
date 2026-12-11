@@ -42,8 +42,8 @@ export async function sendSignInCode(email: string): Promise<void> {
   const { ok, status, data } = await auth('/otp', { body: { email, create_user: true } });
   if (ok) return;
   console.error('Supabase could not send a sign-in code:', status, data);
-  if (status === 429) throw new SignInError('A code was just sent — please wait a minute before asking for another.');
-  throw new SignInError("We couldn't send the code right now — please try again in a few minutes.");
+  if (status === 429) throw new SignInError('A code was just sent. Please wait a minute before asking for another.');
+  throw new SignInError("We couldn't send the code right now. Please try again in a few minutes.");
 }
 
 /** Checks the code. Returns the new session, or null if the code is wrong or expired. */
@@ -58,13 +58,13 @@ export async function emailForToken(accessToken: string): Promise<string | null>
   return ok && data.email ? String(data.email) : null;
 }
 
-/** Emails a sign-in link (Supabase's "Reset Password" email) that opens `redirectTo` — for the admin panel (admin.ts). */
+/** Emails a sign-in link (Supabase's "Reset Password" email) that opens `redirectTo` - for the admin panel (admin.ts). */
 export async function sendSignInLink(email: string, redirectTo: string): Promise<void> {
   const { ok, status, data } = await auth(`/recover?redirect_to=${encodeURIComponent(redirectTo)}`, { body: { email } });
   if (ok) return;
   console.error('Supabase could not send a sign-in link:', status, data);
-  if (status === 429) throw new SignInError('A link was just sent — please wait a minute before asking for another.');
-  throw new SignInError("We couldn't send the link right now — please try again in a few minutes.");
+  if (status === 429) throw new SignInError('A link was just sent. Please wait a minute before asking for another.');
+  throw new SignInError("We couldn't send the link right now. Please try again in a few minutes.");
 }
 
 /** Puts the session in the cookies of a response. */
@@ -83,7 +83,7 @@ export type Customer = { email: string; renewed: Session | null };
 
 /**
  * The signed-in customer, or null. If the access token has expired, the
- * refresh token renews it — pass the result to applyRenewal() on the response.
+ * refresh token renews it - pass the result to applyRenewal() on the response.
  */
 export async function getCustomer(request: NextRequest): Promise<Customer | null> {
   const access = request.cookies.get(ACCESS_COOKIE)?.value;

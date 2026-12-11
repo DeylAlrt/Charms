@@ -13,9 +13,9 @@
 
 const EMAILJS_REST_ENDPOINT = 'https://api.emailjs.com/api/v1.0/email/send';
 
-// builder — the charm builder's bracelet order (per-slot charm pictures)
-// site    — the main site's cart order (items_html)
-// contact — the main site's contact form (same EmailJS account as the builder)
+// builder - the charm builder's bracelet order (per-slot charm pictures)
+// site    - the main site's cart order (items_html)
+// contact - the main site's contact form (same EmailJS account as the builder)
 const EMAILJS_TEMPLATES = {
   builder: { serviceId: 'service_335t5bn', templateId: 'template_dpoi8cn', publicKey: '-2tCjwFJUnT97N93w', privateKeyEnv: 'EMAILJS_PRIVATE_KEY' },
   site: { serviceId: 'service_ff6chqi', templateId: 'template_k1boxcg', publicKey: 'vvg-sBt7pyZ2SOfHk', privateKeyEnv: 'EMAILJS_SITE_PRIVATE_KEY' },

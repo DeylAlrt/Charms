@@ -15,7 +15,7 @@ import { CORS_HEADERS, readShopOrder, shopRecord } from '@/lib/shopOrder';
 const SITE_ORIGIN = 'https://navilleracharms.com';
 const PAYMENT = { method: 'ziina', label: 'Paid Online (Ziina)' } as const;
 
-/** Return address on the main site, e.g. "/collection.html?category=links" — anything else falls back to the home page. */
+/** Return address on the main site, e.g. "/collection.html?category=links" - anything else falls back to the home page. */
 function returnUrl(returnPath: unknown, outcome: 'success' | 'cancel' | 'failed'): string {
   let url: URL;
   try {
@@ -57,12 +57,14 @@ export async function POST(request: NextRequest) {
     try {
       order = readShopOrder(body, discount);
     } catch (err) {
+      // Below the code's minimum spend: the cart takes the code off
+      if (err instanceof DiscountInvalidError) return NextResponse.json({ success: false, error: err.message, promoInvalid: true }, { status: 400, headers });
       return fail((err as Error).message);
     }
 
     const intent = await createPaymentIntent({
       amountAed: order.total,
-      message: `Navillera order — ${order.customer.name}`,
+      message: `Navillera order for ${order.customer.name}`,
       successUrl: returnUrl(body.returnPath, 'success'),
       cancelUrl: returnUrl(body.returnPath, 'cancel'),
       failureUrl: returnUrl(body.returnPath, 'failed'),
@@ -73,15 +75,15 @@ export async function POST(request: NextRequest) {
       await saveOrder(record, false);
     } catch (err) {
       if (err instanceof DiscountInvalidError) return NextResponse.json({ success: false, error: err.message, promoInvalid: true }, { status: 400, headers });
-      // Without the saved order, a payment couldn't be matched to it — so don't send the customer to pay.
+      // Without the saved order, a payment couldn't be matched to it - so don't send the customer to pay.
       console.error('Could not save the Ziina order in Supabase:', err);
-      return fail('Online payment is unavailable right now — please choose Cash on Delivery or Bank Transfer.', 503);
+      return fail('Online payment is unavailable right now. Please choose Cash on Delivery or Bank Transfer.', 503);
     }
     noteSend(request, 'shop-order');
 
     return NextResponse.json({ success: true, redirect_url: intent.redirect_url, total: order.total }, { headers });
   } catch (error) {
     console.error('Error creating Ziina payment for the main site cart:', error);
-    return fail('Something went wrong on our side — please try again, or choose Cash on Delivery or Bank Transfer.', 500);
+    return fail('Something went wrong on our side. Please try again, or choose Cash on Delivery or Bank Transfer.', 500);
   }
 }

@@ -35,6 +35,6 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ success: true }, { headers });
   } catch (error) {
     console.error('Error sending contact message:', error);
-    return fail('Something went wrong sending your message — please try again or email us directly.', 500);
+    return fail('Something went wrong sending your message. Please try again or email us directly.', 500);
   }
 }

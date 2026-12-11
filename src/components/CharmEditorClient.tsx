@@ -6,6 +6,7 @@ import { useCheckout } from './charmEditor/useCheckout';
 import BraceletStrip from './charmEditor/BraceletStrip';
 import CharmCatalog from './charmEditor/CharmCatalog';
 import CartDrawer from './charmEditor/CartDrawer';
+import BundleUnlockedNotice from './charmEditor/BundleUnlockedNotice';
 import SiteHeader from './SiteHeader';
 import type { Charm } from './charmEditorUtils';
 import { applyBuilderProducts, type ProductRow } from './liveProducts';
@@ -66,7 +67,7 @@ export default function CharmEditorClient({ products }: Props) {
           charmSpots={bracelet.charmSpots}
           watch={bracelet.watch}
           onWatchChange={(file) => { bracelet.setWatch(file); setSelectedIndex(null); }}
-          subtotal={bracelet.subtotal}
+          subtotal={checkout.itemsTotal}
           size={bracelet.size}
           onSizeChange={bracelet.setSize}
           selectedBaseColor={bracelet.selectedBaseColor}
@@ -90,6 +91,8 @@ export default function CharmEditorClient({ products }: Props) {
         onIncrement={bracelet.incrementCharm}
         onRemoveAll={bracelet.removeAllOfFilename}
       />
+
+      <BundleUnlockedNotice open={checkout.bundleJustUnlocked && !checkout.drawerOpen} onClose={checkout.dismissBundleNotice} />
     </div>
   );
 }

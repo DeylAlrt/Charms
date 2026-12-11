@@ -10,10 +10,10 @@ import { markEmailSent, markOrderPaid, orderLinkToken, withOrderNumber } from '@
  * learn the payment id, and the real status is fetched from Ziina directly
  * (server to server, with the secret key). So a forged call can't fake a
  * payment. Once paid, the order in Supabase is marked 'paid' and the
- * order email is sent — once, even if Ziina repeats the call.
+ * order email is sent - once, even if Ziina repeats the call.
  */
 
-/** The payment id — the exact payload shape isn't fully documented, so a few likely places are checked. */
+/** The payment id - the exact payload shape isn't fully documented, so a few likely places are checked. */
 function extractPaymentIntentId(body: unknown): string | null {
   const b = body as { data?: { id?: string; object?: { id?: string } }; payment_intent?: { id?: string }; id?: string } | null;
   const id = b?.data?.id || b?.data?.object?.id || b?.payment_intent?.id || b?.id;

@@ -53,7 +53,7 @@ export function readBraceletOrder(body: Record<string, unknown>, discount: Disco
   const address = text(body.address, 300);
   if (delivery.needsAddress && !address) throw new Error('Please type your home address.');
 
-  const priced = priceOrder({ slots: body.slots, deliveryOptionId: delivery.id, discountPercent: discount?.percent });
+  const priced = priceOrder({ slots: body.slots, deliveryOptionId: delivery.id, discount });
   const slots = body.slots as string[];
 
   const plainFile = plainCharmFile(baseColor);
@@ -80,11 +80,11 @@ export function readBraceletOrder(body: Record<string, unknown>, discount: Disco
       const n = (twinSeen.get(file) ?? 0) + 1;
       twinSeen.set(file, n);
       const base = `${entry.displayName} (${entry.category})`;
-      label = `${base} — twin chain, half ${n % 2 === 1 ? 1 : 2} of 2`;
+      label = `${base} (twin chain, half ${n % 2 === 1 ? 1 : 2} of 2)`;
     } else if (watch) {
       const n = (watchSeen.get(file) ?? 0) + 1;
       watchSeen.set(file, n);
-      label = `${watch.name} — watch, part ${n} of ${WATCH_LINKS}`;
+      label = `${watch.name} (watch, part ${n} of ${WATCH_LINKS})`;
     } else {
       label = `${entry!.displayName} (${entry!.category})`;
     }
@@ -100,18 +100,19 @@ export function readBraceletOrder(body: Record<string, unknown>, discount: Disco
   // One line per product: a twin chain covers 2 spots and a watch WATCH_LINKS, each sold as one
   const spotsByFile = new Map<string, number>();
   for (const file of slots) spotsByFile.set(file, (spotsByFile.get(file) ?? 0) + 1);
-  const lines: BraceletLine[] = [...spotsByFile].map(([file, spots]) => {
+  // Free Classic links from the bundle offer get their own line at 0 AED
+  const lines: BraceletLine[] = [...spotsByFile].flatMap(([file, spots]): BraceletLine[] => {
     const entry = getCatalogueEntry(file);
     const w = getWatch(file);
-    if (w) return { file, name: w.name, category: 'Watch', qty: spots / WATCH_LINKS, unit_price_aed: w.price };
+    if (w) return [{ file, name: w.name, category: 'Watch', qty: spots / WATCH_LINKS, unit_price_aed: w.price }];
     const twin = isTwinChain(file);
-    return {
-      file,
-      name: file === plainFile ? `${baseColor} Plain` : entry!.displayName,
-      category: entry!.category,
-      qty: twin ? spots / 2 : spots,
-      unit_price_aed: entry!.price,
-    };
+    const name = file === plainFile ? `${baseColor} Plain` : entry!.displayName;
+    const qty = twin ? spots / 2 : spots;
+    const free = priced.bundle.freeQty.get(file) ?? 0;
+    return [
+      ...(qty > free ? [{ file, name, category: entry!.category, qty: qty - free, unit_price_aed: entry!.price }] : []),
+      ...(free > 0 ? [{ file, name: `${name} (free with the bundle offer)`, category: entry!.category, qty: free, unit_price_aed: 0 }] : []),
+    ];
   });
 
   return {
@@ -129,6 +130,12 @@ export function readBraceletOrder(body: Record<string, unknown>, discount: Disco
   };
 }
 
+/** "Bundle offer: 8 free Classic links (saved 28.00 AED)" for the order email, or '' without it. */
+export function bundleNote(priced: PricedOrder): string {
+  const { freeUsed, saving } = priced.bundle;
+  return freeUsed > 0 ? `Bundle offer: ${freeUsed} free Classic link${freeUsed === 1 ? '' : 's'} (saved ${saving.toFixed(2)} AED)` : '';
+}
+
 /** The EmailJS order email for a builder order. */
 export function braceletEmailParams(order: BraceletOrder, payment: string): Record<string, string> {
   const { customer, priced } = order;
@@ -142,9 +149,10 @@ export function braceletEmailParams(order: BraceletOrder, payment: string): Reco
     delivery_date: DELIVERY_DATE_TEXT,
     payment_method: payment,
     // Payment is repeated in the notes so it shows even in a template without {{payment_method}}.
-    notes: customer.notes ? `Payment: ${payment}\n${customer.notes}` : `Payment: ${payment}`,
+    notes: [`Payment: ${payment}`, bundleNote(priced), customer.notes].filter(Boolean).join('\n'),
     bracelet_size: order.sizeText,
     base_color: order.baseColor,
+    // Items after the free bundle links, before the promo code
     subtotal: (priced.subtotal + priced.discount).toFixed(2),
     promo_code: order.promoCode || 'None',
     discount: priced.discount.toFixed(2),

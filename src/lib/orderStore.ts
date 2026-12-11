@@ -2,9 +2,10 @@ import { sendOrderNotificationEmail } from './emailNotify';
 import { SUPABASE_URL } from './supabaseConfig';
 import { secretHeaders } from './supabaseServer';
 import { BUILDER_URL } from './siteUrls';
+import { minSpendProblem } from './promoRules';
 
 /**
- * Saving orders in Supabase (server only, with the secret key — see supabaseServer.ts).
+ * Saving orders in Supabase (server only, with the secret key - see supabaseServer.ts).
  *
  * The SQL behind these lives in supabase/migrations/20261111000000_order_saving.sql.
  */
@@ -54,7 +55,7 @@ async function rpc<T>(fn: string, args: Record<string, unknown>): Promise<T> {
 /**
  * Saves an order. With countNow, its promo code use is counted now (Cash on
  * Delivery / Bank Transfer); without, once paid (Ziina). Stock isn't counted
- * (it's kept by hand), so no stock lines are passed — the database's
+ * (it's kept by hand), so no stock lines are passed - the database's
  * p_take_stock flag is what counts the promo code use.
  */
 export function saveOrder(order: NewOrder, countNow: boolean) {
@@ -97,7 +98,7 @@ export async function markEmailSent(orderId: string): Promise<void> {
  */
 export function withOrderNumber(params: Record<string, string>, orderNumber: number | null, manageToken: string | null = null): Record<string, string> {
   if (orderNumber === null) {
-    return { ...params, order_number: 'not saved', manage_url: '', notes: `(Saved by email only — the database was unavailable)\n${params.notes ?? ''}` };
+    return { ...params, order_number: 'not saved', manage_url: '', notes: `(Saved by email only, the database was unavailable)\n${params.notes ?? ''}` };
   }
   // The private "Manage my order" link (also at the top of the notes, which every template shows)
   const manageUrl = manageToken ? `${BUILDER_URL}/order/${manageToken}` : '';
@@ -108,7 +109,7 @@ export function withOrderNumber(params: Record<string, string>, orderNumber: num
 /**
  * Cash on Delivery / Bank Transfer: saves the order, then emails it.
  * - Supabase unavailable: the email still goes out, marked as not saved, so the order isn't lost.
- * - Saved but the email failed: still counts — the order is in Supabase.
+ * - Saved but the email failed: still counts - the order is in Supabase.
  * Returns the order number (null if only emailed).
  */
 export async function placeOrderNow(record: NewOrder): Promise<{ orderNumber: number | null }> {
@@ -117,7 +118,7 @@ export async function placeOrderNow(record: NewOrder): Promise<{ orderNumber: nu
     saved = await saveOrder(record, true);
   } catch (err) {
     if (err instanceof DiscountInvalidError) throw err;
-    console.error('Could not save the order in Supabase — sending the email anyway:', err);
+    console.error('Could not save the order in Supabase. Sending the email anyway:', err);
   }
 
   try {
@@ -140,13 +141,21 @@ export async function placeOrderNow(record: NewOrder): Promise<{ orderNumber: nu
 }
 
 // ---------------------------------------------------------------------------
-// Discount codes (rules in supabase/migrations/20261112000000_discount_codes.sql)
+// Discount codes (rules in supabase/migrations/20261112000000_discount_codes.sql
+// and 20261212000000_promo_min_spend.sql)
 // ---------------------------------------------------------------------------
 
-/** The promo code can't be used (unknown, expired, used up, or not the customer's first order). */
+/** The promo code can't be used (unknown, expired, used up, already used by this customer, not their first order, or below its minimum spend). */
 export class DiscountInvalidError extends Error {}
 
-export type Discount = { code: string; percent: number };
+/** `minSpend`: AED of items needed (delivery not counted), or null for none - see promoRules.ts. */
+export type Discount = { code: string; percent: number; minSpend: number | null };
+
+/** Throws DiscountInvalidError if the items don't reach the code's minimum spend. */
+export function checkMinSpend(discount: Discount | null, itemsTotal: number) {
+  const problem = discount && minSpendProblem(discount.code, discount.minSpend, itemsTotal);
+  if (problem) throw new DiscountInvalidError(problem);
+}
 
 /**
  * Checks a promo code (with the customer's email and WhatsApp number, for
@@ -155,15 +164,16 @@ export type Discount = { code: string; percent: number };
  */
 export async function resolveDiscount(code: string, email?: string, phone?: string): Promise<Discount | null> {
   if (!code) return null;
-  let verdict: { ok: boolean; code?: string; percent_off?: number | string; message?: string };
+  let verdict: { ok: boolean; code?: string; percent_off?: number | string; min_spend_aed?: number | string | null; message?: string };
   try {
     verdict = await rpc('check_discount', { p_code: code, p_email: email || null, p_phone: phone || null });
   } catch (err) {
     console.error('Could not check the promo code:', err);
-    throw new DiscountInvalidError("We couldn't check the promo code right now — please try again in a minute, or remove it.");
+    throw new DiscountInvalidError("We couldn't check the promo code right now. Please try again in a minute, or remove it.");
   }
   if (!verdict.ok) throw new DiscountInvalidError(verdict.message || "That code isn't valid.");
-  return { code: verdict.code!, percent: Number(verdict.percent_off) / 100 };
+  const minSpend = verdict.min_spend_aed == null ? null : Number(verdict.min_spend_aed);
+  return { code: verdict.code!, percent: Number(verdict.percent_off) / 100, minSpend: minSpend || null };
 }
 
 // ---------------------------------------------------------------------------

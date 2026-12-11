@@ -13,7 +13,7 @@ type Params = { params: Promise<{ token: string }> };
 export async function GET(request: NextRequest, { params }: Params) {
   const { token } = await params;
   if (tooManyAttempts(request, 'order-link', 30)) {
-    return NextResponse.json({ success: false, error: 'Too many tries — please wait a few minutes.' }, { status: 429 });
+    return NextResponse.json({ success: false, error: 'Too many tries. Please wait a few minutes.' }, { status: 429 });
   }
   if (!isUuid(token)) return NextResponse.json({ success: false, error: 'This link is not valid.' }, { status: 404 });
   try {
@@ -22,7 +22,7 @@ export async function GET(request: NextRequest, { params }: Params) {
     return NextResponse.json({ success: true, order });
   } catch (err) {
     console.error('Order link failed:', err);
-    return NextResponse.json({ success: false, error: 'We could not load the order right now — please try again.' }, { status: 500 });
+    return NextResponse.json({ success: false, error: 'We could not load the order right now. Please try again.' }, { status: 500 });
   }
 }
 
@@ -43,6 +43,6 @@ export async function POST(request: NextRequest, { params }: Params) {
     return cancelAnswer(outcome);
   } catch (err) {
     console.error('Order link cancel failed:', err);
-    return NextResponse.json({ success: false, error: 'Something went wrong — please try again.' }, { status: 500 });
+    return NextResponse.json({ success: false, error: 'Something went wrong. Please try again.' }, { status: 500 });
   }
 }

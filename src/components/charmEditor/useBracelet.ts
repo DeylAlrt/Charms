@@ -13,7 +13,7 @@ const SAVED_DESIGN_KEY = 'navillera-bracelet-design';
 const calculateSubtotal = (bracelet: (Charm | undefined)[]) =>
   bracelet.reduce((sum, item) => sum + (item && item.half !== 1 && !(item.watchPart ?? 0) ? getPrice(item.filename) : 0), 0);
 
-const CHAIN_TOO_FAR = `The chain only reaches ${MAX_LINKS_BETWEEN} links — keep both halves of a twin chain close together.`;
+const CHAIN_TOO_FAR = `The chain only reaches ${MAX_LINKS_BETWEEN} links. Keep both halves of a twin chain close together.`;
 const NO_ROOM_FOR_PAIR = `A twin chain needs 2 empty spots with at most ${MAX_LINKS_BETWEEN} links between them. Remove a charm to make room.`;
 
 const withNewId = (charm: Charm): Charm => ({ ...charm, id: `bracelet-${Date.now()}-${Math.random()}` });
@@ -77,7 +77,7 @@ export function useBracelet() {
         setBracelet(dropBrokenPairs(items, emptyOf));
       }
     } catch {
-      // Nothing saved, or storage unavailable — start with an empty bracelet.
+      // Nothing saved, or storage unavailable - start with an empty bracelet.
     }
     setRestored(true);
   }, []);
@@ -87,7 +87,7 @@ export function useBracelet() {
     try {
       sessionStorage.setItem(SAVED_DESIGN_KEY, JSON.stringify({ size, color: selectedBaseColor, bracelet }));
     } catch {
-      // Storage unavailable (private browsing, etc.) — saving is best-effort.
+      // Storage unavailable (private browsing, etc.) - saving is best-effort.
     }
   }, [restored, size, selectedBaseColor, bracelet]);
 
@@ -119,7 +119,7 @@ export function useBracelet() {
     });
   }, [maxSlots, selectedBaseColor]);
 
-  /** Empties every spot — except the watch, which stays until it's switched off. */
+  /** Empties every spot - except the watch, which stays until it's switched off. */
   const clear = () => setBracelet(prev => prev.map(item => (isWatchPart(item) ? item : empty())));
 
   /** A fresh bracelet after an order: every spot empty, the watch taken off too (size and colour stay). */
@@ -156,7 +156,7 @@ export function useBracelet() {
     if (dropped > 0) showNotice(`The watch takes ${WATCH_LINKS} spots, so ${dropped} charm${dropped === 1 ? '' : 's'} didn't fit and ${dropped === 1 ? 'was' : 'were'} taken off.`);
   };
 
-  /** Puts a charm in the first empty spot — a twin chain's halves in the first two that are close enough. */
+  /** Puts a charm in the first empty spot - a twin chain's halves in the first two that are close enough. */
   const addCharm = (charm: Charm) => {
     if (isTwinChain(charm.filename)) {
       const spots = findPairSpots(bracelet);
@@ -172,7 +172,7 @@ export function useBracelet() {
     });
   };
 
-  /** Takes the charm in this spot off — both halves if it's a twin chain. (Not the watch.) */
+  /** Takes the charm in this spot off - both halves if it's a twin chain. (Not the watch.) */
   const removeCharmAt = (index: number) => {
     if (isWatchPart(bracelet[index])) return;
     setBracelet(prev => emptyPairAt(prev, index, empty));

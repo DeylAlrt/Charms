@@ -39,6 +39,8 @@ export async function POST(request: NextRequest) {
     try {
       order = readBraceletOrder(body, discount);
     } catch (err) {
+      // Below the code's minimum spend: the cart takes the code off
+      if (err instanceof DiscountInvalidError) return NextResponse.json({ success: false, error: err.message, promoInvalid: true }, { status: 400 });
       return NextResponse.json({ success: false, error: (err as Error).message }, { status: 400 });
     }
 
@@ -55,6 +57,6 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ success: true, orderNumber });
   } catch (error) {
     console.error('Error placing builder order:', error);
-    return NextResponse.json({ success: false, error: 'Something went wrong sending your order — please try again or DM us on Instagram.' }, { status: 500 });
+    return NextResponse.json({ success: false, error: 'Something went wrong sending your order. Please try again or DM us on Instagram.' }, { status: 500 });
   }
 }

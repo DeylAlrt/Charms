@@ -5,7 +5,7 @@
 --   - signed in on navillera.vercel.app/account (email + one-time code): every order with their email
 --   - the private "Manage my order" link in each order email: that one order
 -- Cancelling online: only Cash on Delivery orders that are still 'pending' (nothing has been paid).
--- Paid online (Ziina) and Bank Transfer orders can't be cancelled on the site — customers are
+-- Paid online (Ziina) and Bank Transfer orders can't be cancelled on the site - customers are
 -- asked to message the shop on Instagram or WhatsApp about cancelling or a refund.
 -- Set an order to 'preparing' when you start making it.
 

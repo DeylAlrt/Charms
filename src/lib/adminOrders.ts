@@ -33,7 +33,7 @@ export async function setOrderStatus(id: unknown, status: unknown) {
     headers: { Prefer: 'return=representation' },
     body: { status },
   });
-  if (rows.length === 0) throw new AdminError('A cancelled order can’t be changed — ask the customer to order again.');
+  if (rows.length === 0) throw new AdminError('A cancelled order can’t be changed. Ask the customer to order again.');
   return rows[0];
 }
 
@@ -41,7 +41,7 @@ export async function setOrderStatus(id: unknown, status: unknown) {
 // Promo codes
 // ---------------------------------------------------------------------------
 
-const PROMO_COLUMNS = 'code,percent_off,first_order_only,expires_at,max_uses,times_used,is_active,created_at';
+const PROMO_COLUMNS = 'code,percent_off,min_spend_aed,first_order_only,expires_at,max_uses,times_used,is_active,created_at';
 
 export function listPromos() {
   return supabase<unknown[]>(`/rest/v1/discount_codes?select=${PROMO_COLUMNS}&order=created_at.desc`);
@@ -70,6 +70,15 @@ function promoFields(input: Record<string, unknown>, partial: boolean) {
       const n = Number(input.max_uses);
       if (!Number.isInteger(n) || n < 1) throw new AdminError('Max uses must be a whole number (or empty for unlimited).');
       out.max_uses = n;
+    }
+  }
+  if (has('min_spend_aed')) {
+    // AED of items the order needs (delivery doesn't count); empty = no minimum
+    if (input.min_spend_aed === '' || input.min_spend_aed == null) out.min_spend_aed = null;
+    else {
+      const n = Number(input.min_spend_aed);
+      if (!(n > 0 && n <= 100000)) throw new AdminError('The minimum spend must be more than 0 AED (or empty for none).');
+      out.min_spend_aed = Math.round(n * 100) / 100;
     }
   }
   if (has('expires_at')) {

@@ -22,7 +22,7 @@ const PHOTO_ONLY = new Set(['Tools', 'Keychains', 'Apple Connector']);
 
 /**
  * Links hidden under their decoration (wings, a big bow) that the automatic
- * search measures wrongly — measured by hand, in source pixels.
+ * search measures wrongly - measured by hand, in source pixels.
  */
 const OVERRIDES = {
   'Dangling Links/Dangling_Silver_Links (2).png': { cx: 988, top: 471, bottom: 1057, w: 727 },

@@ -40,8 +40,8 @@ body {
  * Hover animations, matching navilleracharms.vercel.app. Only `translate` and
  * `scale` are animated (no layout work, so no lag), and only on devices with
  * a real mouse, so taps on phones never leave a button "stuck" lifted.
- *   .lift — buttons and pills rise 2px
- *   .pop  — small round buttons (×, −, +) grow 10%
+ *   .lift - buttons and pills rise 2px
+ *   .pop  - small round buttons (×, −, +) grow 10%
  */
 .lift,
 .pop {
@@ -62,8 +62,8 @@ body {
 
 /*
  * Hides the native scrollbar on an otherwise-scrollable element. Used on the
- * bracelet strip (which draws its own draggable bar instead — see
- * BraceletStrip.tsx — so the native one doesn't double up with it, which
+ * bracelet strip (which draws its own draggable bar instead - see
+ * BraceletStrip.tsx - so the native one doesn't double up with it, which
  * happened on devices that report a coarse pointer but still render a real
  * OS scrollbar, e.g. a Windows touchscreen) and on the category row (which
  * scrolls natively but hides the bar for a cleaner look, matching the

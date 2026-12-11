@@ -39,13 +39,15 @@ export async function POST(request: NextRequest) {
     try {
       order = readBraceletOrder(body, discount);
     } catch (err) {
+      // Below the code's minimum spend: the cart takes the code off
+      if (err instanceof DiscountInvalidError) return NextResponse.json({ success: false, error: err.message, promoInvalid: true }, { status: 400 });
       return NextResponse.json({ success: false, error: (err as Error).message }, { status: 400 });
     }
 
     const origin = publicOrigin(request);
     const intent = await createPaymentIntent({
       amountAed: order.priced.total,
-      message: `Navillera Charm Bracelet — ${order.customer.name}`,
+      message: `Navillera Charm Bracelet for ${order.customer.name}`,
       successUrl: `${origin}/?ziina=success`,
       cancelUrl: `${origin}/?ziina=cancel`,
       failureUrl: `${origin}/?ziina=failed`,
@@ -56,15 +58,15 @@ export async function POST(request: NextRequest) {
       await saveOrder(record, false);
     } catch (err) {
       if (err instanceof DiscountInvalidError) return NextResponse.json({ success: false, error: err.message, promoInvalid: true }, { status: 400 });
-      // Without the saved order, a payment couldn't be matched to it — so don't send the customer to pay.
+      // Without the saved order, a payment couldn't be matched to it - so don't send the customer to pay.
       console.error('Could not save the Ziina order in Supabase:', err);
-      return NextResponse.json({ success: false, error: 'Online payment is unavailable right now — please choose Cash on Delivery or Bank Transfer.' }, { status: 503 });
+      return NextResponse.json({ success: false, error: 'Online payment is unavailable right now. Please choose Cash on Delivery or Bank Transfer.' }, { status: 503 });
     }
     noteSend(request, 'builder-order');
 
     return NextResponse.json({ success: true, redirect_url: intent.redirect_url });
   } catch (error) {
     console.error('Error creating Ziina payment intent:', error);
-    return NextResponse.json({ success: false, error: 'Something went wrong on our side — please try again, or choose Cash on Delivery or Bank Transfer.' }, { status: 500 });
+    return NextResponse.json({ success: false, error: 'Something went wrong on our side. Please try again, or choose Cash on Delivery or Bank Transfer.' }, { status: 500 });
   }
 }

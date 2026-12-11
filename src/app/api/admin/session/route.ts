@@ -15,7 +15,7 @@ export async function POST(request: NextRequest) {
   try {
     if (!isSameSite(request)) return NextResponse.json({ success: false, error: 'Not allowed.' }, { status: 403, headers: NO_STORE });
     if (tooManyAttempts(request, 'admin-session', 10, 5)) {
-      return NextResponse.json({ success: false, error: 'Too many tries — please wait a few minutes.' }, { status: 429, headers: NO_STORE });
+      return NextResponse.json({ success: false, error: 'Too many tries. Please wait a few minutes.' }, { status: 429, headers: NO_STORE });
     }
     const body = await request.json().catch(() => ({}));
     const email = await startAdminSession(body?.state, body?.access_token);
@@ -24,7 +24,7 @@ export async function POST(request: NextRequest) {
     return res;
   } catch (err) {
     if (!(err instanceof AdminError)) console.error('Admin sign-in failed:', err);
-    const error = err instanceof AdminError ? err.message : 'Something went wrong — please ask for a new link.';
+    const error = err instanceof AdminError ? err.message : 'Something went wrong. Please ask for a new link.';
     return NextResponse.json({ success: false, error }, { status: err instanceof AdminError ? 401 : 500, headers: NO_STORE });
   }
 }

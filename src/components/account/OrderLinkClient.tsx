@@ -5,7 +5,7 @@ import Link from 'next/link';
 import SiteHeader from '../SiteHeader';
 import OrderCard, { ContactUs, type CustomerOrder } from './OrderCard';
 
-/** navillera.vercel.app/order/<token> — the "Manage my order" link in an order email. */
+/** navillera.vercel.app/order/<token> - the "Manage my order" link in an order email. */
 export default function OrderLinkClient({ token }: { token: string }) {
   const [order, setOrder] = useState<CustomerOrder | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -14,7 +14,7 @@ export default function OrderLinkClient({ token }: { token: string }) {
     fetch(`/api/order/${encodeURIComponent(token)}`, { cache: 'no-store' })
       .then(res => res.json())
       .then(data => (data.success ? setOrder(data.order) : setError(data.error || 'This link is not valid.')))
-      .catch(() => setError('We could not reach the server — please check your connection.'));
+      .catch(() => setError('We could not reach the server. Please check your connection.'));
   }, [token]);
 
   const cancel = async (reason: string): Promise<string | null> => {
@@ -27,10 +27,10 @@ export default function OrderLinkClient({ token }: { token: string }) {
       });
       data = await res.json().catch(() => ({ success: false }));
     } catch {
-      return 'We could not reach the server — please check your connection and try again.';
+      return 'We could not reach the server. Please check your connection and try again.';
     }
     if (data.order) setOrder(data.order);
-    return data.success ? null : data.error || 'Something went wrong — please try again.';
+    return data.success ? null : data.error || 'Something went wrong. Please try again.';
   };
 
   return (

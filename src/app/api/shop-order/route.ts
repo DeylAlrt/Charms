@@ -43,6 +43,8 @@ export async function POST(request: NextRequest) {
     try {
       order = readShopOrder(body, discount);
     } catch (err) {
+      // Below the code's minimum spend: the cart takes the code off
+      if (err instanceof DiscountInvalidError) return NextResponse.json({ success: false, error: err.message, promoInvalid: true }, { status: 400, headers });
       return fail((err as Error).message);
     }
 
@@ -59,6 +61,6 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ success: true, total: order.total, orderNumber }, { headers });
   } catch (error) {
     console.error('Error placing main site order:', error);
-    return fail('Something went wrong sending your order — please try again or DM us on Instagram.', 500);
+    return fail('Something went wrong sending your order. Please try again or DM us on Instagram.', 500);
   }
 }

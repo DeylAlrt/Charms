@@ -11,6 +11,6 @@ export function cancelAnswer(outcome: { result: string; order?: CustomerOrder })
   return NextResponse.json({
     success: false,
     order: outcome.order,
-    error: 'This order can no longer be cancelled on the site — please message us on Instagram or WhatsApp.',
+    error: 'This order can no longer be cancelled on the site. Please message us on Instagram or WhatsApp.',
   }, { status: 409 });
 }

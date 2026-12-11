@@ -1,4 +1,4 @@
-// Makes every picture a product needs from its photo (server / scripts only — uses sharp):
+// Makes every picture a product needs from its photo (server / scripts only - uses sharp):
 //   photo  the photo, at most PHOTO_SIZE px (main site, order emails)
 //   thumb  a THUMB_SIZE px square (charm lists, carts, My Orders)
 //   strip  the bracelet picture(s): the link scaled to LINK_W wide, with whatever hangs from it,
@@ -124,7 +124,7 @@ function hangingExtent(spans, belowY) {
   return l <= r ? { l, r } : null;
 }
 
-/** Lowest opaque pixel on column `x`, from row `fromY` down — where a twin chain's chain leaves the picture of its half. */
+/** Lowest opaque pixel on column `x`, from row `fromY` down - where a twin chain's chain leaves the picture of its half. */
 function lowestOpaqueOnColumn(data, width, height, channels, x, fromY) {
   for (let y = height - 1; y >= fromY; y--) {
     if (data[(y * width + x) * channels + 3] > ALPHA_MIN) return y;
@@ -276,7 +276,7 @@ async function watchStrip(input) {
  * Every picture for one product photo.
  *  - kind: 'link' (a charm on the bracelet), 'twin' (twin chain), 'watch', or
  *    'photo' (not on the bracelet: photo and thumbnail only)
- *  - override: { cx, top, bottom, w } — the link measured by hand, when it's
+ *  - override: { cx, top, bottom, w } - the link measured by hand, when it's
  *    hidden under a decoration and found wrongly
  *  - fullSize: draw the hanging part full size (its chain hangs from both ends of the link)
  * Returns { photo, thumb, strips: { suffix: buffer }, picture, problem }.

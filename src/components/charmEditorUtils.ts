@@ -4,7 +4,7 @@ import { photoUrl } from "./charmEditor/stripImages";
 
 /**
  * Base bracelet colours customers can choose (empty spots are plain links in
- * this colour). To offer or stop offering a colour, edit this list — each one
+ * this colour). To offer or stop offering a colour, edit this list - each one
  * needs a "Plain Links/<Colour>_Plain_Charm.png" in the catalogue.
  */
 export const baseColorOptions = ["Silver", "Gold", "Blue", "Black", "Red", "Purple", "Pink", "Concave"] as const;

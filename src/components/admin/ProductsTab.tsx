@@ -41,7 +41,7 @@ export default function ProductsTab() {
     });
     setEditing(null);
     setNote(problem
-      ? { text: `Saved “${product.name}”, but no bracelet picture could be made (${problem}). It shows as its whole photo in the builder — try a photo with a see-through background and the link at the top.`, type: 'warn' }
+      ? { text: `Saved “${product.name}”, but no bracelet picture could be made (${problem}). It shows as its whole photo in the builder. Try a photo with a see-through background and the link at the top.`, type: 'warn' }
       : { text: `Saved “${product.name}”. The sites show it within a minute.`, type: 'ok' });
   };
 
@@ -59,7 +59,7 @@ export default function ProductsTab() {
     if (d.success) setProducts(list => list?.map(x => (x.id === p.id ? d.product as AdminProduct : x)) ?? null);
     else {
       setProducts(list => list?.map(x => (x.id === p.id ? p : x)) ?? null);
-      setNote({ text: d.error ?? 'Could not save — please try again.', type: 'error' });
+      setNote({ text: d.error ?? 'Could not save. Please try again.', type: 'error' });
     }
   };
 

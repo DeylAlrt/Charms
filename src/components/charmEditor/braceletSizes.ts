@@ -8,7 +8,7 @@ export const BRACELET_SIZES: Record<'small' | 'medium' | 'large' | 'xl', number>
 
 export type BraceletSize = keyof typeof BRACELET_SIZES;
 
-/** ✏️ What the size menu shows — same as the main site's size guide (size-guide.html). */
+/** ✏️ What the size menu shows - same as the main site's size guide (size-guide.html). */
 export const BRACELET_SIZE_INFO: Record<BraceletSize, { label: string; wrist: string; note?: string }> = {
   small: { label: 'Small', wrist: '14–15 cm' },
   medium: { label: 'Medium', wrist: '16–17 cm', note: 'Most popular' },

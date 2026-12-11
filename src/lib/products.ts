@@ -29,7 +29,7 @@ export async function fetchProducts(): Promise<ProductRow[] | null> {
     if (!Array.isArray(rows) || rows.length === 0) throw new Error('No products came back');
     return rows as ProductRow[];
   } catch (err) {
-    console.error('Could not load products from Supabase — using the backup copy:', err);
+    console.error('Could not load products from Supabase. Using the backup copy:', err);
     return null;
   }
 }
@@ -49,5 +49,6 @@ export async function loadLiveProducts(): Promise<void> {
     file: productFile(r),
     price: Number(r.price_aed),
     soldOut: isRowSoldOut(r),
+    group: r.builder_category,
   })));
 }

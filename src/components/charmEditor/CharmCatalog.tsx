@@ -81,7 +81,7 @@ export default function CharmCatalog({ onAddCharm }: CharmCatalogProps) {
 
   // Tracks whether the row overflows (so it can be centered instead of
   // scrollable when everything fits, e.g. on wider screens) and where the
-  // scroll position is (to drive the little progress bar below it) — same
+  // scroll position is (to drive the little progress bar below it) - same
   // signal .collection-jumpnav.is-scrollable uses on the reference site.
   useEffect(() => {
     const row = categoryRowRef.current;
@@ -154,10 +154,10 @@ export default function CharmCatalog({ onAddCharm }: CharmCatalogProps) {
 
   return (
     <>
-      {/* CATEGORIES — pills with a little picture each, that swipe/drag
+      {/* CATEGORIES - pills with a little picture each, that swipe/drag
           sideways (same pattern as the .collection-jumpnav quick-links on the
-          collection page). On phones they sit in two rows — the first half of
-          the categories on top, the rest below — so more show at once; on
+          collection page). On phones they sit in two rows - the first half of
+          the categories on top, the rest below - so more show at once; on
           wider screens one row, centered when everything fits. Once it
           overflows, a fade on the trailing edge plus a grabbable bar below
           show there's more. */}

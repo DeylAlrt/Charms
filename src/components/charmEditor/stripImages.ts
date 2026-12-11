@@ -2,7 +2,7 @@ import { PICTURES_URL } from '@/lib/supabaseConfig';
 
 /**
  * The product pictures, in Supabase Storage (made from each photo when it's
- * uploaded — see src/lib/charmPictures.mjs): the photo, a thumbnail, and the
+ * uploaded - see src/lib/charmPictures.mjs): the photo, a thumbnail, and the
  * bracelet picture(s), where every link is the same width with whatever hangs
  * from it below. Where the link sits in a bracelet picture comes with the
  * product (products.picture).
@@ -74,7 +74,7 @@ export function getWatchPicture(file: string): (WatchEntry & { src: string }) | 
 }
 
 /**
- * Starts downloading a charm's bracelet picture(s) — called the moment a
+ * Starts downloading a charm's bracelet picture(s) - called the moment a
  * finger or mouse presses a charm in the list, so the picture is usually
  * ready by the time the tap completes and the charm pops onto the bracelet.
  */

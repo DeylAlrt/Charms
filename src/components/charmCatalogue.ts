@@ -1,6 +1,6 @@
 /**
  * The builder's charm list. It comes from the Supabase `products` table (or
- * the daily backup copy, src/data/products-backup.json) — see liveProducts.ts.
+ * the daily backup copy, src/data/products-backup.json) - see liveProducts.ts.
  * Prices, sold out and hiding are changed in the Supabase dashboard.
  */
 

@@ -7,7 +7,7 @@ export const WATCH_LINKS = 6;
 
 export const WATCH_FACE_LINKS = 2.9;
 
-// From the Supabase products (or the backup copy) — see liveProducts.ts.
+// From the Supabase products (or the backup copy) - see liveProducts.ts.
 let watches: Watch[] = [];
 
 /** The watches on offer, in display order. */

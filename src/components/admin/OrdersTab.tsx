@@ -70,7 +70,7 @@ export default function OrdersTab() {
   }, [filter]);
 
   const setStatus = async (order: Order, status: string) => {
-    if (status === 'cancelled' && !confirm(`Cancel order #${order.order_number}? This can’t be undone (any promo code use is given back). The customer isn’t emailed — let them know yourself.`)) return;
+    if (status === 'cancelled' && !confirm(`Cancel order #${order.order_number}? This can’t be undone (any promo code use is given back). The customer isn’t emailed. Let them know yourself.`)) return;
     setSaving(order.id);
     const d = await api('PATCH', '/api/admin/orders', { id: order.id, status });
     setSaving(null);

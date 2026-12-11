@@ -72,7 +72,7 @@ export default function ProductEditor({ product, products, onClose, onSaved, onD
     if (d.success) onDeleted(product);
     else {
       setConfirmDelete(false);
-      setNote({ text: d.error ?? 'Could not delete — please try again.', type: 'error' });
+      setNote({ text: d.error ?? 'Could not delete. Please try again.', type: 'error' });
     }
   };
 
@@ -102,7 +102,7 @@ export default function ProductEditor({ product, products, onClose, onSaved, onD
     setNote(null);
     if (!picked) return;
     if (!['image/png', 'image/jpeg', 'image/webp'].includes(picked.type)) return setNote({ text: 'Please pick a PNG, JPG or WebP photo.', type: 'error' });
-    if (picked.size > MAX_PHOTO_MB * 1024 * 1024) return setNote({ text: `That photo is over ${MAX_PHOTO_MB} MB — please make it smaller.`, type: 'error' });
+    if (picked.size > MAX_PHOTO_MB * 1024 * 1024) return setNote({ text: `That photo is over ${MAX_PHOTO_MB} MB. Please make it smaller.`, type: 'error' });
     setFile(picked);
     setPreview(URL.createObjectURL(picked));
   };
@@ -124,7 +124,7 @@ export default function ProductEditor({ product, products, onClose, onSaved, onD
         if (!res.ok) throw new Error(String(res.status));
       } catch {
         setBusy(null);
-        return setNote({ text: 'The photo did not upload — please check your connection and try again.', type: 'error' });
+        return setNote({ text: 'The photo did not upload. Please check your connection and try again.', type: 'error' });
       }
       original = String(link.original);
     }
@@ -136,7 +136,7 @@ export default function ProductEditor({ product, products, onClose, onSaved, onD
       : await api('POST', '/api/admin/products', fields);
     setBusy(null);
     if (d.success) onSaved(d.product as AdminProduct, (d.problem as string | null) ?? null);
-    else setNote({ text: d.error ?? 'Could not save — please try again.', type: 'error' });
+    else setNote({ text: d.error ?? 'Could not save. Please try again.', type: 'error' });
   };
 
   const currentPhoto = product ? photoUrl((product.image_path ?? product.image_url)!) : null;
@@ -204,7 +204,7 @@ export default function ProductEditor({ product, products, onClose, onSaved, onD
           <label className="block">
             <span className={LABEL}>Metal</span>
             <select value={form.metal} onChange={e => set('metal', e.target.value)} className={INPUT}>
-              <option value="">—</option>
+              <option value="">None</option>
               <option value="silver">Silver</option>
               <option value="gold">Gold</option>
             </select>
@@ -221,7 +221,7 @@ export default function ProductEditor({ product, products, onClose, onSaved, onD
           <div role="alertdialog" aria-labelledby="delete-title" className="rounded-2xl border border-danger/30 bg-danger/5 p-4 space-y-3">
             <p id="delete-title" className="font-semibold text-navy">Delete “{product.name}” for good?</p>
             <p className="text-sm text-navy/75">
-              It disappears from both sites and this list, and can’t be brought back — you’d have to add it again.
+              It disappears from both sites and this list, and can’t be brought back. You’d have to add it again.
               Past orders keep it. To take it off the sites for now, switch off “Shown on the sites” instead.
             </p>
             <div className="flex flex-wrap gap-2 justify-end">

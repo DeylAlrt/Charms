@@ -41,7 +41,7 @@ export const formatFee = (fee: number) => (fee === 0 ? 'FREE' : `${fee} AED`);
 export const describeDelivery = (option: DeliveryOption, address: string): string => {
   if (option.method === 'pickup') return `Pick up: ${option.detail}`;
   if (option.method === 'metro') return `Metro meet-up: ${option.title} (${option.detail})`;
-  return `Home delivery (Jeebly) — Address: ${address.trim()}`;
+  return `Home delivery (Jeebly), Address: ${address.trim()}`;
 };
 
 export type PaymentMethod = 'ziina' | 'cod' | 'bank';

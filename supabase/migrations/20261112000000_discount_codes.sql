@@ -50,7 +50,7 @@ begin
         or (length(public.phone_key(p_phone)) >= 7 and public.phone_key(o.phone) = public.phone_key(p_phone))
       )
   ) then
-    return jsonb_build_object('ok', false, 'message', 'That code is for your first order only — it looks like you''ve ordered with us before.');
+    return jsonb_build_object('ok', false, 'message', 'That code is for your first order only. It looks like you''ve ordered with us before.');
   end if;
   return jsonb_build_object('ok', true, 'code', d.code, 'percent_off', d.percent_off);
 end;
@@ -178,7 +178,7 @@ $$;
 
 
 -- ============================================================
--- Cancelling an order gives its stock back — and its discount code use
+-- Cancelling an order gives its stock back - and its discount code use
 -- ============================================================
 create or replace function public.give_back_stock()
 returns trigger

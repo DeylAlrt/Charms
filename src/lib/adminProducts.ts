@@ -120,7 +120,7 @@ export async function uploadLink(contentType: string): Promise<{ uploadUrl: stri
 const pictureKind = (p: { builder_category: unknown; kind: unknown }) =>
   !p.builder_category ? 'photo' : p.kind === 'twin_chain' ? 'twin' : p.kind === 'watch' ? 'watch' : 'link';
 
-/** Letters, digits, spaces and a few safe signs — for picture paths. */
+/** Letters, digits, spaces and a few safe signs - for picture paths. */
 const safe = (s: string) => s.replace(/[^A-Za-z0-9 _()-]/g, '').replace(/\s+/g, ' ').trim() || 'Product';
 
 async function putPicture(path: string, buffer: Buffer) {
@@ -140,9 +140,9 @@ async function putPicture(path: string, buffer: Buffer) {
  * bracelet picture (if there isn't one).
  */
 async function makeProductPictures(original: string, product: { name: string; section: string; builder_category: unknown; kind: unknown }) {
-  if (!/^originals\/[0-9a-f-]{36}\.(png|jpg|webp)$/.test(original)) throw new AdminError('That upload was not found — please pick the photo again.');
+  if (!/^originals\/[0-9a-f-]{36}\.(png|jpg|webp)$/.test(original)) throw new AdminError('That upload was not found. Please pick the photo again.');
   const res = await fetch(`${SUPABASE_URL}/storage/v1/object/${BUCKET}/${original}`, { headers: secretHeaders(), cache: 'no-store', signal: AbortSignal.timeout(20000) });
-  if (!res.ok) throw new AdminError('The photo did not finish uploading — please try again.');
+  if (!res.ok) throw new AdminError('The photo did not finish uploading. Please try again.');
   const input = Buffer.from(await res.arrayBuffer());
 
   let made;
@@ -150,7 +150,7 @@ async function makeProductPictures(original: string, product: { name: string; se
     made = await makePictures(input, { kind: pictureKind(product) });
   } catch (err) {
     console.error('Could not read the uploaded photo:', err);
-    throw new AdminError('That photo could not be read — please use a PNG with a see-through background.');
+    throw new AdminError('That photo could not be read. Please use a PNG with a see-through background.');
   }
 
   const imagePath = `${safe(product.section)}/${safe(product.name)} ${randomUUID().slice(0, 6)}.webp`;
@@ -219,7 +219,7 @@ export async function deleteProduct(id: unknown) {
     method: 'DELETE',
     headers: { Prefer: 'return=representation' },
   });
-  if (rows.length === 0) throw new AdminError('That product was not found — it may already be deleted.');
+  if (rows.length === 0) throw new AdminError('That product was not found. It may already be deleted.');
   tellSites();
   return { deleted: rows[0].name };
 }

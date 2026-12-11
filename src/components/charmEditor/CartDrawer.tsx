@@ -7,6 +7,7 @@ import { DELIVERY_METHODS, DELIVERY_OPTIONS, PAYMENT_OPTIONS, formatFee } from '
 import { thumbUrl } from './stripImages';
 import HumanCheck, { HoneypotField } from './HumanCheck';
 import Icon, { type IconName } from './Icon';
+import { bundleMessage } from '@/lib/linkBundle';
 
 // 16px+ text on form fields keeps iOS Safari from zooming in when they're tapped.
 const LABEL = 'flex flex-col gap-1.5 text-base font-semibold text-gray-700';
@@ -64,6 +65,27 @@ function OptionCard({ selected, onClick, icon, title, detail, price, disabled }:
   );
 }
 
+/** Progress towards (or use of) the bundle offer: 10 Premium links → 8 free Classic links. */
+function BundleProgress({ text, unlocked }: { text: string; unlocked: boolean }) {
+  return (
+    <p role="status" className={`flex items-start gap-2 rounded-2xl px-4 py-3 text-sm font-semibold text-navy ${unlocked ? 'bg-pink-soft' : 'bg-sky-tint'}`}>
+      <Icon name="sparkles" className="w-4 h-4 mt-0.5 flex-shrink-0 text-accent-blue" />
+      <span>{text}</span>
+    </p>
+  );
+}
+
+/** "Free Classic links (8)  -28.00 AED" in the price details, once some are free. */
+function BundleRow({ saving, count }: { saving: number; count: number }) {
+  if (saving <= 0) return null;
+  return (
+    <div className="flex justify-between text-navy mb-1.5">
+      <span>Free Classic links ({count})</span>
+      <span className="text-success font-semibold">-{saving.toFixed(2)} AED</span>
+    </div>
+  );
+}
+
 type CartDrawerProps = {
   checkout: ReturnType<typeof useCheckout>;
   bracelet: Charm[];
@@ -92,13 +114,15 @@ function groupCartItems(bracelet: Charm[]) {
 
 /**
  * The cart, as a single right-side sliding drawer with two views (items,
- * then the order form) — the same structure as the drawer on
+ * then the order form) - the same structure as the drawer on
  * navilleracharms.com's collection page (Css_Folder/cart.css,
  * Js_Folder/cart.js), rather than two separate centered popups.
  */
 export default function CartDrawer({ checkout, bracelet, subtotal, onDecrement, onIncrement, onRemoveAll }: CartDrawerProps) {
   const items = groupCartItems(bracelet).filter(({ item }) => !item.isPlaceholder);
   const isEmpty = items.length === 0;
+  const { bundle } = checkout;
+  const bundleText = bundleMessage(bundle);
 
   return (
     <>
@@ -126,11 +150,14 @@ export default function CartDrawer({ checkout, bracelet, subtotal, onDecrement, 
           <>
             {isEmpty ? (
               <p className="flex-1 flex items-center justify-center text-center px-6 text-muted text-sm">
-                Your cart is empty — tap a charm below to add it to your bracelet.
+                Your cart is empty. Tap a charm below to add it to your bracelet.
               </p>
             ) : (
               <div className="flex-1 min-h-0 overflow-y-auto px-5 py-4 flex flex-col gap-3.5">
-                {items.map(({ item, count }) => (
+                {bundleText && <BundleProgress text={bundleText} unlocked={bundle.unlocked} />}
+                {items.map(({ item, count }) => {
+                  const free = bundle.freeQty.get(item.filename) ?? 0;
+                  return (
                   <div key={item.filename} className="relative flex items-center gap-4 p-4 rounded-2xl bg-sky-tint-light">
                     <button
                       onClick={() => onRemoveAll(item.filename)}
@@ -168,10 +195,15 @@ export default function CartDrawer({ checkout, bracelet, subtotal, onDecrement, 
                         </button>
                       </div>
                       )}
-                      <span className="mt-1.5 font-bold text-navy">{(getPrice(item.filename) * count).toFixed(2)} AED</span>
+                      <span className="mt-1.5 flex flex-wrap items-baseline gap-x-2 font-bold text-navy">
+                        {free > 0 && <s className="text-sm font-normal text-muted">{(getPrice(item.filename) * count).toFixed(2)} AED</s>}
+                        <span>{(getPrice(item.filename) * (count - free)).toFixed(2)} AED</span>
+                        {free > 0 && <span className="text-xs font-bold uppercase tracking-wide text-success">{free === count ? 'Free' : `${free} free`}</span>}
+                      </span>
                     </div>
                   </div>
-                ))}
+                  );
+                })}
               </div>
             )}
 
@@ -182,6 +214,7 @@ export default function CartDrawer({ checkout, bracelet, subtotal, onDecrement, 
                   <span>Total Product Price</span>
                   <span>{subtotal.toFixed(2)} AED</span>
                 </div>
+                <BundleRow saving={bundle.saving} count={bundle.freeUsed} />
 
                 <div className="flex gap-2 my-2.5">
                   <input
@@ -340,6 +373,7 @@ export default function CartDrawer({ checkout, bracelet, subtotal, onDecrement, 
                 <span>Charms</span>
                 <span>{subtotal.toFixed(2)} AED</span>
               </div>
+              <BundleRow saving={bundle.saving} count={bundle.freeUsed} />
               {checkout.discount > 0 && (
                 <div className="flex justify-between text-navy mb-1.5">
                   <span>Discount</span>
@@ -348,7 +382,7 @@ export default function CartDrawer({ checkout, bracelet, subtotal, onDecrement, 
               )}
               <div className="flex justify-between text-navy mb-1.5">
                 <span>Delivery</span>
-                <span>{checkout.form.deliveryOption ? formatFee(checkout.deliveryFee) : '—'}</span>
+                <span>{checkout.form.deliveryOption ? formatFee(checkout.deliveryFee) : 'Not chosen'}</span>
               </div>
               <div className="flex justify-between font-bold text-xl text-navy border-t border-navy/10 pt-2.5 mt-1">
                 <span>Total to pay</span>

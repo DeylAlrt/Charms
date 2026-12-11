@@ -69,7 +69,7 @@ const getBlankDragImage = (): HTMLImageElement => {
 };
 
 /**
- * Bounces its charm in when it first appears (globals.css .charm-pop-in) —
+ * Bounces its charm in when it first appears (globals.css .charm-pop-in) -
  * straight away; a picture still downloading shows its thumbnail meanwhile
  * (see StripCharmPicture), so the bounce never plays on an empty spot.
  */
@@ -428,7 +428,7 @@ export default function BraceletStrip({
                             : undefined,
                           transition: settling ? 'none' : 'transform 0.2s ease',
                           // While moving (dragged, or sliding aside to make room) a charm passes over the
-                          // next spot's white square, so it needs a layer above those squares — otherwise
+                          // next spot's white square, so it needs a layer above those squares - otherwise
                           // it looks faded. Charms at rest stay layer-free (see the comment above).
                           zIndex: isDragged ? 10 : shiftFor(i) ? 5 : undefined,
                           position: 'relative',
@@ -452,7 +452,7 @@ export default function BraceletStrip({
 
       {/* Swipe-to-scroll is disabled on the strip above (that gesture drags
           charms instead), so this draggable bar is the strip's only
-          scrollbar — styled after the jump-nav scrollbar on
+          scrollbar - styled after the jump-nav scrollbar on
           navilleracharms.com's collection page. The browser's own
           scrollbar is hidden via the .no-scrollbar class above. */}
       <div

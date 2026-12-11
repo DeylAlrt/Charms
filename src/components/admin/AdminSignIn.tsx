@@ -10,7 +10,7 @@ import { api, Note } from './adminUi';
  * and the email form.
  */
 
-// Each letter's bracelet picture and where the link sits in it (from products.picture —
+// Each letter's bracelet picture and where the link sits in it (from products.picture -
 // copied here so the sign-in page needs no data; old picture files are never removed)
 const LETTERS: Record<string, { file: string; w: number; x: number; y: number; lh: number }> = {
   N: { file: 'Letters Silver (14)', w: 218, x: 8, y: 8, lh: 180 },

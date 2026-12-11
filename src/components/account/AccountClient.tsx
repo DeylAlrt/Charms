@@ -9,7 +9,7 @@ import { HoneypotField } from '../charmEditor/HumanCheck';
 
 type Step = 'loading' | 'email' | 'code' | 'orders';
 
-/** Digits in the sign-in code — must match Supabase → Authentication → Sign In / Providers → Email → Email OTP Length. */
+/** Digits in the sign-in code - must match Supabase → Authentication → Sign In / Providers → Email → Email OTP Length. */
 const CODE_LENGTH = 8;
 
 const INPUT = 'min-h-[52px] px-4 border-2 border-navy rounded-xl text-base text-navy outline-none focus:border-accent-blue bg-white';
@@ -19,13 +19,13 @@ const PRIMARY = 'lift min-h-[52px] px-6 rounded-full bg-navy text-white text-lg 
 async function post(url: string, body: unknown) {
   try {
     const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-    return await res.json().catch(() => ({ success: false, error: 'No answer from the server — please try again.' }));
+    return await res.json().catch(() => ({ success: false, error: 'No answer from the server. Please try again.' }));
   } catch {
-    return { success: false, error: 'We could not reach the server — please check your connection and try again.' };
+    return { success: false, error: 'We could not reach the server. Please check your connection and try again.' };
   }
 }
 
-/** navillera.vercel.app/account — sign in with an email code, then see and cancel your orders. */
+/** navillera.vercel.app/account - sign in with an email code, then see and cancel your orders. */
 export default function AccountClient() {
   const [step, setStep] = useState<Step>('loading');
   const [email, setEmail] = useState('');
@@ -48,7 +48,7 @@ export default function AccountClient() {
       if (!data.success && data.error) setMessage({ text: data.error, type: 'error' });
     } catch {
       setStep('email');
-      setMessage({ text: 'We could not reach the server — please check your connection.', type: 'error' });
+      setMessage({ text: 'We could not reach the server. Please check your connection.', type: 'error' });
     }
   };
 
@@ -61,13 +61,13 @@ export default function AccountClient() {
     setMessage(null);
     const data = await post('/api/account/send-code', { email, website });
     setBusy(false);
-    if (!data.success) { setMessage({ text: data.error || 'Something went wrong — please try again.', type: 'error' }); return; }
+    if (!data.success) { setMessage({ text: data.error || 'Something went wrong. Please try again.', type: 'error' }); return; }
     setCode('');
     setStep('code');
-    setMessage({ text: `We sent a code to ${email.trim()}. It can take a minute — check your spam folder too.`, type: 'info' });
+    setMessage({ text: `We sent a code to ${email.trim()}. It can take a minute. Check your spam folder too.`, type: 'info' });
   };
 
-  /** Checks the code — runs by itself once every box is filled. */
+  /** Checks the code - runs by itself once every box is filled. */
   const checkCode = async (value: string = code) => {
     if (busy || value.length < CODE_LENGTH) return;
     setBusy(true);
@@ -96,7 +96,7 @@ export default function AccountClient() {
     if (data.order) setOrders(list => list.map(o => (o.id === order.id ? data.order : o)));
     if (data.success) return null;
     if (data.error === 'Please sign in again.') setStep('email');
-    return data.error || 'Something went wrong — please try again.';
+    return data.error || 'Something went wrong. Please try again.';
   };
 
   return (
@@ -125,7 +125,7 @@ export default function AccountClient() {
         {step === 'email' && (
           <form onSubmit={sendCode} noValidate className="rounded-3xl bg-white shadow-[0_6px_24px_rgba(15,42,79,0.08)] p-6 flex flex-col gap-4">
             <p className="text-navy">
-              Type the email you used when ordering. We&apos;ll send you a code to sign in — no password needed.
+              Type the email you used when ordering. We&apos;ll send you a code to sign in. No password needed.
             </p>
             <label className="flex flex-col gap-1.5 font-semibold text-navy">
               Email address
@@ -160,7 +160,7 @@ export default function AccountClient() {
         ))}
 
         {step === 'orders' && orders.length > 0 && (
-          <ContactUs title="Questions about an order?">Message us — we usually reply quickly.</ContactUs>
+          <ContactUs title="Questions about an order?">Message us. We usually reply quickly.</ContactUs>
         )}
       </main>
     </div>

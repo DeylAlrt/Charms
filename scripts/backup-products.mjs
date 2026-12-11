@@ -18,7 +18,7 @@ const res = await fetch(`${SUPABASE_URL}/rest/v1/products?select=${COLUMNS}&orde
 });
 if (!res.ok) throw new Error(`Supabase answered ${res.status}: ${await res.text()}`);
 const products = (await res.json()).map(p => ({ ...p, price_aed: Number(p.price_aed) }));
-if (!Array.isArray(products) || products.length === 0) throw new Error('No products came back — keeping the old copy.');
+if (!Array.isArray(products) || products.length === 0) throw new Error('No products came back - keeping the old copy.');
 
 let old = null;
 try { old = JSON.parse(fs.readFileSync(FILE, 'utf8')); } catch {}

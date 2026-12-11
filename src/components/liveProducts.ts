@@ -3,7 +3,7 @@ import { setWatches, type Watch } from './charmEditor/watches';
 import { setPictures } from './charmEditor/stripImages';
 
 /**
- * Products from the Supabase `products` table (only the active ones — hidden
+ * Products from the Supabase `products` table (only the active ones - hidden
  * products never leave Supabase), or the daily backup copy of them
  * (src/data/products-backup.json) if Supabase can't be reached. Prices, sold
  * out and hiding are changed in the Supabase dashboard, not in the code.

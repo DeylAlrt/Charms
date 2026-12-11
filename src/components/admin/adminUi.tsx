@@ -17,11 +17,11 @@ export async function api(method: 'GET' | 'POST' | 'PATCH' | 'DELETE', url: stri
       body: body === undefined ? undefined : JSON.stringify(body),
       cache: 'no-store',
     });
-    const data: ApiResult = await res.json().catch(() => ({ success: false, error: 'No answer from the server — please try again.' }));
+    const data: ApiResult = await res.json().catch(() => ({ success: false, error: 'No answer from the server. Please try again.' }));
     if (res.status === 401 && data.signedIn === false) onSignedOut();
     return data;
   } catch {
-    return { success: false, error: 'Could not reach the server — please check your connection.' };
+    return { success: false, error: 'Could not reach the server. Please check your connection.' };
   }
 }
 

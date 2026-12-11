@@ -16,7 +16,7 @@ export default function AdminCallback() {
     // Remove the tokens from the address bar and history straight away
     history.replaceState(null, '', window.location.pathname);
     if (params.get('error') || !state || !params.get('access_token')) {
-      setError('That link has expired or was already used — please ask for a new one.');
+      setError('That link has expired or was already used. Please ask for a new one.');
       return;
     }
     fetch('/api/admin/session', {
@@ -25,8 +25,8 @@ export default function AdminCallback() {
       body: JSON.stringify({ state, access_token: params.get('access_token') }),
     })
       .then(res => res.json())
-      .then(d => (d.success ? window.location.replace('/admin') : setError(d.error || 'That link did not work — please ask for a new one.')))
-      .catch(() => setError('Could not reach the server — please check your connection and press the link again.'));
+      .then(d => (d.success ? window.location.replace('/admin') : setError(d.error || 'That link did not work. Please ask for a new one.')))
+      .catch(() => setError('Could not reach the server. Please check your connection and press the link again.'));
   }, []);
 
   return (

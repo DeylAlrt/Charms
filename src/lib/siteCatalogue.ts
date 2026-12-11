@@ -1,10 +1,11 @@
 /**
  * Everything sold on the main site (navilleracharms.com), keyed the same way as
  * its cart: "<section>::<image file>". Used to price main site orders on the
- * server. Comes from the Supabase products (or the backup copy) — see src/lib/products.ts.
+ * server. Comes from the Supabase products (or the backup copy) - see src/lib/products.ts.
  */
 
-export type SiteItem = { label: string; section: string; file: string; price: number; soldOut?: boolean };
+/** `group` is the product's builder category - what the bundle offer goes by (linkBundle.ts). */
+export type SiteItem = { label: string; section: string; file: string; price: number; soldOut?: boolean; group?: string | null };
 
 let items = new Map<string, SiteItem>();
 

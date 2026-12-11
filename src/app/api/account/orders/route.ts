@@ -11,6 +11,6 @@ export async function GET(request: NextRequest) {
     return applyRenewal(NextResponse.json({ success: true, signedIn: true, email: customer.email, orders }), customer);
   } catch (err) {
     console.error('Could not load the customer orders:', err);
-    return NextResponse.json({ success: false, error: 'We could not load your orders right now — please try again.' }, { status: 500 });
+    return NextResponse.json({ success: false, error: 'We could not load your orders right now. Please try again.' }, { status: 500 });
   }
 }

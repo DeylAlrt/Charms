@@ -4,7 +4,7 @@ import type { NextRequest } from 'next/server';
  * Spam protection shared by every route that sends an order or a message:
  *   1. a hidden "website" form field that people never see, so only bots fill it in
  *   2. a per-visitor limit on how often they can send
- *   3. Cloudflare Turnstile (the "I'm human" check) — only once TURNSTILE_SECRET_KEY
+ *   3. Cloudflare Turnstile (the "I'm human" check) - only once TURNSTILE_SECRET_KEY
  *      is set in Vercel; until then the site works without it
  */
 
@@ -67,7 +67,7 @@ export async function checkSpam(request: NextRequest, body: { website?: unknown;
     return { ok: false, silent: false, status: 400, error: "Please tick the \"I'm human\" check and try again." };
   }
   if (tooManySends(`${route}:${ip}`)) {
-    return { ok: false, silent: false, status: 429, error: "You've sent a few already — please wait a few minutes, or message us on WhatsApp or Instagram." };
+    return { ok: false, silent: false, status: 429, error: "You've sent a few already. Please wait a few minutes, or message us on WhatsApp or Instagram." };
   }
   return { ok: true };
 }
@@ -90,7 +90,7 @@ export function checkContactDetails(email: string, phone: string, name: string):
   return null;
 }
 
-/** Counts an attempt and says whether this visitor has made more than `limit` in the last `minutes` (default 10) — e.g. guessing promo codes. */
+/** Counts an attempt and says whether this visitor has made more than `limit` in the last `minutes` (default 10) - e.g. guessing promo codes. */
 export function tooManyAttempts(request: NextRequest, route: string, limit: number, minutes = 10): boolean {
   const key = `${route}:${visitorIp(request)}`;
   const times = [...sendsInWindow(key, minutes * 60 * 1000), Date.now()];

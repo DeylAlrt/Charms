@@ -5,13 +5,13 @@ import { BUILDER_URL } from './siteUrls';
 import { supabase } from './supabaseServer';
 
 /**
- * The admin panel (/admin) — who may use it, and how they sign in.
+ * The admin panel (/admin) - who may use it, and how they sign in.
  *
  * Only the emails in the ADMIN_EMAILS environment variable (comma separated,
- * set in Vercel and .env.local — never in the code) can sign in:
+ * set in Vercel and .env.local - never in the code) can sign in:
  *
  *  1. The admin types their email on /admin. If it's an admin email, the server
- *     asks Supabase to email a sign-in link (Supabase's "Reset Password" email —
+ *     asks Supabase to email a sign-in link (Supabase's "Reset Password" email -
  *     customers never use passwords). The link carries a `state` the server
  *     signed: which email, and that it expires in an hour.
  *  2. The link opens /admin/callback, which sends Supabase's session and the
@@ -57,7 +57,7 @@ function seal(kind: Claims['kind'], email: string, minutes: number): string {
   return `${payload}.${sign(payload)}`;
 }
 
-/** The email in a token this server signed, of this kind and not expired — or null. */
+/** The email in a token this server signed, of this kind and not expired - or null. */
 function unseal(token: unknown, kind: Claims['kind']): string | null {
   if (typeof token !== 'string' || token.length > 1000) return null;
   const [payload, signature, extra] = token.split('.');
@@ -80,7 +80,7 @@ function unseal(token: unknown, kind: Claims['kind']): string | null {
 
 /**
  * Where the link may send the admin back to: this site only (the live site,
- * this Vercel deployment, or your own computer) — never a site named in the request.
+ * this Vercel deployment, or your own computer) - never a site named in the request.
  */
 function trustedOrigin(request: NextRequest): string {
   const origin = request.nextUrl.origin;
@@ -112,11 +112,11 @@ export class AdminError extends Error {}
  */
 export async function startAdminSession(state: unknown, accessToken: unknown): Promise<string> {
   const email = unseal(state, 'state');
-  if (!email) throw new AdminError('That link has expired or was not sent by this site — please ask for a new one.');
-  if (typeof accessToken !== 'string' || accessToken.length > 5000) throw new AdminError('That link is incomplete — please ask for a new one.');
+  if (!email) throw new AdminError('That link has expired or was not sent by this site. Please ask for a new one.');
+  if (typeof accessToken !== 'string' || accessToken.length > 5000) throw new AdminError('That link is incomplete. Please ask for a new one.');
   const tokenEmail = await emailForToken(accessToken);
   if (!tokenEmail || tokenEmail.toLowerCase() !== email || !isAdminEmail(email)) {
-    throw new AdminError('That link has expired or is not for an admin — please ask for a new one.');
+    throw new AdminError('That link has expired or is not for an admin. Please ask for a new one.');
   }
   await endSession(accessToken); // the Supabase session isn't needed any more
   return email;
@@ -144,7 +144,7 @@ export function getAdmin(request: NextRequest): string | null {
 
 /**
  * Whether a request that changes something comes from this site's own pages.
- * (The cookie is SameSite=Strict too — this is a second lock.)
+ * (The cookie is SameSite=Strict too - this is a second lock.)
  */
 export function isSameSite(request: NextRequest): boolean {
   const site = request.headers.get('sec-fetch-site');
@@ -177,7 +177,7 @@ export function adminRoute(handler: Handler) {
       return NextResponse.json({ success: true, ...result }, { headers: NO_STORE });
     } catch (err) {
       if (!(err instanceof AdminError)) console.error('Admin request failed:', err);
-      const error = err instanceof AdminError ? err.message : 'Something went wrong — please try again.';
+      const error = err instanceof AdminError ? err.message : 'Something went wrong. Please try again.';
       return NextResponse.json({ success: false, error }, { status: err instanceof AdminError ? 400 : 500, headers: NO_STORE });
     }
   };

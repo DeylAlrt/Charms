@@ -63,7 +63,7 @@ export const hangRoom = (bracelet: (Charm | undefined)[]) => Math.max(0, ...brac
 /**
  * One charm, positioned inside its spot (inside a row styled with spotVar). Charms
  * without a strip picture fall back to the whole photo fitted in the square.
- *  - `mirrored` flips the hanging part (never the link) — for a twin chain
+ *  - `mirrored` flips the hanging part (never the link) - for a twin chain
  *    placed the other way round, so its chain still leads to its partner.
  *  - `meet` moves the hanging part sideways so its edge reaches the border
  *    with the neighbour on that side (half the gap between spots is `gapPx`).
@@ -163,7 +163,7 @@ export type SpotGeometry = { spotW: number; pitch: number; left: number; top: nu
 /**
  * Measures the spots of a row: the width of a spot's square, the distance
  * between two neighbouring squares, and where the first square sits within
- * the row — kept up to date as the row or its squares resize. The squares
+ * the row - kept up to date as the row or its squares resize. The squares
  * must carry `data-spot` and sit directly inside the (positioned) row's cells.
  */
 export function useSpotGeometry(rowRef: React.RefObject<HTMLElement | null>, deps: unknown[]): SpotGeometry | null {
@@ -444,7 +444,7 @@ export function WatchLayer({ bracelet, geometry, onTap }: {
     />
   );
   return onTap ? (
-    <button type="button" onClick={onTap} aria-label={`${name} — tap to change the watch`} className="absolute p-0 border-0 bg-transparent cursor-pointer overflow-hidden" style={style}>
+    <button type="button" onClick={onTap} aria-label={`${name}. Tap to change the watch`} className="absolute p-0 border-0 bg-transparent cursor-pointer overflow-hidden" style={style}>
       {img}
     </button>
   ) : (

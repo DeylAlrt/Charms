@@ -1,7 +1,7 @@
 /**
  * Server-only Ziina payment client.
  *
- * ZIINA_API_KEY is a secret Bearer token — Ziina has no client-safe
+ * ZIINA_API_KEY is a secret Bearer token - Ziina has no client-safe
  * "publishable key" equivalent, so every call here MUST run server-side
  * (API routes only). Never import this from a "use client" component.
  *
@@ -46,7 +46,7 @@ export type ZiinaPaymentIntent = {
   [key: string]: unknown;
 };
 
-/** Creates a payment intent. `amountAed` is a normal decimal AED amount (e.g. 45.50) — converted to fils here. */
+/** Creates a payment intent. `amountAed` is a normal decimal AED amount (e.g. 45.50) - converted to fils here. */
 export async function createPaymentIntent(params: {
   amountAed: number;
   message: string;
@@ -73,7 +73,7 @@ export async function createPaymentIntent(params: {
 /**
  * Fetches the authoritative current status of a payment intent directly
  * from Ziina. Used by the webhook handler so a spoofed or malformed
- * webhook payload can never be trusted on its own — only this server-to-
+ * webhook payload can never be trusted on its own - only this server-to-
  * server lookup decides whether an order is actually marked paid.
  */
 export async function getPaymentIntent(id: string): Promise<ZiinaPaymentIntent> {

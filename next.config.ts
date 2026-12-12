@@ -25,6 +25,15 @@ const ADMIN_PAGE_HEADERS = [
   },
 ];
 
+// Every other page: shown inside another site only on this site and navilleracharms.com
+// (no clickjacking of the checkout), files never guessed as another type, and only
+// the site's address (not the page) sent to other sites.
+const SITE_HEADERS = [
+  { key: 'Content-Security-Policy', value: "frame-ancestors 'self' https://navilleracharms.com https://www.navilleracharms.com" },
+  { key: 'X-Content-Type-Options', value: 'nosniff' },
+  { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+];
+
 const nextConfig: NextConfig = {
   // The photos moved to Supabase: old links (earlier order emails) still lead to them
   async redirects() {
@@ -35,6 +44,8 @@ const nextConfig: NextConfig = {
   // The private order links (/order/<code>) must not leak to other sites through the Referer header
   async headers() {
     return [
+      // Pages only: the admin pages have their own (stricter) headers, and the API sends no pages
+      { source: '/((?!admin|api).*)', headers: SITE_HEADERS },
       { source: '/order/:path*', headers: [{ key: 'Referrer-Policy', value: 'no-referrer' }, { key: 'Cache-Control', value: 'no-store' }] },
       { source: '/account', headers: [{ key: 'Cache-Control', value: 'no-store' }] },
       { source: '/admin', headers: ADMIN_PAGE_HEADERS },
@@ -44,8 +55,8 @@ const nextConfig: NextConfig = {
   },
   images: {
     remotePatterns: [
-      // Photos of products added in Supabase with a full link
-      { protocol: 'https', hostname: 'ik.imagekit.io', pathname: '/**' },
+      // The shop's own ImageKit account only (any account would let others use this site's image optimizer)
+      { protocol: 'https', hostname: 'ik.imagekit.io', pathname: '/mpojoducq/**' },
       { protocol: 'https', hostname: 'bdmblwuvbcfosadnmskv.supabase.co', pathname: '/storage/**' },
     ],
   },

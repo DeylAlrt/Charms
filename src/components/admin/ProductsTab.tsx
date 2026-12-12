@@ -98,7 +98,7 @@ export default function ProductsTab() {
 
       {sections.length === 0 && <p className="text-muted">No products match.</p>}
       {sections.map(([section, list]) => (
-        <section key={section} className="bg-white rounded-2xl border border-navy/10 overflow-hidden">
+        <section key={section} className="bg-white rounded-2xl border border-navy/10 shadow-[0_1px_3px_rgba(28,43,75,0.05)] overflow-hidden">
           <div className="px-4 py-2.5 bg-sky-tint-light flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
             <h2 className="font-bold text-navy flex items-baseline gap-2">
               {section}

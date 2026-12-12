@@ -56,7 +56,7 @@ export default function PromosTab() {
 
   return (
     <div className="space-y-4">
-      <form onSubmit={add} className="bg-white rounded-2xl border border-navy/10 p-4 space-y-3">
+      <form onSubmit={add} className="bg-white rounded-2xl border border-navy/10 shadow-[0_1px_3px_rgba(28,43,75,0.05)] p-4 space-y-3">
         <h2 className="font-bold text-navy">Add a promo code</h2>
         <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
           <label className="block">

@@ -93,7 +93,7 @@ export default function OrdersTab() {
             const s = statusOf(o.status);
             const isOpen = open === o.id;
             return (
-              <li key={o.id} className="bg-white rounded-2xl border border-navy/10">
+              <li key={o.id} className="bg-white rounded-2xl border border-navy/10 shadow-[0_1px_3px_rgba(28,43,75,0.05)]">
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
                   <button onClick={() => setOpen(isOpen ? null : o.id)} className="flex-1 min-w-52 text-left" aria-expanded={isOpen}>
                     <p className="font-bold text-navy">#{o.order_number} · {o.customer_name}</p>

@@ -1,6 +1,21 @@
 {
- "savedAt": "2026-12-12T08:53:39.641Z",
+ "savedAt": "2026-12-12T16:16:48.601Z",
  "products": [
+  {
+   "id": "dd4b9bc6-aec3-4c7b-90e6-e3a71d733cdd",
+   "name": "Match Strawberry Bracelet",
+   "category": "bracelets",
+   "section": "Classic Bracelet (Pre-made)",
+   "builder_category": null,
+   "kind": "other",
+   "metal": null,
+   "price_aed": 35.5,
+   "image_path": "Classic Bracelet (Pre-made)/Match Strawberry 31e0ee.webp",
+   "image_url": null,
+   "sold_out": false,
+   "sort_order": 1,
+   "picture": null
+  },
   {
    "id": "e02792c2-3b16-4a9d-9c4b-24d8803b15f7",
    "name": "Gold Keychain Link",

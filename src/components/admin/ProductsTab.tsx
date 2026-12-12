@@ -51,6 +51,13 @@ export default function ProductsTab() {
     setNote({ text: `Deleted “${product.name}”. It’s gone from the sites within a minute.`, type: 'ok' });
   };
 
+  /** After a section-wide price change: puts the new prices in the list. */
+  const sectionSaved = (updated: AdminProduct[], section: string) => {
+    const byId = new Map(updated.map(p => [p.id, p]));
+    setProducts(list => list?.map(p => byId.get(p.id) ?? p) ?? null);
+    setNote({ text: `All ${updated.length} in “${section}” now cost ${money(updated[0].price_aed)}. The sites show it within a minute.`, type: 'ok' });
+  };
+
   const quickSet = async (p: AdminProduct, fields: Partial<AdminProduct>) => {
     setSaving(p.id);
     setProducts(list => list?.map(x => (x.id === p.id ? { ...x, ...fields } : x)) ?? null);
@@ -92,10 +99,13 @@ export default function ProductsTab() {
       {sections.length === 0 && <p className="text-muted">No products match.</p>}
       {sections.map(([section, list]) => (
         <section key={section} className="bg-white rounded-2xl border border-navy/10 overflow-hidden">
-          <h2 className="px-4 py-2.5 bg-sky-tint-light font-bold text-navy flex items-baseline gap-2">
-            {section}
-            <span className="text-sm font-normal text-muted">{list.length} · {list[0].builder_category ? `builder: ${list[0].builder_category}` : 'not in the builder'}</span>
-          </h2>
+          <div className="px-4 py-2.5 bg-sky-tint-light flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+            <h2 className="font-bold text-navy flex items-baseline gap-2">
+              {section}
+              <span className="text-sm font-normal text-muted">{list.length} · {list[0].builder_category ? `builder: ${list[0].builder_category}` : 'not in the builder'}</span>
+            </h2>
+            <SectionPrice section={section} all={products.filter(p => p.section === section)} onSaved={sectionSaved} />
+          </div>
           <ul className="divide-y divide-navy/10">
             {list.map(p => (
               <li key={p.id} className={`flex flex-wrap items-center gap-3 px-4 py-2.5 ${p.is_active ? '' : 'bg-navy/[0.03]'}`}>
@@ -131,5 +141,60 @@ export default function ProductsTab() {
         />
       )}
     </div>
+  );
+}
+
+/**
+ * "Price for all" in a section's header: one price for every product in the
+ * section, hidden ones too. Single products can still be changed with Edit.
+ */
+function SectionPrice({ section, all, onSaved }: { section: string; all: AdminProduct[]; onSaved: (updated: AdminProduct[], section: string) => void }) {
+  const prices = [...new Set(all.map(p => p.price_aed))];
+  const [open, setOpen] = useState(false);
+  const [price, setPrice] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const start = () => { setPrice(prices.length === 1 ? String(prices[0]) : ''); setError(null); setOpen(true); };
+
+  const save = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const n = Number(price);
+    if (price.trim() === '' || !Number.isFinite(n) || n < 0) return setError('Please enter a price (0 or more).');
+    const hidden = all.filter(p => !p.is_active).length;
+    if (!confirm(`Set all ${all.length} in “${section}” to ${money(n)}?${hidden ? ` This includes ${hidden} hidden.` : ''}`)) return;
+    setBusy(true);
+    setError(null);
+    const d = await api('POST', '/api/admin/products/section-price', { section, price_aed: n });
+    setBusy(false);
+    if (!d.success) return setError(d.error ?? 'Could not save. Please try again.');
+    setOpen(false);
+    onSaved(d.products as AdminProduct[], section);
+  };
+
+  if (!open) {
+    return (
+      <div className="flex items-center gap-2 text-sm">
+        <span className="text-muted">{prices.length === 1 ? money(prices[0]) : 'Mixed prices'}</span>
+        <button onClick={start} className="min-h-9 px-4 rounded-full border border-navy/20 bg-white font-semibold text-navy hover:bg-sky-tint">Price for all</button>
+      </div>
+    );
+  }
+
+  return (
+    <form onSubmit={save} className="flex flex-wrap items-center gap-2 text-sm">
+      <label className="flex items-center gap-2 font-semibold text-navy">
+        All {all.length} for
+        <input
+          autoFocus type="number" inputMode="decimal" min="0" step="0.01" value={price} onChange={e => setPrice(e.target.value)}
+          className="w-24 min-h-9 px-2.5 border-2 border-navy/25 rounded-lg text-base text-navy outline-none focus:border-accent-blue bg-white"
+          aria-label={`Price for every product in ${section}`}
+        />
+        AED
+      </label>
+      <button type="submit" disabled={busy} className="min-h-9 px-4 rounded-full bg-navy text-white font-bold hover:bg-pastel-blue hover:text-navy disabled:opacity-60">{busy ? 'Saving…' : 'Save'}</button>
+      <button type="button" disabled={busy} onClick={() => setOpen(false)} className="min-h-9 px-3 rounded-full font-semibold text-navy hover:bg-white">Cancel</button>
+      {error && <p role="alert" className="basis-full text-danger font-medium">{error}</p>}
+    </form>
   );
 }

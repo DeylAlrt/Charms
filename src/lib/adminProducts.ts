@@ -209,6 +209,23 @@ export async function updateProduct(id: unknown, input: Record<string, unknown>)
 }
 
 /**
+ * Sets the price of every product in a section (hidden ones too), e.g. all
+ * "Gold Concave Links". Each product can still get its own price afterwards.
+ */
+export async function setSectionPrice(section: unknown, price: unknown) {
+  const name = str(section, 'section');
+  const { price_aed } = cleanFields({ price_aed: price }, true);
+  const rows = await supabase<Row[]>(`/rest/v1/products?section=eq.${encodeURIComponent(name)}&select=${COLUMNS}`, {
+    method: 'PATCH',
+    headers: { Prefer: 'return=representation' },
+    body: { price_aed },
+  });
+  if (rows.length === 0) throw new AdminError('That section was not found.');
+  tellSites();
+  return { products: rows.map(toProduct) };
+}
+
+/**
  * Deletes a product for good. Its pictures stay in storage, so past orders
  * (My Orders, order emails) still show them; orders keep their own copy of
  * the name and price.

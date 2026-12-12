@@ -3,6 +3,7 @@ import { LINK_W, getStripPicture } from '../stripImages';
 import { attachedLinkFile, isWatchPart, WATCH_FACE_LINKS } from '../watches';
 import { HANGING_SCALE, LUG_OVERLAP, meetingSides, watchLayout } from '../StripLinks';
 import { pairsOn } from '../twinChains';
+import { STRIP_WINDOW, frameMetalOf, photoKindOf } from '@/lib/photoCharms';
 import { CHAIN_LINK, LINK, LINK_BULGE, chainLinkMesh, linkMesh, stampCanvas, type Mesh } from './linkModel';
 import { CHAIN_VS, CUTOUT_FS, CUTOUT_VS, LINK_VS, METAL_FS, SHADOW_FS } from './shaders';
 
@@ -186,7 +187,9 @@ export class BraceletRenderer {
     const pictures = await Promise.all(slots.map(c => {
       if (!c) return this.picture(base);
       if (isWatchPart(c)) return this.picture(attachedLinkFile(c.filename));
-      return this.picture(c.filename, c.half, c.img);
+      // A photo charm shows the customer's photo in its window (a locket shows closed, as in the flat view)
+      const photo = c.photo && photoKindOf(c.category) === 'frame' ? c.photo.preview : undefined;
+      return this.picture(c.filename, c.half, c.img, photo);
     }));
     const spots: Spot[] = pictures.map(p => ({ ...p, shift: 0, flip: false }));
 
@@ -240,8 +243,8 @@ export class BraceletRenderer {
   }
 
   /** The face texture, metal colour and hanging part for one charm (cached). */
-  private picture(filename: string, half?: 0 | 1, fallbackImg?: string): Promise<Picture> {
-    const key = `${filename}#${half ?? ''}`;
+  private picture(filename: string, half?: 0 | 1, fallbackImg?: string, photo?: string): Promise<Picture> {
+    const key = `${filename}#${half ?? ''}#${photo ?? ''}`;
     let p = this.pictures.get(key);
     if (!p) {
       p = (async () => {
@@ -254,7 +257,17 @@ export class BraceletRenderer {
         }
         const img = await this.image(pic.src);
         const face = this.canvas2d(256, 256, g => g.drawImage(img, pic.x, pic.y, LINK_W, pic.lh, 0, 0, 256, 256));
-        const out: Picture = { face: this.texture(face.canvas), metal: railMetal(face.g, 256, 256) };
+        const metal = railMetal(face.g, 256, 256);
+        if (photo) {
+          // The face square is the link box, so the window's fractions map straight onto it
+          const win = STRIP_WINDOW[frameMetalOf(filename)];
+          const shot = await this.image(photo);
+          const dx = win.l * 256, dy = win.t * 256, dw = (win.r - win.l) * 256, dh = (win.b - win.t) * 256;
+          const k = Math.max(dw / shot.width, dh / shot.height); // fill the window, like object-fit: cover
+          const sw = dw / k, sh = dh / k;
+          face.g.drawImage(shot, (shot.width - sw) / 2, (shot.height - sh) / 2, sw, sh, dx, dy, dw, dh);
+        }
+        const out: Picture = { face: this.texture(face.canvas), metal };
         const top = pic.y + pic.lh, hangH = pic.h - top;
         if (hangH > 4) {
           const k = pic.full ? 1 : HANGING_SCALE;

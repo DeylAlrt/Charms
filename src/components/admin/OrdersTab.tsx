@@ -82,6 +82,13 @@ export default function OrdersTab() {
     });
   }, [filter]);
 
+  // In the background, once a visit: delete customer photos that never ended up in an order
+  useEffect(() => {
+    if (sessionStorage.getItem('photos-tidied')) return;
+    sessionStorage.setItem('photos-tidied', '1');
+    api('POST', '/api/admin/photo').catch(() => {});
+  }, []);
+
   const setStatus = async (order: Order, status: string) => {
     if (status === 'cancelled' && !confirm(`Cancel order #${order.order_number}? This can’t be undone (any promo code use is given back). The customer isn’t emailed. Let them know yourself.`)) return;
     setSaving(order.id);

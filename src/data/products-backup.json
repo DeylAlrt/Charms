@@ -1,5 +1,5 @@
 {
- "savedAt": "2026-12-11T23:04:09.512Z",
+ "savedAt": "2026-12-12T08:53:39.641Z",
  "products": [
   {
    "id": "e02792c2-3b16-4a9d-9c4b-24d8803b15f7",
@@ -5275,6 +5275,29 @@
    }
   },
   {
+   "id": "e2bc0d13-6b5a-4270-892a-d3c16645223e",
+   "name": "Heart Locket",
+   "category": "links",
+   "section": "Locket Links",
+   "builder_category": "Locket Links",
+   "kind": "dangling",
+   "metal": "silver",
+   "price_aed": 20,
+   "image_path": "Locket Links/Heart Locket bc831b.webp",
+   "image_url": null,
+   "sold_out": false,
+   "sort_order": 1,
+   "picture": {
+    "h": 809,
+    "w": 545,
+    "x": 166,
+    "y": 9,
+    "hl": 8,
+    "hr": 536,
+    "lh": 164
+   }
+  },
+  {
    "id": "2d854526-603e-4b60-a689-b906893fcc82",
    "name": "Magnet Heart I",
    "category": "links",
@@ -5528,6 +5551,48 @@
     "x": 17,
     "y": 8,
     "lh": 191
+   }
+  },
+  {
+   "id": "835fdd73-c9dc-441b-981b-2a5e77476c5b",
+   "name": "Silver Photo Charm",
+   "category": "links",
+   "section": "Photo Charms",
+   "builder_category": "Photo Charms",
+   "kind": "charm",
+   "metal": "silver",
+   "price_aed": 12,
+   "image_path": "Photo Charms/Silver Photo Charm 958e4e.webp",
+   "image_url": null,
+   "sold_out": false,
+   "sort_order": 1,
+   "picture": {
+    "h": 196,
+    "w": 229,
+    "x": 14,
+    "y": 8,
+    "lh": 179
+   }
+  },
+  {
+   "id": "ea1a21cd-3f14-4aef-859e-9a1414715758",
+   "name": "Gold Photo Charm",
+   "category": "links",
+   "section": "Photo Charms",
+   "builder_category": "Photo Charms",
+   "kind": "charm",
+   "metal": "gold",
+   "price_aed": 12,
+   "image_path": "Photo Charms/Gold Photo Charm aef9bb.webp",
+   "image_url": null,
+   "sold_out": false,
+   "sort_order": 2,
+   "picture": {
+    "h": 196,
+    "w": 227,
+    "x": 12,
+    "y": 8,
+    "lh": 179
    }
   },
   {

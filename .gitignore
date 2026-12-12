@@ -45,3 +45,6 @@ google-credentials.json
 
 # Windows folder settings
 desktop.ini
+
+# Source pictures for scripts (the pictures themselves live in Supabase Storage)
+/assets/

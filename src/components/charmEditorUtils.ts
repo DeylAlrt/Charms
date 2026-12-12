@@ -1,6 +1,10 @@
 import { getCatalogueEntry } from "./charmCatalogue";
 import { getWatch } from "./charmEditor/watches";
 import { photoUrl } from "./charmEditor/stripImages";
+import type { CharmPhoto } from "@/lib/photoCharms";
+
+/** A photo charm's photo: the uploaded original (path), the part that shows (crop) and a small copy of that part (preview, a data URL). */
+export type CharmPhotoPick = CharmPhoto & { preview: string };
 
 /**
  * Base bracelet colours customers can choose (empty spots are plain links in
@@ -24,6 +28,8 @@ export type Charm = {
   half?: 0 | 1;
   /** A watch in the middle of the bracelet is stored as one part per spot it covers (0 = first). */
   watchPart?: number;
+  /** A photo charm's photo (see PhotoSheet.tsx). */
+  photo?: CharmPhotoPick;
 };
 
 /** Price in AED, taken from the main site's catalogue (see charmCatalogue.ts), or the watch list for a watch. */

@@ -5,6 +5,7 @@ import type { Charm } from '../charmEditorUtils';
 import { LINK_W, getStripPicture, thumbUrl } from './stripImages';
 import { MAX_LINKS_BETWEEN, loopDistance, pairsOn, runsDirectly } from './twinChains';
 import { WATCH_FACE_LINKS, WATCH_LINKS, watchPicture } from './watches';
+import { STRIP_WINDOW, frameMetalOf, photoKindOf } from '@/lib/photoCharms';
 
 const LINK_FILL = 0.935;
 const LINK_TOP = 0.08;
@@ -112,6 +113,19 @@ export function StripCharmPicture({ charm, mirrored = false, meet, gapPx = 0 }: 
   const loaded = loadedSrc === pic.src;
   const markLoaded = () => setLoadedSrc(pic.src);
 
+  // A photo charm's photo, in the link's window (a locket shows closed, so no photo)
+  let photoBox: React.CSSProperties | null = null;
+  if (charm.photo && photoKindOf(charm.category) === 'frame') {
+    const win = STRIP_WINDOW[frameMetalOf(charm.filename)];
+    const x0 = pic.x + win.l * LINK_W, y0 = pic.y + win.t * pic.lh;
+    photoBox = {
+      left: pct(50 - point.x * S + x0 * S),
+      top: pct(LINK_TOP * 100 - pic.y * S + y0 * S),
+      width: pct((win.r - win.l) * LINK_W * S),
+      height: pct((win.b - win.t) * pic.lh * S),
+    };
+  }
+
   return (
     <>
       {/* Stand-in while the bracelet picture downloads (not for twin chain halves:
@@ -138,6 +152,16 @@ export function StripCharmPicture({ charm, mirrored = false, meet, gapPx = 0 }: 
         className={className}
         style={{ ...box, zIndex: LINK_Z, clipPath: `inset(0 0 ${hangingPct}% 0)` }}
       />
+      {photoBox && loaded && (
+        // eslint-disable-next-line @next/next/no-img-element -- the customer's photo (a data URL)
+        <img
+          src={charm.photo!.preview}
+          alt=""
+          draggable={false}
+          className="absolute max-w-none object-cover select-none pointer-events-none rounded-[2px]"
+          style={{ ...photoBox, zIndex: LINK_Z }}
+        />
+      )}
       {hangingPct > 0.5 && (
         // eslint-disable-next-line @next/next/no-img-element
         <img

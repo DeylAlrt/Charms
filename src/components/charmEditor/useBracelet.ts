@@ -6,6 +6,7 @@ import {
 } from './twinChains';
 import { WATCH_LINKS, freeSpots, getWatch, isWatchPart, layOutAroundWatch, sidesOfWatch, watchOn, watchParts, watchSpots } from './watches';
 import { BRACELET_SIZES, type BraceletSize } from './braceletSizes';
+import { photoKindOf } from '@/lib/photoCharms';
 
 const SAVED_DESIGN_KEY = 'navillera-bracelet-design';
 
@@ -62,8 +63,10 @@ export function useBracelet() {
         setSize(saved.size);
         setSelectedBaseColor(color);
         const emptyOf = () => getPlaceholderCharm(color);
+        // (a photo charm without its photo is dropped too)
         let items: Charm[] = saved.bracelet.map((item: Charm | null) =>
           item && !item.isPlaceholder && (getCatalogueEntry(item.filename) || (isWatchPart(item) && getWatch(item.filename)))
+            && (item.photo || !photoKindOf(getCatalogueEntry(item.filename)?.category))
             ? item : emptyOf()
         );
         // A saved watch goes back in the middle, with its full set of parts
@@ -226,8 +229,11 @@ export function useBracelet() {
     });
   };
 
-  /** Cart "+" button: adds another of this exact charm (there's only ever one watch). */
-  const incrementCharm = (charm: Charm) => { if (!getWatch(charm.filename)) addCharm(charm); };
+  /** Cart "+" button: adds another of this exact charm (there's only ever one watch; a photo charm is added from the catalog, with a new photo). */
+  const incrementCharm = (charm: Charm) => { if (!getWatch(charm.filename) && !charm.photo) addCharm(charm); };
+
+  /** Takes off one exact charm (a photo charm, which has its own photo). */
+  const removeCharmById = (id: string) => setBracelet(prev => prev.map(b => (b?.id === id ? empty() : b)));
 
   /** Cart trash button: clears every slot holding this filename. */
   const removeAllOfFilename = (filename: string) => {
@@ -263,5 +269,6 @@ export function useBracelet() {
     decrementCharm,
     incrementCharm,
     removeAllOfFilename,
+    removeCharmById,
   };
 }

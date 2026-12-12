@@ -122,7 +122,7 @@ export default function SiteHeader({ cartCount = 0, onOpenCart, current = 'build
         id="site-sidebar"
         aria-label="Mobile navigation"
         aria-hidden={!open}
-        className={`fixed top-0 right-0 z-[2000] h-dvh w-[300px] max-w-[85vw] flex flex-col bg-[rgba(7,18,40,0.98)] rounded-l-[24px] transition-transform duration-300 ease-in-out ${open ? 'translate-x-0 shadow-[-10px_0_40px_rgba(0,0,0,0.25)]' : 'translate-x-full'}`}
+        className={`fixed top-0 right-0 z-[2000] h-dvh w-[300px] max-w-[85vw] flex flex-col bg-[rgba(7,18,40,0.98)] rounded-l-[24px] transition-[translate,visibility] duration-300 ease-in-out ${open ? 'translate-x-0 shadow-[-10px_0_40px_rgba(0,0,0,0.25)]' : 'translate-x-full invisible'}`}
       >
         <div className="flex items-center justify-between px-6 pt-6 pb-5 border-b border-white/10">
           {/* eslint-disable-next-line @next/next/no-img-element */}

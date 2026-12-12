@@ -4,6 +4,7 @@ import { createPaymentIntent } from '@/lib/ziina';
 import { DiscountInvalidError, resolveDiscount, saveOrder } from '@/lib/orderStore';
 import { checkSpam, noteSend, text } from '@/lib/antiSpam';
 import { CORS_HEADERS, readShopOrder, shopRecord } from '@/lib/shopOrder';
+import { checkPhotosUploaded } from '@/lib/photoUploads';
 
 /**
  * Starts a Ziina payment for the MAIN SITE's cart (navilleracharms.com,
@@ -56,6 +57,7 @@ export async function POST(request: NextRequest) {
     let order;
     try {
       order = readShopOrder(body, discount);
+      await checkPhotosUploaded(order.photos);
     } catch (err) {
       // Below the code's minimum spend: the cart takes the code off
       if (err instanceof DiscountInvalidError) return NextResponse.json({ success: false, error: err.message, promoInvalid: true }, { status: 400, headers });

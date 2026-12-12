@@ -222,6 +222,8 @@ export function useCheckout({ bracelet, maxSlots, selectedBaseColor, subtotal, o
           paymentMethod,
           baseColor: selectedBaseColor,
           slots: Array.from({ length: maxSlots }, (_, i) => bracelet[i]?.filename ?? plainCharmFile(selectedBaseColor)),
+          // The photo charms' photos, by spot: { "3": { path, crop } }
+          photos: Object.fromEntries(bracelet.flatMap((c, i) => (c?.photo ? [[String(i), { path: c.photo.path, crop: c.photo.crop }]] : []))),
           promoCode: activePromo?.code ?? '',
           website,
           turnstileToken: humanToken,

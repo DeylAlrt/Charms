@@ -3,6 +3,7 @@ import { loadLiveProducts } from '@/lib/products';
 import { checkSpam, noteSend, text } from '@/lib/antiSpam';
 import { CORS_HEADERS, readShopOrder, shopRecord } from '@/lib/shopOrder';
 import { DiscountInvalidError, placeOrderNow, resolveDiscount } from '@/lib/orderStore';
+import { checkPhotosUploaded } from '@/lib/photoUploads';
 
 /**
  * A MAIN SITE cart order paid by Cash on Delivery or Bank Transfer
@@ -42,6 +43,7 @@ export async function POST(request: NextRequest) {
     let order;
     try {
       order = readShopOrder(body, discount);
+      await checkPhotosUploaded(order.photos);
     } catch (err) {
       // Below the code's minimum spend: the cart takes the code off
       if (err instanceof DiscountInvalidError) return NextResponse.json({ success: false, error: err.message, promoInvalid: true }, { status: 400, headers });

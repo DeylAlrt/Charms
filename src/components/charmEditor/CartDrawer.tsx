@@ -8,6 +8,8 @@ import { thumbUrl } from './stripImages';
 import HumanCheck, { HoneypotField } from './HumanCheck';
 import Icon, { type IconName } from './Icon';
 import { bundleMessage } from '@/lib/linkBundle';
+import { photoFrameFor, photoKindOf } from '@/lib/photoCharms';
+import { PhotoCharmPicture } from './PhotoSheet';
 
 // 16px+ text on form fields keeps iOS Safari from zooming in when they're tapped.
 const LABEL = 'flex flex-col gap-1.5 text-base font-semibold text-gray-700';
@@ -86,6 +88,13 @@ function BundleRow({ saving, count }: { saving: number; count: number }) {
   );
 }
 
+/** A photo charm's picture with the customer's photo in it. */
+function CartPhotoThumb({ charm }: { charm: Charm }) {
+  const kind = photoKindOf(charm.category);
+  if (!kind || !charm.photo) return null;
+  return <PhotoCharmPicture kind={kind} frame={photoFrameFor(kind, charm.filename)} src={charm.photo.preview} crop={{ x: 0, y: 0, w: 1, h: 1 }} className="w-full" />;
+}
+
 type CartDrawerProps = {
   checkout: ReturnType<typeof useCheckout>;
   bracelet: Charm[];
@@ -93,6 +102,8 @@ type CartDrawerProps = {
   onDecrement: (filename: string) => void;
   onIncrement: (charm: Charm) => void;
   onRemoveAll: (filename: string) => void;
+  /** Takes off one exact charm (a photo charm). */
+  onRemoveOne: (id: string) => void;
 };
 
 /** Groups the bracelet's charms by filename with counts, for the cart's quantity view. */
@@ -102,7 +113,8 @@ function groupCartItems(bracelet: Charm[]) {
     // A twin chain is one item in the cart (sold as a pair), counted on its first half
     // A watch is one item too (it covers 6 spots), counted on its first part
     if (!item || item.half === 1 || (item.watchPart ?? 0) > 0) return;
-    const key = item.filename;
+    // Every photo charm is its own line (its own photo)
+    const key = item.photo ? `photo:${item.id}` : item.filename;
     if (cartItems[key]) {
       cartItems[key].count++;
     } else {
@@ -118,7 +130,7 @@ function groupCartItems(bracelet: Charm[]) {
  * navilleracharms.com's collection page (Css_Folder/cart.css,
  * Js_Folder/cart.js), rather than two separate centered popups.
  */
-export default function CartDrawer({ checkout, bracelet, subtotal, onDecrement, onIncrement, onRemoveAll }: CartDrawerProps) {
+export default function CartDrawer({ checkout, bracelet, subtotal, onDecrement, onIncrement, onRemoveAll, onRemoveOne }: CartDrawerProps) {
   const items = groupCartItems(bracelet).filter(({ item }) => !item.isPlaceholder);
   const isEmpty = items.length === 0;
   const { bundle } = checkout;
@@ -132,7 +144,7 @@ export default function CartDrawer({ checkout, bracelet, subtotal, onDecrement, 
       />
       <aside
         aria-label="Shopping cart"
-        className={`fixed top-0 right-0 h-full w-full max-w-[400px] bg-white shadow-2xl z-50 flex flex-col transition-transform duration-300 ease-in-out ${checkout.drawerOpen ? 'translate-x-0' : 'translate-x-full'}`}
+        className={`fixed top-0 right-0 h-full w-full max-w-[400px] bg-white shadow-2xl z-50 flex flex-col transition-[translate,visibility] duration-300 ease-in-out ${checkout.drawerOpen ? 'translate-x-0' : 'translate-x-full invisible'}`}
       >
         <div className="flex items-center justify-between px-5 pt-5 pb-4 bg-navy text-white flex-shrink-0">
           <h2 className="text-xl font-serif italic">My Cart</h2>
@@ -158,16 +170,18 @@ export default function CartDrawer({ checkout, bracelet, subtotal, onDecrement, 
                 {items.map(({ item, count }) => {
                   const free = bundle.freeQty.get(item.filename) ?? 0;
                   return (
-                  <div key={item.filename} className="relative flex items-center gap-4 p-4 rounded-2xl bg-sky-tint-light">
+                  <div key={item.photo ? item.id : item.filename} className="relative flex items-center gap-4 p-4 rounded-2xl bg-sky-tint-light">
                     <button
-                      onClick={() => onRemoveAll(item.filename)}
+                      onClick={() => (item.photo ? onRemoveOne(item.id) : onRemoveAll(item.filename))}
                       aria-label={`Remove ${item.displayName}`}
                       className="pop absolute top-3 right-3.5 text-muted hover:text-danger text-xl leading-none"
                     >
                       &times;
                     </button>
                     <div className="w-[72px] h-[72px] flex-shrink-0 rounded-xl bg-white flex items-center justify-center overflow-hidden">
-                      <Image src={thumbUrl(item.filename)} alt="" width={60} height={60} className="w-full h-full object-contain" unoptimized />
+                      {item.photo ? <CartPhotoThumb charm={item} /> : (
+                        <Image src={thumbUrl(item.filename)} alt="" width={60} height={60} className="w-full h-full object-contain" unoptimized />
+                      )}
                     </div>
                     <div className="flex-1 min-w-0 pr-6 flex flex-col gap-0.5">
                       <span className="font-bold text-navy truncate">{item.displayName}</span>
@@ -175,6 +189,9 @@ export default function CartDrawer({ checkout, bracelet, subtotal, onDecrement, 
                       {item.watchPart !== undefined ? (
                         // Only ever one watch, so no quantity buttons (× above takes it off)
                         <span className="text-sm text-muted mt-1.5">In the middle of your bracelet</span>
+                      ) : item.photo ? (
+                        // Each photo charm has its own photo: no quantity buttons (add another from the list)
+                        <span className="text-sm text-muted mt-1.5">With your photo</span>
                       ) : (
                       <div className="flex items-center gap-2.5 mt-1.5">
                         <span className="text-sm text-muted">Qty:</span>

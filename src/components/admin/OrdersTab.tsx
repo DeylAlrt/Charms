@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { thumbUrl } from '../charmEditor/stripImages';
 import { api, Note, chip, money } from './adminUi';
+import CustomerPhoto, { type OrderPhoto } from './CustomerPhoto';
 
 type Order = {
   id: string;
@@ -43,12 +44,24 @@ const statusOf = (id: string) => STATUSES.find(s => s.id === id) ?? { id, label:
 
 const PAYMENT: Record<string, string> = { ziina: 'Ziina (card)', cod: 'Cash on Delivery', bank: 'Bank Transfer' };
 
+type RawPhoto = { path?: string; crop?: OrderPhoto['crop'] };
+type RawLine = { name?: string; qty?: number; file?: string; unit_price_aed?: number; photo?: RawPhoto };
+type RawItems = { charms?: RawLine[]; photos?: (RawPhoto & { slot?: number; name?: string })[] } | RawLine[] | null;
+
 /** The products in an order, whichever site it came from. */
 function linesOf(order: Order) {
-  type Raw = { name?: string; qty?: number; file?: string; unit_price_aed?: number };
-  const raw = order.items as { charms?: Raw[] } | Raw[] | null;
+  const raw = order.items as RawItems;
   const list = Array.isArray(raw) ? raw : raw?.charms ?? [];
   return list.filter(l => l && l.name).map(l => ({ name: l.name!, qty: Number(l.qty) || 1, file: l.file, price: l.unit_price_aed }));
+}
+
+/** The customers' photos in an order's photo charms (main site: on the item; bracelet: by spot). */
+function photosOf(order: Order): OrderPhoto[] {
+  const raw = order.items as RawItems;
+  const found = Array.isArray(raw)
+    ? raw.map(l => ({ ...l.photo, name: l.name }))
+    : (raw?.photos ?? []).map(p => ({ ...p, name: `${p.name ?? 'Photo charm'}, spot ${(p.slot ?? 0) + 1}` }));
+  return found.flatMap(p => (typeof p.path === 'string' && p.crop ? [{ path: p.path, crop: p.crop, name: p.name }] : []));
 }
 
 const when = (iso: string) => new Date(iso).toLocaleString('en-AE', { timeZone: 'Asia/Dubai', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
@@ -123,6 +136,7 @@ export default function OrdersTab() {
 
 function OrderDetails({ order: o }: { order: Order }) {
   const lines = linesOf(o);
+  const photos = photosOf(o);
   return (
     <div className="border-t border-navy/10 px-4 py-3 grid md:grid-cols-2 gap-4 text-sm text-navy">
       <div className="space-y-1">
@@ -146,6 +160,12 @@ function OrderDetails({ order: o }: { order: Order }) {
             </li>
           ))}
         </ul>
+        {photos.length > 0 && (
+          <div className="mt-3 space-y-2">
+            <p className="font-bold">Customer photo{photos.length === 1 ? '' : 's'}</p>
+            {photos.map((p, i) => <CustomerPhoto key={i} photo={p} fileName={`order-${o.order_number}-photo-${i + 1}`} />)}
+          </div>
+        )}
         <div className="mt-3 pt-2 border-t border-dashed border-navy/20 space-y-0.5 tabular-nums">
           <p className="flex justify-between"><span>Items</span><span>{money(o.subtotal_aed)}</span></p>
           {Number(o.discount_aed) > 0 && <p className="flex justify-between text-success"><span>Promo {o.discount_code}</span><span>−{money(o.discount_aed)}</span></p>}

@@ -35,7 +35,7 @@ export const isRowSoldOut = (row: ProductRow) => row.sold_out;
 
 /** The builder's categories, left to right. A new category (not listed) goes at the end. */
 export const BUILDER_CATEGORY_ORDER = [
-  'Plain Charms', 'Concave Links', 'Letter Links', 'Number Links', 'Gold Outline Links', 'Colored Links',
+  'Photo Charms', 'Locket Links', 'Plain Charms', 'Concave Links', 'Letter Links', 'Number Links', 'Gold Outline Links', 'Colored Links',
   'Flags', 'Characters', 'Animals', 'Cars', 'Sports', 'Premium Charms', 'Magnet Hearts', 'Dangling Links',
   'Twin Chain Links',
 ];

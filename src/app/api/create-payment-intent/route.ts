@@ -5,6 +5,7 @@ import { checkSpam, noteSend, text } from '@/lib/antiSpam';
 import { publicOrigin } from '@/lib/siteUrls';
 import { braceletRecord, readBraceletOrder } from '@/lib/builderOrder';
 import { DiscountInvalidError, resolveDiscount, saveOrder } from '@/lib/orderStore';
+import { checkPhotosUploaded } from '@/lib/photoUploads';
 
 const PAYMENT = { method: 'ziina', label: 'Paid Online (Ziina)' } as const;
 
@@ -38,6 +39,7 @@ export async function POST(request: NextRequest) {
     let order;
     try {
       order = readBraceletOrder(body, discount);
+      await checkPhotosUploaded(order.photos);
     } catch (err) {
       // Below the code's minimum spend: the cart takes the code off
       if (err instanceof DiscountInvalidError) return NextResponse.json({ success: false, error: err.message, promoInvalid: true }, { status: 400 });

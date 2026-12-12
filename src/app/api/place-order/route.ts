@@ -4,6 +4,7 @@ import { checkSpam, noteSend, text } from '@/lib/antiSpam';
 import { braceletRecord, readBraceletOrder } from '@/lib/builderOrder';
 import { DiscountInvalidError, placeOrderNow, resolveDiscount } from '@/lib/orderStore';
 import { paymentLabel } from '@/components/charmEditor/orderOptions';
+import { checkPhotosUploaded } from '@/lib/photoUploads';
 
 /**
  * A charm builder order paid by Cash on Delivery or Bank Transfer: saved in
@@ -38,6 +39,7 @@ export async function POST(request: NextRequest) {
     let order;
     try {
       order = readBraceletOrder(body, discount);
+      await checkPhotosUploaded(order.photos);
     } catch (err) {
       // Below the code's minimum spend: the cart takes the code off
       if (err instanceof DiscountInvalidError) return NextResponse.json({ success: false, error: err.message, promoInvalid: true }, { status: 400 });

@@ -30,7 +30,12 @@
   --color-muted: #5a6b85;
 }
 
+html {
+  overflow-x: hidden;
+}
+
 body {
+  overflow-x: clip;   /* nothing can push the page sideways */
   background: var(--background);
   color: var(--foreground);
   font-family: var(--font-sans), system-ui, sans-serif;
@@ -137,6 +142,30 @@ body {
   from { opacity: 0; scale: 0.96; translate: 0 -4px; }
   to { opacity: 1; scale: 1; translate: 0 0; }
 }
+
+/* The photo charm sheet (PhotoSheet.tsx): slides up from the bottom on phones
+   (and back down when closed), pops in on bigger screens; the charm pops in after */
+.sheet-backdrop { animation: sheet-fade-in 0.3s ease both; }
+.sheet-backdrop.is-leaving { animation: sheet-fade-out 0.26s ease both; }
+.sheet-panel { animation: sheet-slide-up 0.42s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.sheet-panel.is-leaving { animation: sheet-slide-down 0.26s cubic-bezier(0.4, 0, 1, 1) both; }
+.sheet-charm { animation: charm-pop-in 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) 0.12s both; }
+
+@media (min-width: 640px) {
+  .sheet-panel { animation-name: sheet-pop-in; animation-duration: 0.32s; }
+  .sheet-panel.is-leaving { animation-name: sheet-pop-out; animation-duration: 0.2s; }
+}
+
+@keyframes sheet-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes sheet-fade-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes sheet-slide-up { from { translate: 0 100%; } to { translate: 0 0; } }
+@keyframes sheet-slide-down { from { translate: 0 0; } to { translate: 0 100%; } }
+@keyframes sheet-pop-in { from { opacity: 0; scale: 0.94; translate: 0 16px; } to { opacity: 1; scale: 1; translate: 0 0; } }
+@keyframes sheet-pop-out { from { opacity: 1; scale: 1; } to { opacity: 0; scale: 0.96; } }
+
+/* The customer's photo fades in when they pick it */
+.sheet-photo { animation: sheet-photo-in 0.4s ease-out both; }
+@keyframes sheet-photo-in { from { opacity: 0; scale: 1.08; } to { opacity: 1; scale: 1; } }
 
 /* Admin sign-in: the letter links of "NAVILLERA" drop onto the bracelet one by one */
 .admin-link-in {

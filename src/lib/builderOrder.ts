@@ -5,6 +5,7 @@ import { isTwinChain } from '@/components/charmEditor/twinChains';
 import { WATCH_LINKS, getWatch } from '@/components/charmEditor/watches';
 import { checkContactDetails, text } from './antiSpam';
 import { priceOrder, type PricedOrder } from './orderPricing';
+import { photoKindOf, readCharmPhoto, type CharmPhoto } from './photoCharms';
 import type { Discount, NewOrder } from './orderStore';
 
 /**
@@ -17,6 +18,9 @@ import type { Discount, NewOrder } from './orderStore';
 
 /** One product on the bracelet, as charged. */
 export type BraceletLine = { file: string; name: string; category: string; qty: number; unit_price_aed: number };
+
+/** A customer's photo in the photo charm at spot `slot` (0 = the first). */
+export type SlotPhoto = { slot: number; file: string; name: string } & CharmPhoto;
 
 export type BraceletOrder = {
   customer: { name: string; phone: string; email: string; notes: string };
@@ -31,6 +35,8 @@ export type BraceletOrder = {
   lines: BraceletLine[];
   /** "[1] Silver Plain Charm", … one per spot. */
   layout: string[];
+  /** The photos in the photo charms (check they were uploaded: photoUploads.ts). */
+  photos: SlotPhoto[];
   /** charm_1_url … charm_22_name and text_layout, for the EmailJS order template. */
   slotFields: Record<string, string>;
 };
@@ -55,6 +61,18 @@ export function readBraceletOrder(body: Record<string, unknown>, discount: Disco
 
   const priced = priceOrder({ slots: body.slots, deliveryOptionId: delivery.id, discount });
   const slots = body.slots as string[];
+
+  // Every photo charm comes with the customer's photo: body.photos = { "<spot index>": { path, crop } }
+  const sentPhotos = body.photos && typeof body.photos === 'object' ? body.photos as Record<string, unknown> : {};
+  const photos: SlotPhoto[] = [];
+  slots.forEach((file, slot) => {
+    const entry = getCatalogueEntry(file);
+    if (!entry || !photoKindOf(entry.category)) return;
+    const photo = readCharmPhoto(sentPhotos[String(slot)]);
+    if (!photo) throw new Error(`The photo for the "${entry.displayName}" in spot ${slot + 1} is missing. Please tap it and add your photo again.`);
+    photos.push({ slot, file, name: entry.displayName, ...photo });
+  });
+  const photoAt = new Map(photos.map(p => [p.slot, p]));
 
   const plainFile = plainCharmFile(baseColor);
   // A picture's full address for the email
@@ -88,6 +106,7 @@ export function readBraceletOrder(body: Record<string, unknown>, discount: Disco
     } else {
       label = `${entry!.displayName} (${entry!.category})`;
     }
+    if (photoAt.has(i)) label += ' + customer photo (download it in the admin panel)';
     slotFields[`charm_${i + 1}_url`] = pictureUrl(file);
     slotFields[`charm_${i + 1}_name`] = label;
     layout.push(file === plainFile ? `[${i + 1}] ${baseColor} Plain Charm` : `[${i + 1}] ${label}`);
@@ -126,6 +145,7 @@ export function readBraceletOrder(body: Record<string, unknown>, discount: Disco
     priced,
     lines,
     layout,
+    photos,
     slotFields,
   };
 }
@@ -134,6 +154,12 @@ export function readBraceletOrder(body: Record<string, unknown>, discount: Disco
 export function bundleNote(priced: PricedOrder): string {
   const { freeUsed, saving } = priced.bundle;
   return freeUsed > 0 ? `Bundle offer: ${freeUsed} free Classic link${freeUsed === 1 ? '' : 's'} (saved ${saving.toFixed(2)} AED)` : '';
+}
+
+/** "2 customer photos: download them in the admin panel (Orders)." or '' without any. */
+function photosNote(order: BraceletOrder): string {
+  const n = order.photos.length;
+  return n ? `${n} customer photo${n === 1 ? '' : 's'}: download ${n === 1 ? 'it' : 'them'} in the admin panel (Orders).` : '';
 }
 
 /** The EmailJS order email for a builder order. */
@@ -149,7 +175,7 @@ export function braceletEmailParams(order: BraceletOrder, payment: string): Reco
     delivery_date: DELIVERY_DATE_TEXT,
     payment_method: payment,
     // Payment is repeated in the notes so it shows even in a template without {{payment_method}}.
-    notes: [`Payment: ${payment}`, bundleNote(priced), customer.notes].filter(Boolean).join('\n'),
+    notes: [`Payment: ${payment}`, bundleNote(priced), photosNote(order), customer.notes].filter(Boolean).join('\n'),
     bracelet_size: order.sizeText,
     base_color: order.baseColor,
     // Items after the free bundle links, before the promo code
@@ -183,7 +209,7 @@ export function braceletRecord(
       delivery_text: order.deliveryText,
       bracelet_size: order.sizeText,
       base_color: order.baseColor,
-      items: { charms: order.lines, layout: order.layout },
+      items: { charms: order.lines, layout: order.layout, ...(order.photos.length ? { photos: order.photos } : {}) },
       discount_code: order.promoCode || undefined,
       subtotal_aed: Math.round((priced.subtotal + priced.discount) * 100) / 100,
       discount_aed: priced.discount,

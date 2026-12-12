@@ -3,6 +3,7 @@ import { thumbUrl } from '@/components/charmEditor/stripImages';
 import { checkContactDetails, text } from './antiSpam';
 import { getSiteItem } from './siteCatalogue';
 import { workOutBundle } from './linkBundle';
+import { photoKindOf, readCharmPhoto, type CharmPhoto } from './photoCharms';
 import { checkMinSpend, type Discount, type NewOrder } from './orderStore';
 
 /**
@@ -26,12 +27,14 @@ const escapeHtml = (s: string) =>
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
-/** `free`: a Classic link given free by the bundle offer (priced 0). */
-type PricedLine = { label: string; section: string; file: string; price: number; qty: number; free?: boolean };
+/** `free`: a Classic link given free by the bundle offer (priced 0). `photo`: the customer's photo, for a photo charm. */
+type PricedLine = { label: string; section: string; file: string; price: number; qty: number; free?: boolean; photo?: CharmPhoto };
 
 export type ShopOrder = {
   customer: { name: string; phone: string; email: string; notes: string };
   lines: PricedLine[];
+  /** The customers' photos in the photo charms (check they were uploaded: photoUploads.ts). */
+  photos: CharmPhoto[];
   deliveryOptionId: string;
   address: string;
   meetupPlace: string;
@@ -62,14 +65,20 @@ export function readShopOrder(body: Record<string, unknown>, promo: Discount | n
     if (!entry) throw new Error('Something in your cart is no longer available. Please remove it and try again.');
     if (entry.soldOut) throw new Error(`"${entry.label}" is sold out. Please remove it from your cart.`);
     if (!Number.isInteger(qty) || qty < 1 || qty > 99) throw new Error('Please check the quantities in your cart.');
-    cartLines.push({ ...entry, qty });
+    // A photo charm comes with the customer's photo (each photo is its own cart line)
+    let photo: CharmPhoto | undefined;
+    if (photoKindOf(entry.group)) {
+      photo = readCharmPhoto(it?.photo) ?? undefined;
+      if (!photo) throw new Error(`The photo for your "${entry.label}" is missing. Please remove it from your cart and add it again.`);
+    }
+    cartLines.push({ ...entry, qty, photo });
   }
 
   // Bundle offer (linkBundle.ts): free Classic links get their own line at 0 AED
   const keyOf = (l: PricedLine) => `${l.section}::${l.file}`;
   const bundle = workOutBundle(cartLines.map(l => ({ key: keyOf(l), group: l.group, price: l.price, qty: l.qty })));
-  const lines: PricedLine[] = cartLines.flatMap(({ label, section, file, price, qty }) => {
-    const l = { label, section, file, price, qty };
+  const lines: PricedLine[] = cartLines.flatMap(({ label, section, file, price, qty, photo }) => {
+    const l = { label, section, file, price, qty, ...(photo ? { photo } : {}) };
     const free = bundle.freeQty.get(keyOf(l)) ?? 0;
     return [
       ...(qty > free ? [{ ...l, qty: qty - free }] : []),
@@ -91,6 +100,7 @@ export function readShopOrder(body: Record<string, unknown>, promo: Discount | n
   return {
     customer: { name, phone, email, notes: text(body.notes, 1000) },
     lines,
+    photos: lines.flatMap(l => (l.photo ? [l.photo] : [])),
     deliveryOptionId: delivery.id,
     address,
     meetupPlace: describeDelivery(delivery, address),
@@ -114,6 +124,7 @@ function buildItemsHtml(order: ShopOrder): string {
           <td style="padding:12px 12px 12px 0; font-family:Arial,sans-serif; color:#1a2a44;">
             <div style="font-size:16px; font-weight:bold;">${escapeHtml(l.label)}</div>
             <div style="font-size:12px; color:#6b7a90; margin-top:2px;">${escapeHtml(l.section)}${l.free ? ' &middot; <span style="color:#2e7d4f; font-weight:bold;">FREE with the bundle offer</span>' : ''}</div>
+            ${l.photo ? '<div style="font-size:12px; color:#2d79ba; font-weight:bold; margin-top:2px;">With the customer&#39;s photo: download it in the admin panel (Orders)</div>' : ''}
             <div style="font-size:13px; margin-top:6px;">Qty: ${l.qty} &middot; ${l.free ? 'free' : `${l.price.toFixed(2)} AED each`}</div>
           </td>
           <td style="padding:12px; font-family:Arial,sans-serif; font-size:15px; font-weight:bold; color:${l.free ? '#2e7d4f' : '#1a2a44'}; text-align:right; white-space:nowrap; vertical-align:middle;">${(l.price * l.qty).toFixed(2)} AED</td>
@@ -183,7 +194,11 @@ export function shopRecord(
       address: order.address || undefined,
       delivery_option: order.deliveryOptionId,
       delivery_text: order.meetupPlace,
-      items: order.lines.map(l => ({ name: l.free ? `${l.label} (free with the bundle offer)` : l.label, section: l.section, file: l.file, qty: l.qty, unit_price_aed: l.price })),
+      items: order.lines.map(l => ({
+        name: l.free ? `${l.label} (free with the bundle offer)` : l.label,
+        section: l.section, file: l.file, qty: l.qty, unit_price_aed: l.price,
+        ...(l.photo ? { photo: l.photo } : {}),
+      })),
       discount_code: order.code || undefined,
       subtotal_aed: order.itemsTotal,
       discount_aed: order.discount,

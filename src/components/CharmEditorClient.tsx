@@ -7,6 +7,8 @@ import BraceletStrip from './charmEditor/BraceletStrip';
 import CharmCatalog from './charmEditor/CharmCatalog';
 import CartDrawer from './charmEditor/CartDrawer';
 import BundleUnlockedNotice from './charmEditor/BundleUnlockedNotice';
+import PhotoSheet from './charmEditor/PhotoSheet';
+import { photoKindOf } from '@/lib/photoCharms';
 import SiteHeader from './SiteHeader';
 import type { Charm } from './charmEditorUtils';
 import { applyBuilderProducts, type ProductRow } from './liveProducts';
@@ -42,7 +44,15 @@ export default function CharmEditorClient({ products }: Props) {
   // Charms in the cart: every real charm, a twin chain counted once (it is sold as a pair)
   const cartCount = bracelet.bracelet.filter(c => c && !c.isPlaceholder && c.half !== 1).length;
 
+  // A photo charm opens the photo sheet first; `index` is the spot it goes in (null: the first empty one)
+  const [photoFor, setPhotoFor] = useState<{ charm: Charm; index: number | null } | null>(null);
+
   const handleAddCharm = (charm: Charm) => {
+    if (photoKindOf(charm.category) && !charm.photo) {
+      const room = selectedIndex !== null || bracelet.bracelet.some(b => !b || b.isPlaceholder);
+      if (room) setPhotoFor({ charm, index: selectedIndex });
+      return;
+    }
     if (selectedIndex !== null) {
       bracelet.replaceCharmAt(selectedIndex, charm);
       setSelectedIndex(null);
@@ -90,6 +100,19 @@ export default function CharmEditorClient({ products }: Props) {
         onDecrement={bracelet.decrementCharm}
         onIncrement={bracelet.incrementCharm}
         onRemoveAll={bracelet.removeAllOfFilename}
+        onRemoveOne={bracelet.removeCharmById}
+      />
+
+      <PhotoSheet
+        charm={photoFor?.charm ?? null}
+        onClose={() => setPhotoFor(null)}
+        onDone={(charm) => {
+          const index = photoFor?.index ?? null;
+          setPhotoFor(null);
+          if (index !== null) bracelet.replaceCharmAt(index, charm);
+          else bracelet.addCharm(charm);
+          setSelectedIndex(null);
+        }}
       />
 
       <BundleUnlockedNotice open={checkout.bundleJustUnlocked && !checkout.drawerOpen} onClose={checkout.dismissBundleNotice} />

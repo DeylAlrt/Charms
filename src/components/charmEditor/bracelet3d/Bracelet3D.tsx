@@ -5,7 +5,7 @@ import type { Charm } from '../../charmEditorUtils';
 import { BraceletRenderer } from './renderer';
 
 /**
- * The customer's bracelet in 3D (beta). Drag to turn it, drag up or down to tilt,
+ * The customer's bracelet in 3D. Drag to turn it, drag up or down to tilt,
  * pinch or scroll to zoom, tap to pause. Calls `onUnavailable` if the device can't draw it,
  * so the pop-up can go back to the 2D view.
  */

@@ -70,7 +70,7 @@ function useCan3d() {
  * thing, so customers can see (and screenshot) their full design at once.
  */
 export default function FullDesignModal({ open, onClose, bracelet, maxSlots, filled, charmSpots }: FullDesignModalProps) {
-  // ✏️ Which view opens first: '2d' (one row, exactly how it's made) or '3d' (beta)
+  // ✏️ Which view opens first: '2d' (one row, exactly how it's made) or '3d'
   const [view, setView] = useState<'2d' | '3d'>('2d');
   const [failed3d, setFailed3d] = useState(false);
   const can3d = useCan3d() && !failed3d;
@@ -111,7 +111,7 @@ export default function FullDesignModal({ open, onClose, bracelet, maxSlots, fil
                 onClick={() => setView(v)}
                 className={`px-3 py-1 rounded-full text-xs font-semibold whitespace-nowrap transition-colors ${view === v ? 'bg-navy text-white' : 'text-navy'}`}
               >
-                {v === '3d' ? <>3D <span className="text-[10px] uppercase tracking-wide opacity-70 font-medium">Beta</span></> : '2D'}
+                {v === '3d' ? '3D' : '2D'}
               </button>
             ))}
           </div>}
@@ -130,7 +130,7 @@ export default function FullDesignModal({ open, onClose, bracelet, maxSlots, fil
         <div className="px-4 sm:px-6 py-5">
           <p className="text-center text-xs sm:text-sm text-muted mb-3">
             {show3d
-              ? '3D preview (beta). Drag to turn, pinch to zoom, tap to pause. Use 2D to check exactly how your bracelet will be made.'
+              ? '3D preview. Drag to turn, pinch to zoom, tap to pause. Use 2D to check exactly how your bracelet will be made.'
               : 'You can take a screenshot for your own reference.'}
           </p>
 

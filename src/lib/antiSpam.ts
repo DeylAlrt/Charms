@@ -86,7 +86,7 @@ export const isPhone = (value: string) => /^\+?[\d\s-]+$/.test(value) && (value.
 export function checkContactDetails(email: string, phone: string, name: string): string | null {
   if (!email || !phone || !name) return 'Please fill in your email, WhatsApp number and name.';
   if (!isEmail(email)) return 'Please check your email address.';
-  if (!isPhone(phone)) return 'Please check your WhatsApp number.';
+  if (!isPhone(phone)) return 'Please type your full WhatsApp number with the country code, e.g. 971 50 123 4567.';
   return null;
 }
 

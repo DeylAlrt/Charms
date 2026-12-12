@@ -197,6 +197,7 @@ export function useCheckout({ bracelet, maxSlots, selectedBaseColor, subtotal, o
   /** Plain-language reason the form can't be sent yet, or null when it's complete. */
   const findMissingStep = (): string | null => {
     if (!email || !phoneNumber || !customerName) return 'Please fill in your email, WhatsApp number and name (step 1).';
+    if (phoneNumber.length < 7) return 'Please type your full WhatsApp number with the country code (step 1), e.g. 971 50 123 4567.';
     if (!deliveryMethod) return 'Please choose how you want to get your order (step 2).';
     if (!deliveryOption) return 'Please choose a metro station (step 2).';
     if (deliveryOption.needsAddress && !address.trim()) return 'Please type your home address (step 2).';

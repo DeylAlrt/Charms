@@ -100,6 +100,19 @@ export default function OrdersTab() {
     } else setNote({ text: d.error ?? 'Could not change the status.', type: 'error' });
   };
 
+  const remove = async (order: Order) => {
+    const giveBack = order.status === 'cancelled' ? '' : ' It’s cancelled first, so its stock and any promo code use are given back.';
+    if (!confirm(`Delete order #${order.order_number} (${order.customer_name})? It’s removed for good, with any customer photos.${giveBack} The customer isn’t emailed.`)) return;
+    setSaving(order.id);
+    const d = await api('DELETE', '/api/admin/orders', { id: order.id });
+    setSaving(null);
+    if (d.success) {
+      setOrders(list => list?.filter(o => o.id !== order.id) ?? null);
+      setOpen(null);
+      setNote({ text: `Order #${order.order_number} was deleted.`, type: 'ok' });
+    } else setNote({ text: d.error ?? 'Could not delete the order.', type: 'error' });
+  };
+
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap gap-2">
@@ -131,7 +144,7 @@ export default function OrdersTab() {
                     {STATUSES.filter(x => x.id !== 'awaiting_payment' || o.status === 'awaiting_payment').map(x => <option key={x.id} value={x.id}>{x.label}</option>)}
                   </select>
                 </div>
-                {isOpen && <OrderDetails order={o} />}
+                {isOpen && <OrderDetails order={o} deleting={saving === o.id} onDelete={() => remove(o)} />}
               </li>
             );
           })}
@@ -141,7 +154,7 @@ export default function OrdersTab() {
   );
 }
 
-function OrderDetails({ order: o }: { order: Order }) {
+function OrderDetails({ order: o, deleting, onDelete }: { order: Order; deleting: boolean; onDelete: () => void }) {
   const lines = linesOf(o);
   const photos = photosOf(o);
   return (
@@ -179,6 +192,14 @@ function OrderDetails({ order: o }: { order: Order }) {
           <p className="flex justify-between"><span>Delivery</span><span>{money(o.delivery_fee_aed)}</span></p>
           <p className="flex justify-between font-bold"><span>Total</span><span>{money(o.total_aed)}</span></p>
         </div>
+      </div>
+      <div className="md:col-span-2 flex justify-end border-t border-navy/10 pt-3">
+        <button
+          type="button" onClick={onDelete} disabled={deleting}
+          className="min-h-10 px-4 rounded-full border-2 border-danger/40 text-danger font-semibold text-sm hover:bg-danger hover:text-white transition-colors disabled:opacity-60"
+        >
+          {deleting ? 'Deleting…' : 'Delete order'}
+        </button>
       </div>
     </div>
   );

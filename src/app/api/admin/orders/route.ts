@@ -1,5 +1,5 @@
 import { adminRoute, bodyOf } from '@/lib/admin';
-import { listOrders, setOrderStatus } from '@/lib/adminOrders';
+import { deleteOrder, listOrders, setOrderStatus } from '@/lib/adminOrders';
 
 /** The latest orders (?status=… for only one status). */
 export const GET = adminRoute(async (request) => ({ orders: await listOrders(request.nextUrl.searchParams.get('status')) }));
@@ -8,4 +8,10 @@ export const GET = adminRoute(async (request) => ({ orders: await listOrders(req
 export const PATCH = adminRoute(async (request) => {
   const { id, status } = await bodyOf(request);
   return { order: await setOrderStatus(id, status) };
+});
+
+/** Deletes an order for good: { id }. */
+export const DELETE = adminRoute(async (request) => {
+  const { id } = await bodyOf(request);
+  await deleteOrder(id);
 });

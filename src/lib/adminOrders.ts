@@ -1,5 +1,6 @@
 import { AdminError } from './admin';
 import { supabase } from './supabaseServer';
+import { PHOTO_BUCKET } from './photoCharms';
 
 /** The admin panel's orders and promo codes. */
 
@@ -35,6 +36,27 @@ export async function setOrderStatus(id: unknown, status: unknown) {
   });
   if (rows.length === 0) throw new AdminError('A cancelled order can’t be changed. Ask the customer to order again.');
   return rows[0];
+}
+
+/**
+ * Deletes an order for good, with its customer photos. An order that isn't
+ * cancelled yet is cancelled first, so its stock and promo code use are given
+ * back (the database does that on cancelling).
+ */
+export async function deleteOrder(id: unknown) {
+  if (typeof id !== 'string' || !/^[0-9a-f-]{36}$/.test(id)) throw new AdminError('That order was not found.');
+  const [order] = await supabase<{ status: string; items: unknown }[]>(`/rest/v1/orders?id=eq.${id}&select=status,items`);
+  if (!order) throw new AdminError('That order was not found. It may already be deleted.');
+  if (order.status !== 'cancelled') {
+    await supabase(`/rest/v1/orders?id=eq.${id}`, { method: 'PATCH', body: { status: 'cancelled', cancelled_by: 'shop' } });
+  }
+  await supabase(`/rest/v1/orders?id=eq.${id}`, { method: 'DELETE' });
+
+  const photos = [...new Set(JSON.stringify(order.items ?? null).match(/uploads\/[0-9a-f-]{36}\.(?:jpg|png|webp)/g) ?? [])];
+  if (photos.length) {
+    await supabase(`/storage/v1/object/${PHOTO_BUCKET}`, { method: 'DELETE', body: { prefixes: photos } })
+      .catch(err => console.error('Order deleted, but its photos could not be:', err));
+  }
 }
 
 // ---------------------------------------------------------------------------

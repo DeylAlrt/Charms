@@ -50,5 +50,6 @@ export async function loadLiveProducts(): Promise<void> {
     price: Number(r.price_aed),
     soldOut: isRowSoldOut(r),
     group: r.builder_category,
+    category: r.category,
   })));
 }

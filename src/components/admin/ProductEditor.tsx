@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { photoUrl } from '../charmEditor/stripImages';
 import type { AdminProduct } from '../../lib/adminProducts';
+import { DESCRIPTION_MAX } from '../../lib/productLimits';
 import { api, INPUT, LABEL, Note, PRIMARY, SECONDARY, Toggle } from './adminUi';
 
 const PAGES = [
@@ -30,6 +31,7 @@ type Form = {
   kind: string;
   metal: string;
   price_aed: string;
+  description: string;
   sold_out: boolean;
   is_active: boolean;
 };
@@ -42,6 +44,7 @@ const formOf = (p: AdminProduct | null): Form => ({
   kind: p?.kind ?? 'charm',
   metal: p?.metal ?? '',
   price_aed: p ? String(p.price_aed) : '',
+  description: p?.description ?? '',
   sold_out: p?.sold_out ?? false,
   is_active: p?.is_active ?? true,
 });
@@ -163,7 +166,12 @@ export default function ProductEditor({ product, products, onClose, onSaved, onD
                 : <span className="h-full grid place-items-center text-sm text-muted text-center px-3">Tap to add a photo</span>}
               <input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={e => pickFile(e.target.files?.[0])} />
             </label>
-            <p className="text-xs text-muted mt-1.5">{product ? 'Tap to replace. ' : ''}PNG with a see-through background, link at the top.</p>
+            <p className="text-xs text-muted mt-1.5">
+              {product ? 'Tap to replace. ' : ''}
+              {form.category === 'bracelets'
+                ? 'The square photo: flat bracelet across the pink band at the top, styled scene below (the main site shows the two parts).'
+                : 'PNG with a see-through background, link at the top.'}
+            </p>
           </div>
 
           <div className="space-y-3">
@@ -210,6 +218,18 @@ export default function ProductEditor({ product, products, onClose, onSaved, onD
             </select>
           </label>
         </div>
+
+        {/* Pre-made bracelets show it in their popup on the main site */}
+        {(form.category === 'bracelets' || form.description) && (
+          <label className="block">
+            <span className={LABEL}>Description <span className="font-normal text-muted">(shown when a customer opens the bracelet; empty = a short line about our bracelets)</span></span>
+            <textarea
+              value={form.description} onChange={e => set('description', e.target.value)} maxLength={DESCRIPTION_MAX} rows={3}
+              placeholder="e.g. Sweet matcha greens and strawberry reds, with a gold flower and heart."
+              className={`${INPUT} min-h-24 py-2.5 resize-y`}
+            />
+          </label>
+        )}
 
         <div className="flex flex-wrap gap-6">
           <Toggle label="Sold out" on={form.sold_out} onChange={on => set('sold_out', on)} />

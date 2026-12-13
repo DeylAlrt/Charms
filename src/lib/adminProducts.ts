@@ -2,6 +2,7 @@ import { revalidateTag } from 'next/cache';
 import { randomUUID } from 'node:crypto';
 import { makePictures, pictureBase } from './charmPictures.mjs';
 import { AdminError } from './admin';
+import { DESCRIPTION_MAX } from './productLimits';
 import { SUPABASE_URL } from './supabaseConfig';
 import { secretHeaders, supabase } from './supabaseServer';
 
@@ -33,11 +34,13 @@ export type AdminProduct = {
   sold_out: boolean;
   is_active: boolean;
   sort_order: number;
+  /** Shown in a pre-made bracelet's popup on the main site; null = none. */
+  description: string | null;
   /** Whether it has a bracelet picture (builder products without one show as their whole photo). */
   has_picture: boolean;
 };
 
-const COLUMNS = 'id,name,category,section,builder_category,kind,metal,price_aed,image_path,image_url,sold_out,is_active,sort_order,picture';
+const COLUMNS = 'id,name,category,section,builder_category,kind,metal,price_aed,image_path,image_url,sold_out,is_active,sort_order,description,picture';
 
 type Row = Omit<AdminProduct, 'has_picture'> & { picture: unknown };
 const toProduct = ({ picture, ...row }: Row): AdminProduct => ({ ...row, price_aed: Number(row.price_aed), has_picture: picture != null });
@@ -90,6 +93,11 @@ export function cleanFields(input: Record<string, unknown>, partial: boolean): R
     const price = Number(input.price_aed);
     if (input.price_aed === '' || input.price_aed == null || !Number.isFinite(price) || price < 0 || price > 100000) throw new AdminError('Please enter a price (0 or more).');
     out.price_aed = Math.round(price * 100) / 100;
+  }
+  if ('description' in input) {
+    const d = typeof input.description === 'string' ? input.description.trim() : '';
+    if (d.length > DESCRIPTION_MAX) throw new AdminError(`The description is too long (at most ${DESCRIPTION_MAX} characters).`);
+    out.description = d || null;
   }
   if ('sold_out' in input) out.sold_out = input.sold_out === true;
   if ('is_active' in input) out.is_active = input.is_active === true;

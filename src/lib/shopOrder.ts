@@ -5,6 +5,7 @@ import { getSiteItem } from './siteCatalogue';
 import { workOutBundle } from './linkBundle';
 import { photoKindOf, readCharmPhoto, type CharmPhoto } from './photoCharms';
 import { checkMinSpend, type Discount, type NewOrder } from './orderStore';
+import { BRACELET_SIZES, BRACELET_SIZE_INFO, type BraceletSize } from '@/components/charmEditor/braceletSizes';
 
 /**
  * A main site cart order (navilleracharms.com, Js_Folder/cart.js),
@@ -27,8 +28,18 @@ const escapeHtml = (s: string) =>
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
-/** `free`: a Classic link given free by the bundle offer (priced 0). `photo`: the customer's photo, for a photo charm. */
-type PricedLine = { label: string; section: string; file: string; price: number; qty: number; free?: boolean; photo?: CharmPhoto };
+/**
+ * `free`: a Classic link given free by the bundle offer (priced 0). `photo`: the customer's photo, for a photo charm.
+ * `size`: the size of a pre-made bracelet (the same price in every size).
+ */
+type PricedLine = { label: string; section: string; file: string; price: number; qty: number; free?: boolean; photo?: CharmPhoto; size?: BraceletSize };
+
+/** "Medium, 18 links" */
+const sizeText = (size: BraceletSize) => `${BRACELET_SIZE_INFO[size].label}, ${BRACELET_SIZES[size]} links`;
+
+/** A pre-made bracelet's size as the cart sent it, or undefined. */
+const readSize = (value: unknown): BraceletSize | undefined =>
+  typeof value === 'string' && Object.hasOwn(BRACELET_SIZES, value) ? (value as BraceletSize) : undefined;
 
 export type ShopOrder = {
   customer: { name: string; phone: string; email: string; notes: string };
@@ -71,14 +82,20 @@ export function readShopOrder(body: Record<string, unknown>, promo: Discount | n
       photo = readCharmPhoto(it?.photo) ?? undefined;
       if (!photo) throw new Error(`The photo for your "${entry.label}" is missing. Please remove it from your cart and add it again.`);
     }
-    cartLines.push({ ...entry, qty, photo });
+    // A pre-made bracelet comes in a size (each size is its own cart line)
+    let size: BraceletSize | undefined;
+    if (entry.category === 'bracelets') {
+      size = readSize(it?.size);
+      if (!size) throw new Error(`Please choose a size for your "${entry.label}": remove it from your cart and add it again.`);
+    }
+    cartLines.push({ ...entry, qty, photo, size });
   }
 
   // Bundle offer (linkBundle.ts): free Classic links get their own line at 0 AED
-  const keyOf = (l: PricedLine) => `${l.section}::${l.file}`;
+  const keyOf = (l: PricedLine) => `${l.section}::${l.file}${l.size ? `::${l.size}` : ''}`;
   const bundle = workOutBundle(cartLines.map(l => ({ key: keyOf(l), group: l.group, price: l.price, qty: l.qty })));
-  const lines: PricedLine[] = cartLines.flatMap(({ label, section, file, price, qty, photo }) => {
-    const l = { label, section, file, price, qty, ...(photo ? { photo } : {}) };
+  const lines: PricedLine[] = cartLines.flatMap(({ label, section, file, price, qty, photo, size }) => {
+    const l = { label, section, file, price, qty, ...(photo ? { photo } : {}), ...(size ? { size } : {}) };
     const free = bundle.freeQty.get(keyOf(l)) ?? 0;
     return [
       ...(qty > free ? [{ ...l, qty: qty - free }] : []),
@@ -124,6 +141,7 @@ function buildItemsHtml(order: ShopOrder): string {
           <td style="padding:12px 12px 12px 0; font-family:Arial,sans-serif; color:#1a2a44;">
             <div style="font-size:16px; font-weight:bold;">${escapeHtml(l.label)}</div>
             <div style="font-size:12px; color:#6b7a90; margin-top:2px;">${escapeHtml(l.section)}${l.free ? ' &middot; <span style="color:#2e7d4f; font-weight:bold;">FREE with the bundle offer</span>' : ''}</div>
+            ${l.size ? `<div style="font-size:13px; color:#1a2a44; font-weight:bold; margin-top:4px;">Size: ${escapeHtml(BRACELET_SIZE_INFO[l.size].label)} &middot; ${BRACELET_SIZES[l.size]} links &middot; wrist ${escapeHtml(BRACELET_SIZE_INFO[l.size].wrist)}</div>` : ''}
             ${l.photo ? '<div style="font-size:12px; color:#2d79ba; font-weight:bold; margin-top:2px;">With the customer&#39;s photo: download it in the admin panel (Orders)</div>' : ''}
             <div style="font-size:13px; margin-top:6px;">Qty: ${l.qty} &middot; ${l.free ? 'free' : `${l.price.toFixed(2)} AED each`}</div>
           </td>
@@ -195,9 +213,11 @@ export function shopRecord(
       delivery_option: order.deliveryOptionId,
       delivery_text: order.meetupPlace,
       items: order.lines.map(l => ({
-        name: l.free ? `${l.label} (free with the bundle offer)` : l.label,
+        // The size is in the name, so the admin panel and the customer's pages show it as it is
+        name: l.free ? `${l.label} (free with the bundle offer)` : l.size ? `${l.label} (${sizeText(l.size)})` : l.label,
         section: l.section, file: l.file, qty: l.qty, unit_price_aed: l.price,
         ...(l.photo ? { photo: l.photo } : {}),
+        ...(l.size ? { size: l.size } : {}),
       })),
       discount_code: order.code || undefined,
       subtotal_aed: order.itemsTotal,

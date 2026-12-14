@@ -61,8 +61,21 @@ function photosOf(order: Order): OrderPhoto[] {
   return found.flatMap(p => (typeof p.path === 'string' && p.crop ? [{ path: p.path, crop: p.crop, name: p.name }] : []));
 }
 
-/** The message typed in the WhatsApp chat: "Hi Aisha, this is Navillera about your order #3." */
-const greeting = (o: Order) => `Hi ${o.customer_name.trim().split(/\s+/)[0]}, this is Navillera about your order #${o.order_number}.`;
+/** The message typed in the WhatsApp chat (with the customer's first name), ready to send. */
+const greeting = (o: Order) => [
+  `Hi ${o.customer_name.trim().split(/\s+/)[0]}!`,
+  '',
+  'Thank you so much for your order with Navillera Charm Studio! We’ve got it locked in and can’t wait for you to see your new charms.',
+  '',
+  '🛍️ Order Status: Received',
+  '',
+  '💌 We’ll keep you posted on the progress and notify you right here once it’s ready for delivery or collection.',
+  '',
+  'Thank you for supporting our small business and being part of the Navillera community every piece is a piece of you!',
+  '',
+  'With love,',
+  'Navillera Charm Studio',
+].join('\n');
 
 const when = (iso: string) => new Date(iso).toLocaleString('en-AE', { timeZone: 'Asia/Dubai', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
 

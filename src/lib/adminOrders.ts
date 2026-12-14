@@ -73,6 +73,8 @@ export async function deleteOrder(id: unknown) {
 // Promo codes
 // ---------------------------------------------------------------------------
 
+// first_order_only is only listed: new codes can't be first-order-only any more (every code
+// already works once per customer). The homepage's NEWBABE keeps it, as advertised.
 const PROMO_COLUMNS = 'code,percent_off,min_spend_aed,first_order_only,expires_at,max_uses,times_used,is_active,created_at';
 
 export function listPromos() {
@@ -94,7 +96,6 @@ function promoFields(input: Record<string, unknown>, partial: boolean) {
     if (!(p > 0 && p <= 100)) throw new AdminError('The discount must be more than 0% and at most 100%.');
     out.percent_off = Math.round(p * 100) / 100;
   }
-  if (has('first_order_only')) out.first_order_only = input.first_order_only === true;
   if (has('is_active')) out.is_active = input.is_active !== false;
   if (has('max_uses')) {
     if (input.max_uses === '' || input.max_uses == null) out.max_uses = null;

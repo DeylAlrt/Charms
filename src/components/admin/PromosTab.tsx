@@ -17,7 +17,7 @@ type Promo = {
 /** "2027-01-31T19:59:59+00:00" → "2027-01-31" (UAE date) */
 const dateOf = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString('en-CA', { timeZone: 'Asia/Dubai' }) : '');
 
-const EMPTY = { code: '', percent_off: '', min_spend_aed: '', first_order_only: false, max_uses: '', expires_at: '' };
+const EMPTY = { code: '', percent_off: '', min_spend_aed: '', max_uses: '', expires_at: '' };
 
 /** The promo codes: add, switch on/off, and change their discount, minimum spend, limit and end date. */
 export default function PromosTab() {
@@ -82,7 +82,7 @@ export default function PromosTab() {
           </label>
         </div>
         <div className="flex flex-wrap items-center gap-4 justify-between">
-          <Toggle label="First order only" on={form.first_order_only} onChange={on => setForm({ ...form, first_order_only: on })} />
+          <p className="text-sm text-muted">Each code works once per customer (checked by their email and WhatsApp number).</p>
           <button disabled={busy} className={PRIMARY}>{busy ? 'Adding…' : 'Add code'}</button>
         </div>
       </form>}

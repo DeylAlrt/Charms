@@ -61,6 +61,9 @@ function photosOf(order: Order): OrderPhoto[] {
   return found.flatMap(p => (typeof p.path === 'string' && p.crop ? [{ path: p.path, crop: p.crop, name: p.name }] : []));
 }
 
+/** The message typed in the WhatsApp chat: "Hi Aisha, this is Navillera about your order #3." */
+const greeting = (o: Order) => `Hi ${o.customer_name.trim().split(/\s+/)[0]}, this is Navillera about your order #${o.order_number}.`;
+
 const when = (iso: string) => new Date(iso).toLocaleString('en-AE', { timeZone: 'Asia/Dubai', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
 
 /** The latest orders, newest first, with their status to change. */
@@ -132,16 +135,6 @@ export default function OrdersTab() {
                       {when(o.created_at)} · {o.source === 'builder' ? 'Bracelet' : 'Shop'} · {PAYMENT[o.payment_method]} · <b className="text-navy">{money(o.total_aed)}</b>
                     </p>
                   </button>
-                  <a
-                    href={whatsappLink(o.phone)} target="_blank" rel="noopener noreferrer"
-                    className="min-h-10 px-3 rounded-full inline-flex items-center gap-1.5 text-sm font-semibold text-[#1d7a45] bg-[#e7f6ec] hover:bg-[#d3efdd] tabular-nums"
-                    aria-label={`WhatsApp ${o.customer_name} on ${o.phone}`} title="Chat on WhatsApp"
-                  >
-                    <svg viewBox="0 0 24 24" className="w-4 h-4" fill="currentColor" aria-hidden="true">
-                      <path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3Z" />
-                    </svg>
-                    {o.phone}
-                  </a>
                   <select
                     value={o.status} disabled={!canEdit || saving === o.id || o.status === 'cancelled'}
                     onChange={e => setStatus(o, e.target.value)}
@@ -169,7 +162,16 @@ function OrderDetails({ order: o, deleting, onDelete }: { order: Order; deleting
   return (
     <div className="border-t border-navy/10 px-4 py-3 grid md:grid-cols-2 gap-4 text-sm text-navy">
       <div className="space-y-1">
-        <p><b>WhatsApp:</b> <a className="underline" href={whatsappLink(o.phone)} target="_blank" rel="noopener noreferrer">{o.phone}</a></p>
+        <p>
+          <b>WhatsApp:</b>{' '}
+          <a
+            className="font-semibold text-[#1d7a45] underline underline-offset-2 hover:text-navy"
+            href={whatsappLink(o.phone, greeting(o))} target="_blank" rel="noopener noreferrer"
+            title={`Chat with ${o.customer_name} on WhatsApp`}
+          >
+            {o.phone}
+          </a>
+        </p>
         <p><b>Email:</b> <a className="underline" href={`mailto:${o.email}`}>{o.email}</a></p>
         <p><b>Delivery:</b> {o.delivery_text}</p>
         {o.address && <p><b>Address:</b> {o.address}</p>}

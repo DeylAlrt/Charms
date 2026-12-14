@@ -21,15 +21,16 @@ export function initialsOf(name: string | null, email: string) {
 }
 
 /**
- * A WhatsApp chat link for a customer's number. UAE numbers typed without the
- * country code ("050 123 4567") get 971; "00…" becomes the plain international number.
+ * A WhatsApp chat link for a customer's number, with `text` typed in the chat
+ * ready to send (it can still be changed). UAE numbers typed without the country
+ * code ("050 123 4567") get 971; "00…" becomes the plain international number.
  */
-export function whatsappLink(phone: string) {
+export function whatsappLink(phone: string, text?: string) {
   let digits = phone.replace(/\D/g, '');
   if (digits.startsWith('00')) digits = digits.slice(2);
   else if (digits.startsWith('0')) digits = `971${digits.slice(1)}`;
   else if (digits.length === 9 && digits.startsWith('5')) digits = `971${digits}`;
-  return `https://wa.me/${digits}`;
+  return `https://wa.me/${digits}${text ? `?text=${encodeURIComponent(text)}` : ''}`;
 }
 
 export type ApiResult = { success?: boolean; signedIn?: boolean; error?: string; [key: string]: unknown };

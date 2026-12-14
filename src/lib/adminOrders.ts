@@ -1,6 +1,7 @@
 import { AdminError } from './admin';
 import { supabase } from './supabaseServer';
 import { PHOTO_BUCKET } from './photoCharms';
+import { settleRecentZiinaOrders } from './ziinaConfirm';
 
 /** The admin panel's orders and promo codes. */
 
@@ -8,7 +9,12 @@ import { PHOTO_BUCKET } from './photoCharms';
 // Orders
 // ---------------------------------------------------------------------------
 
-export const ORDER_STATUSES = ['awaiting_payment', 'pending', 'paid', 'preparing', 'shipped', 'delivered', 'cancelled'] as const;
+/**
+ * The statuses the admin works with: To confirm (Cash on Delivery / Bank
+ * Transfer), Paid, Cancelled. A card (Ziina) order is 'awaiting_payment'
+ * until Ziina confirms it, and isn't listed until then.
+ */
+export const ORDER_STATUSES = ['pending', 'paid', 'cancelled'] as const;
 
 const ORDER_COLUMNS = [
   'id', 'order_number', 'created_at', 'source', 'status', 'payment_method', 'customer_name', 'email', 'phone',
@@ -16,9 +22,13 @@ const ORDER_COLUMNS = [
   'delivery_fee_aed', 'total_aed', 'notes', 'email_sent_at', 'cancel_reason', 'cancelled_by',
 ].join(',');
 
-/** The latest orders (newest first), optionally only those with one status. */
-export function listOrders(status: string | null) {
-  const filter = status && ORDER_STATUSES.includes(status as never) ? `&status=eq.${status}` : '';
+/**
+ * The latest orders (newest first), optionally only those with one status.
+ * Recent card payments are checked with Ziina first, so paid ones show as Paid.
+ */
+export async function listOrders(status: string | null) {
+  await settleRecentZiinaOrders();
+  const filter = status && ORDER_STATUSES.includes(status as never) ? `&status=eq.${status}` : '&status=neq.awaiting_payment';
   return supabase<unknown[]>(`/rest/v1/orders?select=${ORDER_COLUMNS}${filter}&order=created_at.desc&limit=300`);
 }
 
@@ -28,8 +38,8 @@ export function listOrders(status: string | null) {
  */
 export async function setOrderStatus(id: unknown, status: unknown) {
   if (typeof id !== 'string' || !/^[0-9a-f-]{36}$/.test(id)) throw new AdminError('That order was not found.');
-  if (!ORDER_STATUSES.includes(status as never) || status === 'awaiting_payment') throw new AdminError('Please pick a status.');
-  const rows = await supabase<unknown[]>(`/rest/v1/orders?id=eq.${id}&status=neq.cancelled&select=${ORDER_COLUMNS}`, {
+  if (!ORDER_STATUSES.includes(status as never)) throw new AdminError('Please pick a status.');
+  const rows = await supabase<unknown[]>(`/rest/v1/orders?id=eq.${id}&status=in.(pending,paid)&select=${ORDER_COLUMNS}`, {
     method: 'PATCH',
     headers: { Prefer: 'return=representation' },
     body: { status },

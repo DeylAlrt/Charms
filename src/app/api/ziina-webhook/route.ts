@@ -1,7 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getPaymentIntent } from '@/lib/ziina';
-import { sendOrderNotificationEmail } from '@/lib/emailNotify';
-import { markEmailSent, markOrderPaid, orderLinkToken, withOrderNumber } from '@/lib/orderStore';
+import { confirmZiinaPayment } from '@/lib/ziinaConfirm';
 
 /**
  * Ziina calls this when a payment's status changes.
@@ -10,7 +8,8 @@ import { markEmailSent, markOrderPaid, orderLinkToken, withOrderNumber } from '@
  * learn the payment id, and the real status is fetched from Ziina directly
  * (server to server, with the secret key). So a forged call can't fake a
  * payment. Once paid, the order in Supabase is marked 'paid' and the
- * order email is sent - once, even if Ziina repeats the call.
+ * order email is sent - once, even if Ziina repeats the call (src/lib/ziinaConfirm.ts;
+ * the admin's Orders list checks recent unconfirmed payments the same way).
  */
 
 /** The payment id - the exact payload shape isn't fully documented, so a few likely places are checked. */
@@ -35,24 +34,12 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const intent = await getPaymentIntent(paymentIntentId);
-    if (intent.status !== 'completed') {
-      return NextResponse.json({ success: true, status: intent.status, action: 'ignored' });
-    }
-
-    const order = await markOrderPaid(paymentIntentId);
-    if (!order) {
+    const result = await confirmZiinaPayment(paymentIntentId);
+    if (result.action === 'no_order') {
       console.error(`Ziina webhook: no order in Supabase for completed payment ${paymentIntentId}`);
       return NextResponse.json({ success: false, error: 'No matching order found.' }, { status: 404 });
     }
-    if (order.email_sent) {
-      return NextResponse.json({ success: true, action: 'already_processed' });
-    }
-
-    const token = await orderLinkToken(order.id).catch(() => null);
-    await sendOrderNotificationEmail(withOrderNumber(order.email_params, order.order_number, token), order.email_template);
-    await markEmailSent(order.id);
-    return NextResponse.json({ success: true, action: 'order_confirmed', orderNumber: order.order_number });
+    return NextResponse.json({ success: true, ...result });
   } catch (error) {
     console.error('Ziina webhook processing failed:', error);
     // Not 2xx, so Ziina tries again later.

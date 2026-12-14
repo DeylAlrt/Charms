@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from 'react';
-import { api, INPUT, LABEL, Note, PRIMARY, Toggle } from './adminUi';
+import { api, INPUT, LABEL, Note, PRIMARY, Toggle, useCanEdit } from './adminUi';
 
 type Promo = {
   code: string;
@@ -25,6 +25,7 @@ export default function PromosTab() {
   const [note, setNote] = useState<{ text: string; type: 'error' | 'ok' } | null>(null);
   const [form, setForm] = useState(EMPTY);
   const [busy, setBusy] = useState(false);
+  const canEdit = useCanEdit();
 
   useEffect(() => {
     api('GET', '/api/admin/promos').then(d => {
@@ -56,7 +57,7 @@ export default function PromosTab() {
 
   return (
     <div className="space-y-4">
-      <form onSubmit={add} className="bg-white rounded-2xl border border-navy/10 shadow-[0_1px_3px_rgba(28,43,75,0.05)] p-4 space-y-3">
+      {canEdit && <form onSubmit={add} className="bg-white rounded-2xl border border-navy/10 shadow-[0_1px_3px_rgba(28,43,75,0.05)] p-4 space-y-3">
         <h2 className="font-bold text-navy">Add a promo code</h2>
         <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
           <label className="block">
@@ -84,20 +85,21 @@ export default function PromosTab() {
           <Toggle label="First order only" on={form.first_order_only} onChange={on => setForm({ ...form, first_order_only: on })} />
           <button disabled={busy} className={PRIMARY}>{busy ? 'Adding…' : 'Add code'}</button>
         </div>
-      </form>
+      </form>}
 
       <Note note={note} />
 
       {!promos ? <p className="text-muted">Loading promo codes…</p> : (
         <ul className="space-y-2">
-          {promos.map(p => <PromoRow key={p.code} promo={p} onSave={fields => update(p, fields)} />)}
+          {promos.map(p => <PromoRow key={p.code} promo={p} onSave={canEdit ? fields => update(p, fields) : null} />)}
         </ul>
       )}
     </div>
   );
 }
 
-function PromoRow({ promo: p, onSave }: { promo: Promo; onSave: (fields: Record<string, unknown>) => void }) {
+/** A code's row. Without onSave (view-only users), its fields can't be changed. */
+function PromoRow({ promo: p, onSave }: { promo: Promo; onSave: ((fields: Record<string, unknown>) => void) | null }) {
   const [percent, setPercent] = useState(String(p.percent_off));
   const minOf = p.min_spend_aed == null ? '' : String(Number(p.min_spend_aed));
   const [minSpend, setMinSpend] = useState(minOf);
@@ -108,7 +110,8 @@ function PromoRow({ promo: p, onSave }: { promo: Promo; onSave: (fields: Record<
   const usedUp = p.max_uses != null && p.times_used >= p.max_uses;
 
   return (
-    <li className={`bg-white rounded-2xl border border-navy/10 px-4 py-3 flex flex-wrap items-end gap-3 ${p.is_active ? '' : 'opacity-70'}`}>
+    <li className={`bg-white rounded-2xl border border-navy/10 ${p.is_active ? '' : 'opacity-70'}`}>
+      <fieldset disabled={!onSave} className="min-w-0 px-4 py-3 flex flex-wrap items-end gap-3">
       <div className="min-w-36 mr-auto">
         <p className="font-mono font-bold text-lg text-navy">{p.code}</p>
         <p className="text-sm text-muted">
@@ -129,12 +132,13 @@ function PromoRow({ promo: p, onSave }: { promo: Promo; onSave: (fields: Record<
       <label className="block w-40"><span className="block text-xs font-semibold text-muted mb-0.5">Last day</span>
         <input type="date" value={ends} onChange={e => setEnds(e.target.value)} className={INPUT} />
       </label>
-      {changed && (
+      {changed && onSave && (
         <button onClick={() => onSave({ percent_off: percent, min_spend_aed: minSpend, max_uses: maxUses, expires_at: ends })} className="min-h-11 px-4 rounded-full bg-navy text-white text-sm font-bold">Save</button>
       )}
       <div className="min-h-11 flex items-center">
-        <Toggle label="On" on={p.is_active} onChange={on => onSave({ is_active: on })} />
+        <Toggle label="On" on={p.is_active} disabled={!onSave} onChange={on => onSave?.({ is_active: on })} />
       </div>
+      </fieldset>
     </li>
   );
 }

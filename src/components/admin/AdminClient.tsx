@@ -1,16 +1,18 @@
 "use client";
 
-import { useEffect, useState } from 'react';
-import { api, setOnSignedOut } from './adminUi';
+import { useEffect, useRef, useState } from 'react';
+import { ACCESS_LABEL, MeContext, api, initialsOf, setOnSignedOut, type Me } from './adminUi';
 import AdminSignIn from './AdminSignIn';
 import ProductsTab from './ProductsTab';
 import OrdersTab from './OrdersTab';
 import PromosTab from './PromosTab';
+import UsersTab from './UsersTab';
 
 const TABS = [
   { id: 'products', label: 'Products', blurb: 'Add, price and hide the products on both sites.', icon: 'box' },
   { id: 'orders', label: 'Orders', blurb: 'The latest orders from both sites, and their status.', icon: 'bag' },
   { id: 'promos', label: 'Promo codes', blurb: 'Discount codes, their minimum spend, limits and end dates.', icon: 'tag' },
+  { id: 'users', label: 'Users', blurb: 'Who can use the admin panel, their names, and whether they can view or edit.', icon: 'users' },
 ] as const;
 type Tab = typeof TABS[number]['id'];
 
@@ -18,6 +20,7 @@ const ICONS: Record<string, React.ReactNode> = {
   box: <><path d="M21 8 12 3 3 8v8l9 5 9-5V8Z" /><path d="m3 8 9 5 9-5M12 13v8" /></>,
   bag: <><path d="M6 7h12l1 13H5L6 7Z" /><path d="M9 10V6a3 3 0 0 1 6 0v4" /></>,
   tag: <><path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9-9-9Z" /><circle cx="8" cy="8" r="1.5" /></>,
+  users: <><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5a6.5 6.5 0 0 1 3.5 5.5" /></>,
   out: <><path d="M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4" /><path d="M10 17l-5-5 5-5M5 12h11" /></>,
   menu: <path d="M4 7h16M4 12h16M4 17h16" />,
   close: <path d="M6 6l12 12M18 6 6 18" />,
@@ -31,23 +34,17 @@ function Icon({ name, className = 'w-[18px] h-[18px]' }: { name: string; classNa
   );
 }
 
-/** "maria.s@example.com" → "MS" */
-const initialsOf = (email: string) => {
-  const parts = email.split('@')[0].split(/[._-]+/).filter(Boolean);
-  return ((parts[0]?.[0] ?? '') + (parts[1]?.[0] ?? parts[0]?.[1] ?? '')).toUpperCase() || 'A';
-};
-
 /** navillera.vercel.app/admin - sign in with an email link, then manage products, orders and promo codes. */
 export default function AdminClient() {
-  const [email, setEmail] = useState<string | null>(null);
+  const [me, setMe] = useState<Me | null>(null);
   const [checking, setChecking] = useState(true);
   const [tab, setTab] = useState<Tab>('products');
   const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(() => {
-    setOnSignedOut(() => setEmail(null));
+    setOnSignedOut(() => setMe(null));
     api('GET', '/api/admin/session').then(d => {
-      setEmail(d.signedIn ? String(d.email) : null);
+      setMe(d.signedIn ? { email: String(d.email), name: (d.name as string | null) ?? null, access: d.access as Me['access'] } : null);
       setChecking(false);
     });
   }, []);
@@ -62,16 +59,20 @@ export default function AdminClient() {
 
   const signOut = async () => {
     await api('POST', '/api/admin/sign-out');
-    setEmail(null);
+    setMe(null);
   };
 
   if (checking) return <main className="min-h-dvh bg-white" aria-busy="true" />;
-  if (!email) return <AdminSignIn />;
+  if (!me) return <AdminSignIn />;
 
-  const current = TABS.find(t => t.id === tab)!;
-  const initials = initialsOf(email);
+  const tabs = TABS.filter(t => t.id !== 'users' || me.access === 'owner');
+  const current = tabs.find(t => t.id === tab) ?? tabs[0];
+  const initials = initialsOf(me.name, me.email);
+  const shown = me.name || me.email;
+  const go = (id: Tab) => { setTab(id); setMenuOpen(false); };
 
   return (
+    <MeContext.Provider value={me}>
     <div className="min-h-dvh bg-[#f5f8fc] lg:pl-64">
       {/* Phones: the sidebar slides in over a dimmed page */}
       {menuOpen && <button aria-label="Close menu" onClick={() => setMenuOpen(false)} className="fixed inset-0 z-40 bg-navy-deep/50 lg:hidden" />}
@@ -95,12 +96,12 @@ export default function AdminClient() {
         <nav className="flex-1 overflow-y-auto px-3 py-5" aria-label="Admin sections">
           <p className="px-3 pb-2 text-[10px] font-semibold uppercase tracking-[0.2em] text-white/40">Manage</p>
           <ul className="space-y-1">
-            {TABS.map(t => {
-              const on = tab === t.id;
+            {tabs.map(t => {
+              const on = current.id === t.id;
               return (
                 <li key={t.id}>
                   <button
-                    onClick={() => { setTab(t.id); setMenuOpen(false); }}
+                    onClick={() => go(t.id)}
                     aria-current={on ? 'page' : undefined}
                     className={`w-full min-h-10 px-3 rounded-lg flex items-center gap-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pastel-blue ${on ? 'bg-white/10 text-white' : 'text-white/65 hover:bg-white/5 hover:text-white'}`}
                   >
@@ -116,8 +117,8 @@ export default function AdminClient() {
         <div className="px-4 py-4 border-t border-white/10 flex items-center gap-3">
           <span className="w-9 h-9 shrink-0 grid place-items-center rounded-full bg-accent-blue text-xs font-bold">{initials}</span>
           <div className="min-w-0 flex-1 leading-tight">
-            <p className="text-sm font-semibold truncate" title={email}>{email}</p>
-            <p className="text-xs text-white/50">Admin</p>
+            <p className="text-sm font-semibold truncate" title={me.email}>{shown}</p>
+            <p className="text-xs text-white/50">{ACCESS_LABEL[me.access]}</p>
           </div>
           <button onClick={signOut} aria-label="Sign out" title="Sign out" className="w-9 h-9 shrink-0 grid place-items-center rounded-lg text-white/65 hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pastel-blue">
             <Icon name="out" />
@@ -133,18 +134,69 @@ export default function AdminClient() {
           <span className="hidden sm:inline">Admin <span className="mx-1.5 text-navy/25">/</span></span>
           <span className="font-semibold text-navy">{current.label}</span>
         </p>
-        <span className="ml-auto w-9 h-9 grid place-items-center rounded-full bg-sky-tint text-navy text-xs font-bold" title={email} aria-hidden="true">{initials}</span>
+        <UserMenu me={me} initials={initials} onUsers={() => go('users')} onSignOut={signOut} />
       </header>
 
       <main className="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
         <div className="mb-6">
           <h1 className="text-2xl sm:text-[28px] font-bold text-navy tracking-tight">{current.label}</h1>
           <p className="mt-1 text-sm text-muted">{current.blurb}</p>
+          {me.access === 'view' && <p className="mt-3 inline-block rounded-xl bg-cream px-3.5 py-2 text-sm font-medium text-navy">You can view everything here, but not change it. Ask the owner if you need edit access.</p>}
         </div>
-        {tab === 'products' && <ProductsTab />}
-        {tab === 'orders' && <OrdersTab />}
-        {tab === 'promos' && <PromosTab />}
+        {current.id === 'products' && <ProductsTab />}
+        {current.id === 'orders' && <OrdersTab />}
+        {current.id === 'promos' && <PromosTab />}
+        {current.id === 'users' && <UsersTab onRenamed={name => setMe({ ...me, name })} />}
       </main>
+    </div>
+    </MeContext.Provider>
+  );
+}
+
+/** Top right: who's signed in, with Users (owners) and Sign out. */
+function UserMenu({ me, initials, onUsers, onSignOut }: { me: Me; initials: string; onUsers: () => void; onSignOut: () => void }) {
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+
+  // Closes on a click outside or Escape
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: PointerEvent) => { if (!box.current?.contains(e.target as Node)) setOpen(false); };
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
+    document.addEventListener('pointerdown', onDown);
+    window.addEventListener('keydown', onKey);
+    return () => { document.removeEventListener('pointerdown', onDown); window.removeEventListener('keydown', onKey); };
+  }, [open]);
+
+  const item = 'w-full min-h-10 px-3 rounded-lg flex items-center gap-3 text-sm font-medium text-navy hover:bg-sky-tint-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-blue';
+
+  return (
+    <div ref={box} className="relative ml-auto">
+      <button
+        onClick={() => setOpen(o => !o)} aria-expanded={open} aria-haspopup="menu"
+        aria-label={`Signed in as ${me.name || me.email}`}
+        className="flex items-center gap-2 rounded-full pl-1 pr-1 sm:pr-3 py-1 hover:bg-sky-tint-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-blue"
+      >
+        <span className="w-8 h-8 grid place-items-center rounded-full bg-sky-tint text-navy text-xs font-bold" aria-hidden="true">{initials}</span>
+        <span className="hidden sm:block max-w-40 truncate text-sm font-semibold text-navy">{me.name || me.email}</span>
+      </button>
+      {open && (
+        <div role="menu" className="absolute right-0 top-full mt-2 w-72 rounded-2xl bg-white p-2 shadow-[0_12px_32px_rgba(28,43,75,0.18)] ring-1 ring-navy/10">
+          <div className="px-3 py-2.5">
+            <p className="font-semibold text-navy truncate">{me.name || 'No name yet'}</p>
+            <p className="text-sm text-muted truncate">{me.email}</p>
+            <p className="mt-1.5 inline-block rounded-full bg-sky-tint-light px-2.5 py-0.5 text-xs font-semibold text-navy">{ACCESS_LABEL[me.access]}</p>
+          </div>
+          {me.access === 'owner' && (
+            <button role="menuitem" onClick={() => { setOpen(false); onUsers(); }} className={item}>
+              <Icon name="users" /> Users: names, access, remove
+            </button>
+          )}
+          <button role="menuitem" onClick={onSignOut} className={item}>
+            <Icon name="out" /> Sign out
+          </button>
+        </div>
+      )}
     </div>
   );
 }

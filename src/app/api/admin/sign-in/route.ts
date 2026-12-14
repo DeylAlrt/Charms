@@ -15,7 +15,7 @@ export async function POST(request: NextRequest) {
     if (tooManyAttempts(request, 'admin-sign-in', 5, 5) || tooManyAttempts(request, `admin-sign-in:${email}`, 3, 5)) {
       return NextResponse.json({ success: false, error: 'Too many tries. Please wait a few minutes.' }, { status: 429, headers: NO_STORE });
     }
-    await sendAdminLink(email, request);
+    await sendAdminLink(email, request, body?.remember === true);
     return NextResponse.json({ success: true }, { headers: NO_STORE });
   } catch (err) {
     if (!(err instanceof SignInError)) console.error('Sending the admin sign-in link failed:', err);

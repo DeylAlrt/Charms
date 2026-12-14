@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { thumbUrl } from '../charmEditor/stripImages';
-import { api, Note, chip, money } from './adminUi';
+import { api, Note, chip, money, useCanEdit, whatsappLink } from './adminUi';
 import CustomerPhoto, { type OrderPhoto } from './CustomerPhoto';
 
 type Order = {
@@ -31,13 +31,10 @@ type Order = {
   cancelled_by: 'customer' | 'shop' | null;
 };
 
+// Card (Ziina) orders show up once Ziina confirms the payment, already Paid
 const STATUSES: { id: string; label: string; color: string }[] = [
-  { id: 'awaiting_payment', label: 'Awaiting payment', color: '#5a6b85' },
   { id: 'pending', label: 'To confirm', color: '#2d79ba' },
   { id: 'paid', label: 'Paid', color: '#2e7d4f' },
-  { id: 'preparing', label: 'Being made', color: '#b7791f' },
-  { id: 'shipped', label: 'Shipped', color: '#2d79ba' },
-  { id: 'delivered', label: 'Delivered', color: '#2e7d4f' },
   { id: 'cancelled', label: 'Cancelled', color: '#d1293d' },
 ];
 const statusOf = (id: string) => STATUSES.find(s => s.id === id) ?? { id, label: id, color: '#5a6b85' };
@@ -73,6 +70,7 @@ export default function OrdersTab() {
   const [open, setOpen] = useState<string | null>(null);
   const [note, setNote] = useState<{ text: string; type: 'error' | 'ok' } | null>(null);
   const [saving, setSaving] = useState<string | null>(null);
+  const canEdit = useCanEdit();
 
   useEffect(() => {
     setOrders(null);
@@ -84,10 +82,10 @@ export default function OrdersTab() {
 
   // In the background, once a visit: delete customer photos that never ended up in an order
   useEffect(() => {
-    if (sessionStorage.getItem('photos-tidied')) return;
+    if (!canEdit || sessionStorage.getItem('photos-tidied')) return;
     sessionStorage.setItem('photos-tidied', '1');
     api('POST', '/api/admin/photo').catch(() => {});
-  }, []);
+  }, [canEdit]);
 
   const setStatus = async (order: Order, status: string) => {
     if (status === 'cancelled' && !confirm(`Cancel order #${order.order_number}? This can’t be undone (any promo code use is given back). The customer isn’t emailed. Let them know yourself.`)) return;
@@ -134,17 +132,28 @@ export default function OrdersTab() {
                       {when(o.created_at)} · {o.source === 'builder' ? 'Bracelet' : 'Shop'} · {PAYMENT[o.payment_method]} · <b className="text-navy">{money(o.total_aed)}</b>
                     </p>
                   </button>
+                  <a
+                    href={whatsappLink(o.phone)} target="_blank" rel="noopener noreferrer"
+                    className="min-h-10 px-3 rounded-full inline-flex items-center gap-1.5 text-sm font-semibold text-[#1d7a45] bg-[#e7f6ec] hover:bg-[#d3efdd] tabular-nums"
+                    aria-label={`WhatsApp ${o.customer_name} on ${o.phone}`} title="Chat on WhatsApp"
+                  >
+                    <svg viewBox="0 0 24 24" className="w-4 h-4" fill="currentColor" aria-hidden="true">
+                      <path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3Z" />
+                    </svg>
+                    {o.phone}
+                  </a>
                   <select
-                    value={o.status} disabled={saving === o.id || o.status === 'cancelled'}
+                    value={o.status} disabled={!canEdit || saving === o.id || o.status === 'cancelled'}
                     onChange={e => setStatus(o, e.target.value)}
                     aria-label={`Status of order #${o.order_number}`}
                     className="min-h-10 px-3 rounded-full border-2 font-semibold text-sm bg-white"
                     style={{ borderColor: s.color, color: s.color }}
                   >
-                    {STATUSES.filter(x => x.id !== 'awaiting_payment' || o.status === 'awaiting_payment').map(x => <option key={x.id} value={x.id}>{x.label}</option>)}
+                    {STATUSES.some(x => x.id === o.status) ? null : <option value={o.status}>{s.label}</option>}
+                    {STATUSES.map(x => <option key={x.id} value={x.id}>{x.label}</option>)}
                   </select>
                 </div>
-                {isOpen && <OrderDetails order={o} deleting={saving === o.id} onDelete={() => remove(o)} />}
+                {isOpen && <OrderDetails order={o} deleting={saving === o.id} onDelete={canEdit ? () => remove(o) : null} />}
               </li>
             );
           })}
@@ -154,20 +163,20 @@ export default function OrdersTab() {
   );
 }
 
-function OrderDetails({ order: o, deleting, onDelete }: { order: Order; deleting: boolean; onDelete: () => void }) {
+function OrderDetails({ order: o, deleting, onDelete }: { order: Order; deleting: boolean; onDelete: (() => void) | null }) {
   const lines = linesOf(o);
   const photos = photosOf(o);
   return (
     <div className="border-t border-navy/10 px-4 py-3 grid md:grid-cols-2 gap-4 text-sm text-navy">
       <div className="space-y-1">
-        <p><b>Phone:</b> <a className="underline" href={`https://wa.me/${o.phone.replace(/\D/g, '')}`} target="_blank" rel="noopener noreferrer">{o.phone}</a></p>
+        <p><b>WhatsApp:</b> <a className="underline" href={whatsappLink(o.phone)} target="_blank" rel="noopener noreferrer">{o.phone}</a></p>
         <p><b>Email:</b> <a className="underline" href={`mailto:${o.email}`}>{o.email}</a></p>
         <p><b>Delivery:</b> {o.delivery_text}</p>
         {o.address && <p><b>Address:</b> {o.address}</p>}
         {o.bracelet_size && <p><b>Bracelet:</b> {o.bracelet_size}{o.base_color ? `, ${o.base_color}` : ''}</p>}
         {o.notes && <p className="whitespace-pre-line"><b>Notes:</b> {o.notes}</p>}
         {o.status === 'cancelled' && <p className="text-danger"><b>Cancelled by {o.cancelled_by ?? 'shop'}</b>{o.cancel_reason ? `: ${o.cancel_reason}` : ''}</p>}
-        {!o.email_sent_at && o.status !== 'awaiting_payment' && <p className="text-[#b7791f]">The order email was not sent.</p>}
+        {!o.email_sent_at && <p className="text-[#b7791f]">The order email was not sent.</p>}
       </div>
       <div>
         <ul className="space-y-1.5">
@@ -193,14 +202,14 @@ function OrderDetails({ order: o, deleting, onDelete }: { order: Order; deleting
           <p className="flex justify-between font-bold"><span>Total</span><span>{money(o.total_aed)}</span></p>
         </div>
       </div>
-      <div className="md:col-span-2 flex justify-end border-t border-navy/10 pt-3">
+      {onDelete && <div className="md:col-span-2 flex justify-end border-t border-navy/10 pt-3">
         <button
           type="button" onClick={onDelete} disabled={deleting}
           className="min-h-10 px-4 rounded-full border-2 border-danger/40 text-danger font-semibold text-sm hover:bg-danger hover:text-white transition-colors disabled:opacity-60"
         >
           {deleting ? 'Deleting…' : 'Delete order'}
         </button>
-      </div>
+      </div>}
     </div>
   );
 }

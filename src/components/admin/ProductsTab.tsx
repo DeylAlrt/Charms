@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { thumbUrl } from '../charmEditor/stripImages';
 import type { AdminProduct } from '../../lib/adminProducts';
-import { api, INPUT, Note, PRIMARY, Toggle, chip, money } from './adminUi';
+import { api, INPUT, Note, PRIMARY, Toggle, chip, money, useCanEdit } from './adminUi';
 import ProductEditor from './ProductEditor';
 
 const PAGES = [
@@ -24,6 +24,7 @@ export default function ProductsTab() {
   const [page, setPage] = useState('');
   const [editing, setEditing] = useState<AdminProduct | 'new' | null>(null);
   const [saving, setSaving] = useState<string | null>(null);
+  const canEdit = useCanEdit();
 
   const load = async () => {
     const d = await api('GET', '/api/admin/products');
@@ -89,7 +90,7 @@ export default function ProductsTab() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
         <input type="search" placeholder="Search products…" value={search} onChange={e => setSearch(e.target.value)} className={`${INPUT} !w-auto flex-1 min-w-48`} aria-label="Search products" />
-        <button onClick={() => setEditing('new')} className={PRIMARY}>+ Add product</button>
+        {canEdit && <button onClick={() => setEditing('new')} className={PRIMARY}>+ Add product</button>}
       </div>
       <div className="flex flex-wrap gap-2">
         {PAGES.map(p => <button key={p.id} onClick={() => setPage(p.id)} className={chip(page === p.id)}>{p.label}</button>)}
@@ -104,7 +105,7 @@ export default function ProductsTab() {
               {section}
               <span className="text-sm font-normal text-muted">{list.length} · {list[0].builder_category ? `builder: ${list[0].builder_category}` : 'not in the builder'}</span>
             </h2>
-            <SectionPrice section={section} all={products.filter(p => p.section === section)} onSaved={sectionSaved} />
+            {canEdit && <SectionPrice section={section} all={products.filter(p => p.section === section)} onSaved={sectionSaved} />}
           </div>
           <ul className="divide-y divide-navy/10">
             {list.map(p => (
@@ -121,9 +122,9 @@ export default function ProductsTab() {
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-4">
-                  <Toggle label="Sold out" on={p.sold_out} disabled={saving === p.id} onChange={on => quickSet(p, { sold_out: on })} />
-                  <Toggle label="Shown" on={p.is_active} disabled={saving === p.id} onChange={on => quickSet(p, { is_active: on })} />
-                  <button onClick={() => setEditing(p)} className="min-h-9 px-4 rounded-full border border-navy/20 text-sm font-semibold text-navy hover:bg-sky-tint-light">Edit</button>
+                  <Toggle label="Sold out" on={p.sold_out} disabled={!canEdit || saving === p.id} onChange={on => quickSet(p, { sold_out: on })} />
+                  <Toggle label="Shown" on={p.is_active} disabled={!canEdit || saving === p.id} onChange={on => quickSet(p, { is_active: on })} />
+                  {canEdit && <button onClick={() => setEditing(p)} className="min-h-9 px-4 rounded-full border border-navy/20 text-sm font-semibold text-navy hover:bg-sky-tint-light">Edit</button>}
                 </div>
               </li>
             ))}

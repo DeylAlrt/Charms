@@ -4,10 +4,10 @@ import { AdminError, getAdmin, isSameSite, setAdminCookie, startAdminSession } f
 
 const NO_STORE = { 'Cache-Control': 'no-store' };
 
-/** Who's signed in to the admin panel ({ signedIn: false } if no one). */
+/** Who's signed in to the admin panel: { signedIn: true, email, name, access } ({ signedIn: false } if no one). */
 export async function GET(request: NextRequest) {
-  const email = getAdmin(request);
-  return NextResponse.json(email ? { signedIn: true, email } : { signedIn: false }, { headers: NO_STORE });
+  const user = await getAdmin(request).catch(() => null);
+  return NextResponse.json(user ? { signedIn: true, ...user } : { signedIn: false }, { headers: NO_STORE });
 }
 
 /** The sign-in link's session and state (from /admin/callback) → the admin cookie. See src/lib/admin.ts. */
@@ -18,9 +18,9 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ success: false, error: 'Too many tries. Please wait a few minutes.' }, { status: 429, headers: NO_STORE });
     }
     const body = await request.json().catch(() => ({}));
-    const email = await startAdminSession(body?.state, body?.access_token);
+    const { email, remember } = await startAdminSession(body?.state, body?.access_token);
     const res = NextResponse.json({ success: true }, { headers: NO_STORE });
-    setAdminCookie(res, email);
+    setAdminCookie(res, email, remember);
     return res;
   } catch (err) {
     if (!(err instanceof AdminError)) console.error('Admin sign-in failed:', err);

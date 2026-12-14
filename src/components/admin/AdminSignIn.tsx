@@ -59,6 +59,7 @@ const BUTTON = 'lift w-full h-12 rounded-xl bg-navy text-white font-semibold tra
 
 export default function AdminSignIn() {
   const [email, setEmail] = useState('');
+  const [remember, setRemember] = useState(false);
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState(false);
   const [note, setNote] = useState<{ text: string; type: 'error' } | null>(null);
@@ -68,7 +69,7 @@ export default function AdminSignIn() {
     if (busy) return;
     setBusy(true);
     setNote(null);
-    const d = await api('POST', '/api/admin/sign-in', { email });
+    const d = await api('POST', '/api/admin/sign-in', { email, remember });
     setBusy(false);
     if (d.success) setSent(true);
     else setNote({ text: d.error ?? 'The link could not be sent. Try again in a minute.', type: 'error' });
@@ -104,7 +105,7 @@ export default function AdminSignIn() {
               <div className="space-y-2">
                 <h1 className="font-serif text-3xl text-navy">Check your inbox</h1>
                 <p className="text-navy/80 leading-relaxed">
-                  If <span className="font-semibold text-navy break-all">{email}</span> is the admin email, a sign-in link is on its way.
+                  If <span className="font-semibold text-navy break-all">{email}</span> can use the admin panel, a sign-in link is on its way.
                   Open the newest email titled “Reset password” and press the link.
                 </p>
               </div>
@@ -119,11 +120,21 @@ export default function AdminSignIn() {
             <form onSubmit={send} className="space-y-6">
               <div className="space-y-2">
                 <h1 className="font-serif text-3xl sm:text-4xl text-navy">Sign in</h1>
-                <p className="text-navy/70 leading-relaxed">Enter the admin email and we’ll send you a sign-in link.</p>
+                <p className="text-navy/70 leading-relaxed">Enter your admin email and we’ll send you a sign-in link.</p>
               </div>
               <label className="block space-y-1.5">
                 <span className="block text-sm font-medium text-navy">Email</span>
                 <input type="email" required autoComplete="email" autoFocus value={email} onChange={e => setEmail(e.target.value)} className={FIELD} />
+              </label>
+              <label className="flex items-start gap-3 cursor-pointer select-none">
+                <input
+                  type="checkbox" checked={remember} onChange={e => setRemember(e.target.checked)}
+                  className="mt-0.5 w-5 h-5 shrink-0 rounded accent-navy cursor-pointer"
+                />
+                <span className="leading-snug">
+                  <span className="block text-sm font-medium text-navy">Remember me on this device</span>
+                  <span className="block text-xs text-muted">Stay signed in for 30 days. Open the email’s link on this device. Leave it off on a shared computer.</span>
+                </span>
               </label>
               <button disabled={busy} className={BUTTON}>{busy ? 'Sending…' : 'Email me a sign-in link'}</button>
               <Note note={note} />
@@ -131,7 +142,7 @@ export default function AdminSignIn() {
                 <svg className="shrink-0 mt-px" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                   <rect x="4" y="10" width="16" height="11" rx="2" /><path d="M8 10V7a4 4 0 0 1 8 0v3" />
                 </svg>
-                Only the admin email gets a link. Each link works once, for an hour.
+                Only admin users get a link. Each link works once, for an hour.
               </p>
             </form>
           )}

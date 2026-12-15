@@ -153,7 +153,7 @@ function buildItemsHtml(order: ShopOrder): string {
     <tr><td style="padding:0 0 10px;">
       <table style="width:100%; border-collapse:collapse; background:#e9f7ee; border-radius:12px; overflow:hidden;">
         <tr>
-          <td style="padding:12px; font-family:Arial,sans-serif; color:#2e7d4f;"><div style="font-size:15px; font-weight:bold;">Bundle offer: ${order.bundleFree} free Classic link${order.bundleFree === 1 ? '' : 's'}</div></td>
+          <td style="padding:12px; font-family:Arial,sans-serif; color:#2e7d4f;"><div style="font-size:15px; font-weight:bold;">Bundle offer: ${order.bundleFree} free Classic charm${order.bundleFree === 1 ? '' : 's'}</div></td>
           <td style="padding:12px; font-family:Arial,sans-serif; font-size:15px; font-weight:bold; color:#2e7d4f; text-align:right; white-space:nowrap;">saved ${order.bundleSaving.toFixed(2)} AED</td>
         </tr>
       </table>

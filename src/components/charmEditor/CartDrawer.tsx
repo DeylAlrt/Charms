@@ -82,7 +82,7 @@ function BundleRow({ saving, count }: { saving: number; count: number }) {
   if (saving <= 0) return null;
   return (
     <div className="flex justify-between text-navy mb-1.5">
-      <span>Free Classic links ({count})</span>
+      <span>Free Classic charms ({count})</span>
       <span className="text-success font-semibold">-{saving.toFixed(2)} AED</span>
     </div>
   );

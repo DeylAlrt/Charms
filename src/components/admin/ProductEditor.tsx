@@ -7,14 +7,14 @@ import { DESCRIPTION_MAX } from '../../lib/productLimits';
 import { api, INPUT, LABEL, Note, PRIMARY, SECONDARY, Toggle } from './adminUi';
 
 const PAGES = [
-  { id: 'links', label: 'Charm links' },
+  { id: 'links', label: 'Charms' },
   { id: 'bracelets', label: 'Bracelets' },
   { id: 'watch', label: 'Watches' },
   { id: 'keychain', label: 'Keychains' },
 ];
 
 const KINDS = [
-  { id: 'charm', label: 'Charm link' },
+  { id: 'charm', label: 'Charm' },
   { id: 'plain', label: 'Plain link' },
   { id: 'dangling', label: 'Dangling (something hangs from the link)' },
   { id: 'magnet', label: 'Magnet heart' },

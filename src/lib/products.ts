@@ -1,5 +1,6 @@
 import { applyBuilderProducts, isRowSoldOut, productFile, type ProductRow } from '@/components/liveProducts';
 import { setSiteItems } from './siteCatalogue';
+import { withCurrentNames } from './productNames';
 import backup from '@/data/products-backup.json';
 import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from './supabaseConfig';
 
@@ -34,9 +35,9 @@ export async function fetchProducts(): Promise<ProductRow[] | null> {
   }
 }
 
-/** The products: from Supabase, or the backup copy if Supabase can't be reached. */
+/** The products (with today's names, productNames.ts): from Supabase, or the backup copy if Supabase can't be reached. */
 export async function getProducts(): Promise<ProductRow[]> {
-  return (await fetchProducts()) ?? (backup.products as ProductRow[]);
+  return withCurrentNames((await fetchProducts()) ?? (backup.products as ProductRow[]));
 }
 
 /** Loads the products and switches the order checks (builder and main site) to them. Call before pricing an order. */

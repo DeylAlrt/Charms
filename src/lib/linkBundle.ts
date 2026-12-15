@@ -15,8 +15,9 @@
 export const PREMIUM_NEEDED = 10;
 export const FREE_CLASSIC = 8;
 
-const PREMIUM_GROUPS = new Set(['Premium Charms', 'Animals', 'Cars', 'Characters', 'Flags', 'Sports', 'Dangling Links']);
-const CLASSIC_GROUPS = new Set(['Plain Charms', 'Colored Links', 'Concave Links', 'Gold Outline Links']);
+// Builder categories (old names too, for designs saved before the rename: productNames.ts)
+const PREMIUM_GROUPS = new Set(['Premium Charms', 'Animals', 'Cars', 'Characters', 'Flags', 'Sports', 'Dangling Charms', 'Dangling Links']);
+const CLASSIC_GROUPS = new Set(['Plain Charms', 'Colored Charms', 'Concave Charms', 'Gold Outline Charms', 'Colored Links', 'Concave Links', 'Gold Outline Links']);
 
 export type BundleKind = 'premium' | 'classic' | null;
 
@@ -85,13 +86,13 @@ export function bundleMessage(bundle: Bundle): string | null {
   if (!bundle.unlocked) {
     if (bundle.premiumCount === 0) return null;
     const s = bundle.premiumToGo === 1 ? '' : 's';
-    return `${bundle.premiumCount}/${PREMIUM_NEEDED} Premium links. Add ${bundle.premiumToGo} more Premium or Dangling link${s} to get ${FREE_CLASSIC} Classic links free.`;
+    return `${bundle.premiumCount}/${PREMIUM_NEEDED} Premium charms. Add ${bundle.premiumToGo} more Premium or Dangling charm${s} to get ${FREE_CLASSIC} Classic charms free.`;
   }
   if (bundle.freeLeft > 0) {
-    return `You can now pick ${FREE_CLASSIC} free Classic links (Plain, Colored, Concave or Outline links). ${bundle.freeLeft} of ${FREE_CLASSIC} left.`;
+    return `You can now pick ${FREE_CLASSIC} free Classic charms (Plain, Colored, Concave or Outline charms). ${bundle.freeLeft} of ${FREE_CLASSIC} left.`;
   }
-  return `All ${FREE_CLASSIC} free Classic links picked. You save ${bundle.saving.toFixed(2)} AED.`;
+  return `All ${FREE_CLASSIC} free Classic charms picked. You save ${bundle.saving.toFixed(2)} AED.`;
 }
 
 /** Shown once, when the 10th Premium link goes in. */
-export const BUNDLE_UNLOCKED_TEXT = `You can now pick ${FREE_CLASSIC} free Classic links! Any Plain, Colored, Concave or Outline links you add (up to ${FREE_CLASSIC}) are on us.`;
+export const BUNDLE_UNLOCKED_TEXT = `You can now pick ${FREE_CLASSIC} free Classic charms! Any Plain, Colored, Concave or Outline charms you add (up to ${FREE_CLASSIC}) are on us.`;

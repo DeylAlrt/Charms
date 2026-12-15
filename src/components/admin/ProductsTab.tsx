@@ -8,7 +8,7 @@ import ProductEditor from './ProductEditor';
 
 const PAGES = [
   { id: '', label: 'All' },
-  { id: 'links', label: 'Charm links' },
+  { id: 'links', label: 'Charms' },
   { id: 'bracelets', label: 'Bracelets' },
   { id: 'watch', label: 'Watches' },
   { id: 'keychain', label: 'Keychains' },

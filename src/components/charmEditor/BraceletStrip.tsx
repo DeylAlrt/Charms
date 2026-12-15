@@ -249,7 +249,7 @@ export default function BraceletStrip({
             value={selectedBaseColor}
             onChange={onBaseColorChange}
             options={baseColorOptions.map(color => ({ value: color, title: color, icon: <ColorSwatch color={color} /> }))}
-            footer={<span className="text-muted">Any spot you don&apos;t fill is a plain link in this colour.</span>}
+            footer={<span className="text-muted">Any spot you don&apos;t fill is a plain charm in this colour.</span>}
           >
             <span className="w-6 h-6 rounded-full bg-sky-tint-light flex items-center justify-center overflow-hidden"><ColorSwatch color={selectedBaseColor} /></span>
             {/* Phones: just the picture, so the size and colour fit on one line */}
@@ -263,7 +263,7 @@ export default function BraceletStrip({
             open={watchMenuOpen}
             onOpenChange={setWatchMenuOpen}
             options={[
-              { value: NO_WATCH, title: 'No watch', detail: 'A bracelet of charm links', icon: <WatchIcon /> },
+              { value: NO_WATCH, title: 'No watch', detail: 'A bracelet of charms', icon: <WatchIcon /> },
               ...getWatches().map(w => ({
                 value: w.file,
                 title: w.name,

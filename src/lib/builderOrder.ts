@@ -150,10 +150,10 @@ export function readBraceletOrder(body: Record<string, unknown>, discount: Disco
   };
 }
 
-/** "Bundle offer: 8 free Classic links (saved 28.00 AED)" for the order email, or '' without it. */
+/** "Bundle offer: 8 free Classic charms (saved 28.00 AED)" for the order email, or '' without it. */
 export function bundleNote(priced: PricedOrder): string {
   const { freeUsed, saving } = priced.bundle;
-  return freeUsed > 0 ? `Bundle offer: ${freeUsed} free Classic link${freeUsed === 1 ? '' : 's'} (saved ${saving.toFixed(2)} AED)` : '';
+  return freeUsed > 0 ? `Bundle offer: ${freeUsed} free Classic charm${freeUsed === 1 ? '' : 's'} (saved ${saving.toFixed(2)} AED)` : '';
 }
 
 /**

@@ -334,7 +334,7 @@ export default function PhotoSheet({ charm, onClose, onDone }: {
               <button type="button" onClick={() => input.current?.click()} className="mx-auto block">
                 <span className="block font-semibold text-navy">Tap to add photo</span>
                 <span className="block text-sm text-muted">
-                  {kind === 'locket' ? 'Your picture goes inside the heart.' : 'Your picture goes inside the link.'}
+                  {kind === 'locket' ? 'Your picture goes inside the heart.' : 'Your picture goes inside the charm.'}
                 </span>
               </button>
             )}

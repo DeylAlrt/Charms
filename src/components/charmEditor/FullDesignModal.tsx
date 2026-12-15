@@ -153,7 +153,7 @@ export default function FullDesignModal({ open, onClose, bracelet, maxSlots, fil
           <div className="mt-4 flex items-start gap-2.5 bg-cream/60 rounded-xl px-4 py-3 text-xs sm:text-sm text-navy leading-relaxed">
             <Icon name="camera" className="w-5 h-5" />
             <p>
-              <strong>Reminder:</strong> Any spot you haven&apos;t filled is a plain link in your chosen
+              <strong>Reminder:</strong> Any spot you haven&apos;t filled is a plain charm in your chosen
               colour. Check your design before ordering. This is how your bracelet will be made.
             </p>
           </div>

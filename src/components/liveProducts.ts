@@ -35,20 +35,20 @@ export const isRowSoldOut = (row: ProductRow) => row.sold_out;
 
 /** The builder's categories, left to right. A new category (not listed) goes at the end. */
 export const BUILDER_CATEGORY_ORDER = [
-  'Photo Charms', 'Locket Links', 'Plain Charms', 'Concave Links', 'Letter Links', 'Number Links', 'Gold Outline Links', 'Colored Links',
-  'Flags', 'Characters', 'Animals', 'Cars', 'Sports', 'Premium Charms', 'Magnet Hearts', 'Dangling Links',
-  'Twin Chain Links',
+  'Custom Charms', 'Locket Charms', 'Plain Charms', 'Concave Charms', 'Letter Charms', 'Number Charms', 'Gold Outline Charms', 'Colored Charms',
+  'Flags', 'Characters', 'Animals', 'Cars', 'Sports', 'Premium Charms', 'Magnet Hearts', 'Dangling Charms',
+  'Twin Chain Charms',
 ];
 
 /** Categories whose charms are listed A–Z. The others follow each product's sort_order. */
 export const ALPHABETICAL_CATEGORIES = new Set([
-  'Plain Charms', 'Concave Links', 'Gold Outline Links', 'Colored Links', 'Flags', 'Animals', 'Cars', 'Sports', 'Dangling Links',
+  'Plain Charms', 'Concave Charms', 'Gold Outline Charms', 'Colored Charms', 'Flags', 'Animals', 'Cars', 'Sports', 'Dangling Charms',
 ]);
 
 /**
  * A section's "gold set": e.g. "Gold Premium Charms" inside the Premium Charms
  * category (listed after the silver ones, named "Gold …"). An all-gold category
- * like Gold Outline Links isn't one.
+ * like Gold Outline Charms isn't one.
  */
 const isGoldSet = (r: ProductRow) => r.section.startsWith('Gold ') && r.section !== r.builder_category;
 

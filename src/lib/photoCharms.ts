@@ -3,8 +3,8 @@ import { PICTURES_URL } from './supabaseConfig';
 /**
  * Photo charms: links that hold a customer's photo. Two kinds, by the product's
  * section / builder category:
- *   "Photo Charms"  a photo link with a rectangular window (silver or gold)
- *   "Locket Links"  a heart locket; the photo goes in its right half
+ *   "Custom Charms" a photo charm with a rectangular window (silver or gold)
+ *   "Locket Charms" a heart locket; the photo goes in its right half
  *
  * The customer picks a photo and moves / zooms it; the original is uploaded to
  * the private "customer-photos" bucket and the order keeps its path and the crop
@@ -17,7 +17,8 @@ import { PICTURES_URL } from './supabaseConfig';
 
 export type PhotoKind = 'frame' | 'locket';
 
-const PHOTO_GROUPS: Record<string, PhotoKind> = { 'Photo Charms': 'frame', 'Locket Links': 'locket' };
+// Today's names, and the old ones (designs and carts saved before the rename, productNames.ts)
+const PHOTO_GROUPS: Record<string, PhotoKind> = { 'Custom Charms': 'frame', 'Locket Charms': 'locket', 'Photo Charms': 'frame', 'Locket Links': 'locket' };
 
 /** 'frame' / 'locket' for a product in a photo section (its builder category), otherwise undefined. */
 export const photoKindOf = (group: string | null | undefined): PhotoKind | undefined =>

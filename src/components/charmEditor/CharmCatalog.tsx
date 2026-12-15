@@ -5,6 +5,7 @@ import DraggableCharm from '../DraggableCharm';
 import { charmImageUrl, type Charm } from '../charmEditorUtils';
 import { getCatalogueCategories, getCatalogueEntries } from '../charmCatalogue';
 import { preloadStripPicture, thumbUrl } from './stripImages';
+import { CUSTOM_CHARMS, LOCKET_CHARMS } from '@/lib/productNames';
 
 /** The charm list, in the main site's order (see liveProducts.ts). */
 function buildCatalog(): Charm[] {
@@ -30,11 +31,11 @@ type CharmCatalogProps = {
  */
 const CATEGORY_PICTURES: Record<string, string> = {
   'Plain Charms': 'Plain Links/Pink_Plain_Charm.png',
-  'Concave Links': 'Concave Links/Concave_Silver_Links (5).png',
-  'Letter Links': 'Letter Links/Letters Silver (2).png',
-  'Number Links': 'Number Links/Number (2).png',
-  'Gold Outline Links': 'Golden Outline Links/Gold_Outline_Links (1).png',
-  'Colored Links': 'Colored Links/Colored_Silver_Links (14).png',
+  'Concave Charms': 'Concave Links/Concave_Silver_Links (5).png',
+  'Letter Charms': 'Letter Links/Letters Silver (2).png',
+  'Number Charms': 'Number Links/Number (2).png',
+  'Gold Outline Charms': 'Golden Outline Links/Gold_Outline_Links (1).png',
+  'Colored Charms': 'Colored Links/Colored_Silver_Links (14).png',
   'Flags': 'Flag Links/Flags (7).png',
   'Characters': 'Character Links/Character_Premium_Charms  (4).png',
   'Animals': 'Animal Links/Animal_Premium_Links (2).png',
@@ -42,8 +43,8 @@ const CATEGORY_PICTURES: Record<string, string> = {
   'Sports': 'Sport Links/Sports_Premium_Charms (3).png',
   'Premium Charms': 'Premium Links/Premium_Silver_Links (2).png',
   'Magnet Hearts': 'Magnet Hearts/Gold_Dangling_Deluxe_Charms (1).png',
-  'Dangling Links': 'Dangling Links/Dangling_Silver_Links (15).png',
-  'Twin Chain Links': 'Chain Links/Chain_Silver_Links (6).png',
+  'Dangling Charms': 'Dangling Links/Dangling_Silver_Links (15).png',
+  'Twin Chain Charms': 'Chain Links/Chain_Silver_Links (6).png',
 };
 
 const categoryPicture = (category: string): string | null => {
@@ -64,6 +65,8 @@ function AllIcon() {
 /** Category filter bar plus the scrollable charm grid. */
 export default function CharmCatalog({ onAddCharm }: CharmCatalogProps) {
   const [activeCategory, setActiveCategory] = useState('All');
+  // Custom Charms: the photo charms, or (with its "Locket Charm" switch) the locket
+  const [locket, setLocket] = useState(false);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const categoryRowRef = useRef<HTMLDivElement | null>(null);
   const [categoriesScrollable, setCategoriesScrollable] = useState(false);
@@ -144,13 +147,19 @@ export default function CharmCatalog({ onAddCharm }: CharmCatalogProps) {
   const onBarPointerUp = () => { barDrag.current = null; };
 
   const charmData = buildCatalog();
-  const categories = ["All", ...getCatalogueCategories()];
+  // The locket has no button of its own: it's Custom Charms' "Locket Charm" switch
+  const hasLocket = charmData.some(c => c.category === LOCKET_CHARMS);
+  const categories = ["All", ...getCatalogueCategories().filter(c => !(c === LOCKET_CHARMS && getCatalogueCategories().includes(CUSTOM_CHARMS)))];
   const categoryCounts: Record<string, number> = { All: charmData.length };
   for (const charm of charmData) {
-    categoryCounts[charm.category!] = (categoryCounts[charm.category!] || 0) + 1;
+    const cat = charm.category === LOCKET_CHARMS && categories.includes(CUSTOM_CHARMS) ? CUSTOM_CHARMS : charm.category!;
+    categoryCounts[cat] = (categoryCounts[cat] || 0) + 1;
   }
 
-  const filteredCharms = activeCategory === 'All' ? charmData : charmData.filter(c => c.category === activeCategory);
+  const custom = activeCategory === CUSTOM_CHARMS;
+  const shownCategory = custom && locket && hasLocket ? LOCKET_CHARMS : activeCategory;
+  const filteredCharms = activeCategory === 'All' ? charmData : charmData.filter(c => c.category === shownCategory);
+  const pick = (cat: string) => { setActiveCategory(cat); setLocket(false); };
 
   return (
     <>
@@ -181,7 +190,7 @@ export default function CharmCatalog({ onAddCharm }: CharmCatalogProps) {
             <button
               key={cat}
               data-category={cat}
-              onClick={() => setActiveCategory(cat)}
+              onClick={() => pick(cat)}
               className={`lift min-h-[38px] sm:min-h-11 pl-1.5 pr-3 sm:pr-4 py-1 rounded-full font-semibold text-xs sm:text-sm flex items-center gap-1.5 ${
                 activeCategory === cat
                   ? "bg-navy text-white shadow-md"
@@ -236,6 +245,20 @@ export default function CharmCatalog({ onAddCharm }: CharmCatalogProps) {
         className="flex-1 bg-white overflow-y-auto rounded-lg shadow-md m-3 mt-2 p-6 flex flex-col touch-pan-y"
         style={{ touchAction: 'pan-y', overscrollBehavior: 'contain' }}
       >
+        {custom && hasLocket && (
+          // Custom Charms: its title, and the switch between the photo charms and the locket
+          <div className="flex flex-wrap items-center gap-3 mb-4">
+            <h2 className="font-serif text-xl text-navy">Custom Charms</h2>
+            <button
+              type="button"
+              onClick={() => setLocket(on => !on)}
+              aria-pressed={locket}
+              className={`min-h-9 px-4 rounded-full text-sm font-semibold transition-colors active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy ${locket ? 'bg-navy text-white hover:bg-navy/90' : 'bg-navy/10 text-navy hover:bg-navy/15'}`}
+            >
+              {locket ? 'Photo Charm' : 'Locket Charm'}
+            </button>
+          </div>
+        )}
         <div className="grid grid-cols-4 sm:grid-cols-5 md:grid-cols-8 lg:grid-cols-10 xl:grid-cols-12 gap-2 justify-items-center">
           {/* DraggableCharm does nothing when a sold-out charm is tapped */}
           {filteredCharms.map((charm) => (

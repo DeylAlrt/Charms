@@ -106,7 +106,7 @@ export function readBraceletOrder(body: Record<string, unknown>, discount: Disco
     } else {
       label = `${entry!.displayName} (${entry!.category})`;
     }
-    if (photoAt.has(i)) label += ' + customer photo (download it in the admin panel)';
+    if (photoAt.has(i)) label += ' + photo';
     slotFields[`charm_${i + 1}_url`] = pictureUrl(file);
     slotFields[`charm_${i + 1}_name`] = label;
     layout.push(file === plainFile ? `[${i + 1}] ${baseColor} Plain Charm` : `[${i + 1}] ${label}`);
@@ -156,10 +156,13 @@ export function bundleNote(priced: PricedOrder): string {
   return freeUsed > 0 ? `Bundle offer: ${freeUsed} free Classic link${freeUsed === 1 ? '' : 's'} (saved ${saving.toFixed(2)} AED)` : '';
 }
 
-/** "2 customer photos: download them in the admin panel (Orders)." or '' without any. */
+/**
+ * "With 2 photos." or '' without any. The customer gets the same email, so it
+ * only says there are photos (the shop downloads them in the admin panel, Orders).
+ */
 function photosNote(order: BraceletOrder): string {
   const n = order.photos.length;
-  return n ? `${n} customer photo${n === 1 ? '' : 's'}: download ${n === 1 ? 'it' : 'them'} in the admin panel (Orders).` : '';
+  return n ? `With ${n === 1 ? 'a photo' : `${n} photos`}.` : '';
 }
 
 /** The EmailJS order email for a builder order. */

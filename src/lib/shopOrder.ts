@@ -142,7 +142,7 @@ function buildItemsHtml(order: ShopOrder): string {
             <div style="font-size:16px; font-weight:bold;">${escapeHtml(l.label)}</div>
             <div style="font-size:12px; color:#6b7a90; margin-top:2px;">${escapeHtml(l.section)}${l.free ? ' &middot; <span style="color:#2e7d4f; font-weight:bold;">FREE with the bundle offer</span>' : ''}</div>
             ${l.size ? `<div style="font-size:13px; color:#1a2a44; font-weight:bold; margin-top:4px;">Size: ${escapeHtml(BRACELET_SIZE_INFO[l.size].label)} &middot; ${BRACELET_SIZES[l.size]} links &middot; wrist ${escapeHtml(BRACELET_SIZE_INFO[l.size].wrist)}</div>` : ''}
-            ${l.photo ? '<div style="font-size:12px; color:#2d79ba; font-weight:bold; margin-top:2px;">With the customer&#39;s photo: download it in the admin panel (Orders)</div>' : ''}
+            ${l.photo ? '<div style="font-size:12px; color:#2d79ba; font-weight:bold; margin-top:2px;">With a photo</div>' : ''}
             <div style="font-size:13px; margin-top:6px;">Qty: ${l.qty} &middot; ${l.free ? 'free' : `${l.price.toFixed(2)} AED each`}</div>
           </td>
           <td style="padding:12px; font-family:Arial,sans-serif; font-size:15px; font-weight:bold; color:${l.free ? '#2e7d4f' : '#1a2a44'}; text-align:right; white-space:nowrap; vertical-align:middle;">${(l.price * l.qty).toFixed(2)} AED</td>

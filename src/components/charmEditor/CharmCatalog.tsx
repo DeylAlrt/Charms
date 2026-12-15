@@ -65,8 +65,6 @@ function AllIcon() {
 /** Category filter bar plus the scrollable charm grid. */
 export default function CharmCatalog({ onAddCharm }: CharmCatalogProps) {
   const [activeCategory, setActiveCategory] = useState('All');
-  // Custom Charms: the photo charms, or (with its "Locket Charm" switch) the locket
-  const [locket, setLocket] = useState(false);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const categoryRowRef = useRef<HTMLDivElement | null>(null);
   const [categoriesScrollable, setCategoriesScrollable] = useState(false);
@@ -147,19 +145,18 @@ export default function CharmCatalog({ onAddCharm }: CharmCatalogProps) {
   const onBarPointerUp = () => { barDrag.current = null; };
 
   const charmData = buildCatalog();
-  // The locket has no button of its own: it's Custom Charms' "Locket Charm" switch
-  const hasLocket = charmData.some(c => c.category === LOCKET_CHARMS);
-  const categories = ["All", ...getCatalogueCategories().filter(c => !(c === LOCKET_CHARMS && getCatalogueCategories().includes(CUSTOM_CHARMS)))];
+  // The locket has no tab of its own: it sits in Custom Charms, after the photo charms
+  const merged = getCatalogueCategories().includes(CUSTOM_CHARMS);
+  const tabOf = (category: string) => (merged && category === LOCKET_CHARMS ? CUSTOM_CHARMS : category);
+  const categories = ["All", ...getCatalogueCategories().filter(c => tabOf(c) === c)];
   const categoryCounts: Record<string, number> = { All: charmData.length };
   for (const charm of charmData) {
-    const cat = charm.category === LOCKET_CHARMS && categories.includes(CUSTOM_CHARMS) ? CUSTOM_CHARMS : charm.category!;
+    const cat = tabOf(charm.category!);
     categoryCounts[cat] = (categoryCounts[cat] || 0) + 1;
   }
 
-  const custom = activeCategory === CUSTOM_CHARMS;
-  const shownCategory = custom && locket && hasLocket ? LOCKET_CHARMS : activeCategory;
-  const filteredCharms = activeCategory === 'All' ? charmData : charmData.filter(c => c.category === shownCategory);
-  const pick = (cat: string) => { setActiveCategory(cat); setLocket(false); };
+  const filteredCharms = activeCategory === 'All' ? charmData : charmData.filter(c => tabOf(c.category!) === activeCategory);
+  const pick = (cat: string) => setActiveCategory(cat);
 
   return (
     <>
@@ -245,20 +242,6 @@ export default function CharmCatalog({ onAddCharm }: CharmCatalogProps) {
         className="flex-1 bg-white overflow-y-auto rounded-lg shadow-md m-3 mt-2 p-6 flex flex-col touch-pan-y"
         style={{ touchAction: 'pan-y', overscrollBehavior: 'contain' }}
       >
-        {custom && hasLocket && (
-          // Custom Charms: its title, and the switch between the photo charms and the locket
-          <div className="flex flex-wrap items-center gap-3 mb-4">
-            <h2 className="font-serif text-xl text-navy">Custom Charms</h2>
-            <button
-              type="button"
-              onClick={() => setLocket(on => !on)}
-              aria-pressed={locket}
-              className={`min-h-9 px-4 rounded-full text-sm font-semibold transition-colors active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy ${locket ? 'bg-navy text-white hover:bg-navy/90' : 'bg-navy/10 text-navy hover:bg-navy/15'}`}
-            >
-              {locket ? 'Photo Charm' : 'Locket Charm'}
-            </button>
-          </div>
-        )}
         <div className="grid grid-cols-4 sm:grid-cols-5 md:grid-cols-8 lg:grid-cols-10 xl:grid-cols-12 gap-2 justify-items-center">
           {/* DraggableCharm does nothing when a sold-out charm is tapped */}
           {filteredCharms.map((charm) => (

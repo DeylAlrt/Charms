@@ -1,5 +1,5 @@
 {
- "savedAt": "2026-12-15T20:59:32.226Z",
+ "savedAt": "2026-12-16T13:00:09.822Z",
  "products": [
   {
    "id": "774185b7-c67d-4137-99c7-6e0cd4f36d93",
@@ -390,7 +390,7 @@
    "price_aed": 9.99,
    "image_path": "Animal Links/Animal_Premium_Links (4).png",
    "image_url": null,
-   "sold_out": false,
+   "sold_out": true,
    "sort_order": 40,
    "picture": {
     "h": 190,
@@ -684,7 +684,7 @@
    "price_aed": 9.99,
    "image_path": "Car Links/Cars_Premium_Charms (9).png",
    "image_url": null,
-   "sold_out": false,
+   "sold_out": true,
    "sort_order": 90,
    "picture": {
     "h": 213,
@@ -705,7 +705,7 @@
    "price_aed": 9.99,
    "image_path": "Car Links/Cars_Premium_Charms (10).png",
    "image_url": null,
-   "sold_out": false,
+   "sold_out": true,
    "sort_order": 100,
    "picture": {
     "h": 203,
@@ -789,7 +789,7 @@
    "price_aed": 9.99,
    "image_path": "Character Links/Character_Premium_Charms  (6).png",
    "image_url": null,
-   "sold_out": true,
+   "sold_out": false,
    "sort_order": 60,
    "picture": {
     "h": 182,
@@ -810,7 +810,7 @@
    "price_aed": 9.99,
    "image_path": "Character Links/Character_Premium_Charms  (7).png",
    "image_url": null,
-   "sold_out": true,
+   "sold_out": false,
    "sort_order": 70,
    "picture": {
     "h": 191,
@@ -831,7 +831,7 @@
    "price_aed": 9.99,
    "image_path": "Character Links/Character_Premium_Charms  (8).png",
    "image_url": null,
-   "sold_out": true,
+   "sold_out": false,
    "sort_order": 80,
    "picture": {
     "h": 204,
@@ -873,7 +873,7 @@
    "price_aed": 9.99,
    "image_path": "Character Links/Character_Premium_Charms  (10).png",
    "image_url": null,
-   "sold_out": false,
+   "sold_out": true,
    "sort_order": 100,
    "picture": {
     "h": 202,
@@ -1041,7 +1041,7 @@
    "price_aed": 9.99,
    "image_path": "Character Links/Character_Premium_Charms  (18).png",
    "image_url": null,
-   "sold_out": false,
+   "sold_out": true,
    "sort_order": 180,
    "picture": {
     "h": 186,
@@ -1377,7 +1377,7 @@
    "price_aed": 4.5,
    "image_path": "Colored Links/Colored_Silver_Links (11).png",
    "image_url": null,
-   "sold_out": false,
+   "sold_out": true,
    "sort_order": 110,
    "picture": {
     "h": 193,
@@ -1926,7 +1926,7 @@
    "price_aed": 16.99,
    "image_path": "Dangling Links/Dangling_Silver_Links (13).png",
    "image_url": null,
-   "sold_out": false,
+   "sold_out": true,
    "sort_order": 120,
    "picture": {
     "h": 497,
@@ -1949,7 +1949,7 @@
    "price_aed": 16.99,
    "image_path": "Dangling Links/Dangling_Silver_Links (14).png",
    "image_url": null,
-   "sold_out": false,
+   "sold_out": true,
    "sort_order": 130,
    "picture": {
     "h": 487,
@@ -2110,7 +2110,7 @@
    "price_aed": 16.99,
    "image_path": "Dangling Links/Dangling_Silver_Links (21).png",
    "image_url": null,
-   "sold_out": false,
+   "sold_out": true,
    "sort_order": 200,
    "picture": {
     "h": 544,
@@ -2156,7 +2156,7 @@
    "price_aed": 16.99,
    "image_path": "Dangling Links/Dangling_Silver_Links (23).png",
    "image_url": null,
-   "sold_out": false,
+   "sold_out": true,
    "sort_order": 220,
    "picture": {
     "h": 741,
@@ -2179,7 +2179,7 @@
    "price_aed": 16.99,
    "image_path": "Dangling Links/Dangling_Silver_Links (24).png",
    "image_url": null,
-   "sold_out": false,
+   "sold_out": true,
    "sort_order": 230,
    "picture": {
     "h": 502,
@@ -2225,7 +2225,7 @@
    "price_aed": 16.99,
    "image_path": "Dangling Links/Dangling_Silver_Links (26).png",
    "image_url": null,
-   "sold_out": false,
+   "sold_out": true,
    "sort_order": 250,
    "picture": {
     "h": 411,
@@ -2294,7 +2294,7 @@
    "price_aed": 16.99,
    "image_path": "Dangling Links/Dangling_Silver_Links (29).png",
    "image_url": null,
-   "sold_out": false,
+   "sold_out": true,
    "sort_order": 280,
    "picture": {
     "h": 520,
@@ -2317,7 +2317,7 @@
    "price_aed": 16.99,
    "image_path": "Dangling Links/Dangling_Silver_Links (30).png",
    "image_url": null,
-   "sold_out": false,
+   "sold_out": true,
    "sort_order": 290,
    "picture": {
     "h": 553,
@@ -2363,7 +2363,7 @@
    "price_aed": 16.99,
    "image_path": "Dangling Links/Dangling_Silver_Links (32).png",
    "image_url": null,
-   "sold_out": false,
+   "sold_out": true,
    "sort_order": 310,
    "picture": {
     "h": 591,
@@ -2409,7 +2409,7 @@
    "price_aed": 16.99,
    "image_path": "Dangling Links/Dangling_Silver_Links (34).png",
    "image_url": null,
-   "sold_out": false,
+   "sold_out": true,
    "sort_order": 330,
    "picture": {
     "h": 497,
@@ -2809,7 +2809,7 @@
    "price_aed": 5,
    "image_path": "Colored Links/Colored_Gold_Links (2).png",
    "image_url": null,
-   "sold_out": false,
+   "sold_out": true,
    "sort_order": 20,
    "picture": {
     "h": 181,
@@ -3010,7 +3010,7 @@
    "price_aed": 16.99,
    "image_path": "Dangling Links/Dangling_Gold_Links (11).png",
    "image_url": null,
-   "sold_out": false,
+   "sold_out": true,
    "sort_order": 70,
    "picture": {
     "h": 544,
@@ -3056,7 +3056,7 @@
    "price_aed": 16.99,
    "image_path": "Dangling Links/Dangling_Gold_Links (13).png",
    "image_url": null,
-   "sold_out": false,
+   "sold_out": true,
    "sort_order": 90,
    "picture": {
     "h": 509,
@@ -3079,7 +3079,7 @@
    "price_aed": 16.99,
    "image_path": "Dangling Links/Dangling_Gold_Links (14).png",
    "image_url": null,
-   "sold_out": false,
+   "sold_out": true,
    "sort_order": 100,
    "picture": {
     "h": 602,
@@ -3171,7 +3171,7 @@
    "price_aed": 16.99,
    "image_path": "Dangling Links/Dangling_Gold_Links (18).png",
    "image_url": null,
-   "sold_out": false,
+   "sold_out": true,
    "sort_order": 140,
    "picture": {
     "h": 630,
@@ -3263,7 +3263,7 @@
    "price_aed": 16.99,
    "image_path": "Dangling Links/Dangling_Gold_Links (22).png",
    "image_url": null,
-   "sold_out": false,
+   "sold_out": true,
    "sort_order": 180,
    "picture": {
     "h": 689,
@@ -3309,7 +3309,7 @@
    "price_aed": 16.99,
    "image_path": "Dangling Links/Dangling_Gold_Links (24).png",
    "image_url": null,
-   "sold_out": false,
+   "sold_out": true,
    "sort_order": 200,
    "picture": {
     "h": 584,
@@ -4610,7 +4610,7 @@
    "price_aed": 9.99,
    "image_path": "Premium Links/Premium_Gold_Links (9).png",
    "image_url": null,
-   "sold_out": false,
+   "sold_out": true,
    "sort_order": 90,
    "picture": {
     "h": 189,
@@ -4631,7 +4631,7 @@
    "price_aed": 9.99,
    "image_path": "Premium Links/Premium_Gold_Links (10).png",
    "image_url": null,
-   "sold_out": false,
+   "sold_out": true,
    "sort_order": 100,
    "picture": {
     "h": 174,
@@ -4673,7 +4673,7 @@
    "price_aed": 9.99,
    "image_path": "Premium Links/Premium_Gold_Links (12).png",
    "image_url": null,
-   "sold_out": false,
+   "sold_out": true,
    "sort_order": 120,
    "picture": {
     "h": 182,
@@ -4694,7 +4694,7 @@
    "price_aed": 9.99,
    "image_path": "Premium Links/Premium_Gold_Links (13).png",
    "image_url": null,
-   "sold_out": false,
+   "sold_out": true,
    "sort_order": 130,
    "picture": {
     "h": 202,
@@ -4747,21 +4747,6 @@
    }
   },
   {
-   "id": "032e0f35-f441-4429-b6bb-7d9c1d456525",
-   "name": "Daisy II",
-   "category": "links",
-   "section": "Gold Premium Charms",
-   "builder_category": "Premium Charms",
-   "kind": "charm",
-   "metal": "gold",
-   "price_aed": 9.99,
-   "image_path": "Premium Links/Premium_Gold_Links (16).png",
-   "image_url": null,
-   "sold_out": false,
-   "sort_order": 160,
-   "picture": null
-  },
-  {
    "id": "9bfd6335-9a65-42fb-9be6-77c6e51df729",
    "name": "Boba",
    "category": "links",
@@ -4772,7 +4757,7 @@
    "price_aed": 9.99,
    "image_path": "Premium Links/Premium_Gold_Links (17).png",
    "image_url": null,
-   "sold_out": false,
+   "sold_out": true,
    "sort_order": 170,
    "picture": {
     "h": 182,
@@ -4856,7 +4841,7 @@
    "price_aed": 9.99,
    "image_path": "Premium Links/Premium_Gold_Links (21).png",
    "image_url": null,
-   "sold_out": false,
+   "sold_out": true,
    "sort_order": 210,
    "picture": {
     "h": 194,
@@ -4877,7 +4862,7 @@
    "price_aed": 9.99,
    "image_path": "Premium Links/Premium_Gold_Links (22).png",
    "image_url": null,
-   "sold_out": false,
+   "sold_out": true,
    "sort_order": 220,
    "picture": {
     "h": 181,
@@ -4898,7 +4883,7 @@
    "price_aed": 9.99,
    "image_path": "Premium Links/Premium_Gold_Links (23).png",
    "image_url": null,
-   "sold_out": false,
+   "sold_out": true,
    "sort_order": 230,
    "picture": {
     "h": 182,
@@ -4919,7 +4904,7 @@
    "price_aed": 9.99,
    "image_path": "Premium Links/Premium_Gold_Links (24).png",
    "image_url": null,
-   "sold_out": false,
+   "sold_out": true,
    "sort_order": 240,
    "picture": {
     "h": 181,
@@ -4961,7 +4946,7 @@
    "price_aed": 9.99,
    "image_path": "Premium Links/Premium_Gold_Links (26).png",
    "image_url": null,
-   "sold_out": false,
+   "sold_out": true,
    "sort_order": 260,
    "picture": {
     "h": 194,
@@ -5003,7 +4988,7 @@
    "price_aed": 9.99,
    "image_path": "Premium Links/Premium_Gold_Links (28).png",
    "image_url": null,
-   "sold_out": false,
+   "sold_out": true,
    "sort_order": 280,
    "picture": {
     "h": 202,
@@ -5954,7 +5939,7 @@
    "price_aed": 2.5,
    "image_path": "Plain Links/Blue_Plain_Charm.png",
    "image_url": null,
-   "sold_out": false,
+   "sold_out": true,
    "sort_order": 40,
    "picture": {
     "h": 203,
@@ -6059,7 +6044,7 @@
    "price_aed": 2.5,
    "image_path": "Plain Links/Pink_Plain_Charm.png",
    "image_url": null,
-   "sold_out": false,
+   "sold_out": true,
    "sort_order": 90,
    "picture": {
     "h": 182,
@@ -6605,7 +6590,7 @@
    "price_aed": 9.99,
    "image_path": "Premium Links/Premium_Silver_Links (23).png",
    "image_url": null,
-   "sold_out": false,
+   "sold_out": true,
    "sort_order": 230,
    "picture": {
     "h": 181,
@@ -7515,7 +7500,7 @@
    "price_aed": 20,
    "image_path": "Chain Links/Chain_Silver_Links (5).png",
    "image_url": null,
-   "sold_out": false,
+   "sold_out": true,
    "sort_order": 50,
    "picture": {
     "halves": [

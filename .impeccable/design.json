@@ -1,0 +1,529 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-17T08:42:31.608Z",
+  "title": "Design System: Navillera Charm Studio",
+  "extensions": {
+    "colorMeta": {
+      "navy": {
+        "role": "primary",
+        "displayName": "Navy",
+        "canonical": "#1c2b4b",
+        "oklch": "oklch(29.3% 0.062 264.0)",
+        "tonalRamp": [
+          "#060b16",
+          "#1e2638",
+          "#38455e",
+          "#566687",
+          "#7889ac",
+          "#9faecc",
+          "#c5d1e9",
+          "#e6efff"
+        ]
+      },
+      "navy-deep": {
+        "role": "primary",
+        "displayName": "Navy Deep",
+        "canonical": "#0f2a4f",
+        "oklch": "oklch(28.7% 0.075 257.1)",
+        "tonalRamp": [
+          "#040b18",
+          "#18273b",
+          "#314663",
+          "#4c678e",
+          "#6f8bb3",
+          "#98b0d2",
+          "#c0d3ee",
+          "#e2f0ff"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "#1a2a44",
+        "oklch": "oklch(28.5% 0.053 259.7)",
+        "tonalRamp": [
+          "#060b14",
+          "#1e2735",
+          "#39465a",
+          "#566782",
+          "#788aa7",
+          "#a0afc7",
+          "#c6d2e5",
+          "#e6effd"
+        ]
+      },
+      "muted-slate": {
+        "role": "neutral",
+        "displayName": "Muted Slate",
+        "canonical": "#5a6b85",
+        "oklch": "oklch(52.4% 0.046 258.8)",
+        "tonalRamp": [
+          "#070b13",
+          "#1f2733",
+          "#3a4658",
+          "#58677f",
+          "#7a8aa3",
+          "#a1afc4",
+          "#c7d2e3",
+          "#e7effb"
+        ]
+      },
+      "link-blue": {
+        "role": "tertiary",
+        "displayName": "Link Blue",
+        "canonical": "#2d79ba",
+        "oklch": "oklch(56.1% 0.125 248.2)",
+        "tonalRamp": [
+          "#000c1f",
+          "#012847",
+          "#124874",
+          "#266aa4",
+          "#4c8ecb",
+          "#7eb3e6",
+          "#add6fe",
+          "#d5f2ff"
+        ]
+      },
+      "powder-blue": {
+        "role": "tertiary",
+        "displayName": "Powder Blue",
+        "canonical": "#a7c7e7",
+        "oklch": "oklch(81.7% 0.057 248.5)",
+        "tonalRamp": [
+          "#040c14",
+          "#1a2836",
+          "#33475b",
+          "#4e6983",
+          "#718ca8",
+          "#9ab1c8",
+          "#c1d3e6",
+          "#e3f0fe"
+        ]
+      },
+      "sky-wash": {
+        "role": "tertiary",
+        "displayName": "Sky Wash",
+        "canonical": "#d6eaff",
+        "oklch": "oklch(92.9% 0.036 249.5)",
+        "tonalRamp": [
+          "#070c11",
+          "#1f2730",
+          "#3a4653",
+          "#586878",
+          "#7b8b9d",
+          "#a2b0be",
+          "#c7d2de",
+          "#e7eff8"
+        ]
+      },
+      "sky-mist": {
+        "role": "tertiary",
+        "displayName": "Sky Mist",
+        "canonical": "#eaf4ff",
+        "oklch": "oklch(96.3% 0.018 250.6)",
+        "tonalRamp": [
+          "#090b0e",
+          "#23272b",
+          "#40464c",
+          "#5f6770",
+          "#828a93",
+          "#a8afb6",
+          "#ccd2d8",
+          "#ebeff3"
+        ]
+      },
+      "bubblegum": {
+        "role": "secondary",
+        "displayName": "Bubblegum",
+        "canonical": "#ff9ec6",
+        "oklch": "oklch(80.9% 0.124 354.0)",
+        "tonalRamp": [
+          "#1a020d",
+          "#401529",
+          "#692d48",
+          "#97476b",
+          "#be6b8e",
+          "#dd96b2",
+          "#f7bed4",
+          "#ffe1f1"
+        ]
+      },
+      "blush": {
+        "role": "secondary",
+        "displayName": "Blush",
+        "canonical": "#ffe1e6",
+        "oklch": "oklch(93.6% 0.034 6.4)",
+        "tonalRamp": [
+          "#10090a",
+          "#2f2325",
+          "#514043",
+          "#765f63",
+          "#9a8286",
+          "#bda8ab",
+          "#ddcccf",
+          "#f7ebed"
+        ]
+      },
+      "butter-cream": {
+        "role": "secondary",
+        "displayName": "Butter Cream",
+        "canonical": "#fcf5be",
+        "oklch": "oklch(96.2% 0.071 101.6)",
+        "tonalRamp": [
+          "#0e0b01",
+          "#2a270e",
+          "#4b4623",
+          "#6e673a",
+          "#918b5c",
+          "#b4b089",
+          "#d6d2b4",
+          "#f2f0da"
+        ]
+      },
+      "butter-ink": {
+        "role": "secondary",
+        "displayName": "Butter Ink",
+        "canonical": "#6b5b1e",
+        "oklch": "oklch(47.4% 0.082 94.2)",
+        "tonalRamp": [
+          "#100b00",
+          "#2e2608",
+          "#50441b",
+          "#746530",
+          "#988953",
+          "#baae82",
+          "#dbd1af",
+          "#f5efd6"
+        ]
+      },
+      "gold-finish": {
+        "role": "tertiary",
+        "displayName": "Gold Finish",
+        "canonical": "#e8c874",
+        "oklch": "oklch(84.3% 0.110 89.1)",
+        "tonalRamp": [
+          "#120900",
+          "#332400",
+          "#564200",
+          "#7d620c",
+          "#a1863a",
+          "#c3ac71",
+          "#e1d0a2",
+          "#faeece"
+        ]
+      },
+      "white": {
+        "role": "neutral",
+        "displayName": "White",
+        "canonical": "#ffffff",
+        "oklch": "oklch(100.0% 0.000 89.9)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#262626",
+          "#454545",
+          "#666666",
+          "#898989",
+          "#aeaeae",
+          "#d1d1d1",
+          "#eeeeee"
+        ]
+      },
+      "success-green": {
+        "role": "neutral",
+        "displayName": "Success Green",
+        "canonical": "#2e7d4f",
+        "oklch": "oklch(52.9% 0.106 154.6)",
+        "tonalRamp": [
+          "#001004",
+          "#062f19",
+          "#1b5131",
+          "#30764c",
+          "#569a6f",
+          "#86bd98",
+          "#b3ddc0",
+          "#d9f7e2"
+        ]
+      },
+      "danger-red": {
+        "role": "neutral",
+        "displayName": "Danger Red",
+        "canonical": "#d1293d",
+        "oklch": "oklch(56.2% 0.201 21.1)",
+        "tonalRamp": [
+          "#240000",
+          "#51000a",
+          "#830b1e",
+          "#b82234",
+          "#e34e56",
+          "#fe8484",
+          "#ffb2b0",
+          "#ffdad7"
+        ]
+      },
+      "night-ground": {
+        "role": "neutral",
+        "displayName": "Night Ground",
+        "canonical": "#0f172a",
+        "oklch": "oklch(20.8% 0.040 265.8)",
+        "tonalRamp": [
+          "#080b12",
+          "#212632",
+          "#3d4555",
+          "#5c667c",
+          "#7f89a0",
+          "#a5aec1",
+          "#cad1e0",
+          "#e9effa"
+        ]
+      },
+      "night-surface": {
+        "role": "neutral",
+        "displayName": "Night Surface",
+        "canonical": "#16233d",
+        "oklch": "oklch(25.9% 0.052 263.1)",
+        "tonalRamp": [
+          "#070b14",
+          "#1f2635",
+          "#3a455a",
+          "#586682",
+          "#7a8aa7",
+          "#a1aec7",
+          "#c7d1e5",
+          "#e7effd"
+        ]
+      },
+      "night-text": {
+        "role": "neutral",
+        "displayName": "Night Text",
+        "canonical": "#e5e7eb",
+        "oklch": "oklch(92.8% 0.006 264.5)",
+        "tonalRamp": [
+          "#0b0b0c",
+          "#262628",
+          "#444547",
+          "#646669",
+          "#87898c",
+          "#acaeb1",
+          "#d0d1d3",
+          "#eeeef0"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "One oversized decorative word on the homepage, in Powder Blue."
+      },
+      "headline-serif": {
+        "displayName": "Headline Serif",
+        "purpose": "Page titles such as \"Bracelets\", italic."
+      },
+      "headline-sans": {
+        "displayName": "Headline Sans",
+        "purpose": "Bold product statements such as \"Photo Charm\"."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Italic catalogue section headers."
+      },
+      "story": {
+        "displayName": "Story",
+        "purpose": "Short italic persuasive lines next to product photos."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Descriptions, cart and order text."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Buttons, chips, tabs and prices."
+      }
+    },
+    "shadows": [
+      {
+        "name": "tile-rest",
+        "value": "0 2px 6px rgba(0, 0, 0, 0.08)",
+        "purpose": "Charm tiles at rest."
+      },
+      {
+        "name": "powder-glow",
+        "value": "0 6px 16px rgba(167, 199, 231, 0.45)",
+        "purpose": "Hover lift for cards and chips."
+      },
+      {
+        "name": "cta-float",
+        "value": "0 4px 12px rgba(0, 0, 0, 0.2)",
+        "purpose": "The cream Build Now button in the navbar."
+      },
+      {
+        "name": "navbar",
+        "value": "0 10px 30px rgba(15, 42, 79, 0.3)",
+        "purpose": "The navbar floating over the page."
+      },
+      {
+        "name": "drawer",
+        "value": "-10px 0 40px rgba(0, 0, 0, 0.25)",
+        "purpose": "Cart and phone-menu drawers."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-settle",
+        "value": "cubic-bezier(0.22, 1, 0.36, 1)",
+        "purpose": "Things arriving: navbar returning, sheets, product popups."
+      },
+      {
+        "name": "ease-leave",
+        "value": "cubic-bezier(0.55, 0, 0.45, 1)",
+        "purpose": "Things going away: the navbar sliding up."
+      },
+      {
+        "name": "ease-reveal",
+        "value": "cubic-bezier(0.2, 0.8, 0.2, 1)",
+        "purpose": "Review cards and media easing into place."
+      },
+      {
+        "name": "duration-quick",
+        "value": "0.2s",
+        "purpose": "Hover and press feedback."
+      },
+      {
+        "name": "duration-slide",
+        "value": "0.6s",
+        "purpose": "Navbar and panel slides."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "phone-small",
+        "value": "480px"
+      },
+      {
+        "name": "phone",
+        "value": "640px"
+      },
+      {
+        "name": "tablet",
+        "value": "768px"
+      },
+      {
+        "name": "laptop",
+        "value": "1024px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Butter Cream pill for the main action: build, shop, create.",
+      "html": "<button class=\"ds-btn-primary\">Build Now</button>",
+      "css": ".ds-btn-primary { font: 600 0.95rem/1.2 'Poppins', system-ui, sans-serif; color: #1c2b4b; background: #fcf5be; border: 0; border-radius: 999px; padding: 9px 22px; cursor: pointer; box-shadow: 0 4px 12px rgba(0,0,0,0.2); transition: background-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease; } .ds-btn-primary:hover { background: #a7c7e7; transform: translateY(-2px); } .ds-btn-primary:active { transform: scale(0.97); } .ds-btn-primary:focus-visible { outline: 2px solid #2d79ba; outline-offset: 2px; }"
+    },
+    {
+      "name": "Dark Button",
+      "kind": "button",
+      "refersTo": "button-dark",
+      "description": "Navy pill for confirming actions such as Apply.",
+      "html": "<button class=\"ds-btn-dark\">Apply</button>",
+      "css": ".ds-btn-dark { font: 700 0.85rem/1.2 'Poppins', system-ui, sans-serif; color: #fff; background: #1c2b4b; border: 0; border-radius: 999px; padding: 8px 18px; min-height: 40px; cursor: pointer; transition: background-color 0.15s ease, transform 0.1s ease; } .ds-btn-dark:hover { background: #2a3d63; } .ds-btn-dark:active { transform: scale(0.97); } .ds-btn-dark:focus-visible { outline: 2px solid #2d79ba; outline-offset: 2px; }"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "White pill with a Powder Blue outline for the second choice.",
+      "html": "<button class=\"ds-btn-secondary\">Keep shopping</button>",
+      "css": ".ds-btn-secondary { font: 600 1rem/1.2 'Poppins', system-ui, sans-serif; color: #1a2a44; background: #fff; border: 1px solid #a7c7e7; border-radius: 30px; padding: 13px 24px; min-height: 48px; cursor: pointer; transition: background-color 0.2s ease; } .ds-btn-secondary:hover { background: #f0f6fc; } .ds-btn-secondary:active { transform: scale(0.98); } .ds-btn-secondary:focus-visible { outline: 2px solid #2d79ba; outline-offset: 2px; }"
+    },
+    {
+      "name": "Tab Chips",
+      "kind": "chip",
+      "refersTo": "tab-chip",
+      "description": "Category tabs: Sky Mist pills, the active one Navy.",
+      "html": "<div class=\"ds-tabs\"><button class=\"ds-tab\">Charms</button><button class=\"ds-tab is-active\" aria-pressed=\"true\">Bracelets</button><button class=\"ds-tab\">Keychains</button></div>",
+      "css": ".ds-tabs { display: flex; gap: 10px; flex-wrap: wrap; } .ds-tab { font: 600 0.9rem/1.2 'Poppins', system-ui, sans-serif; color: #1a2a44; background: #eaf4ff; border: 2px solid transparent; border-radius: 999px; padding: 9px 20px; min-height: 44px; cursor: pointer; transition: background 0.2s ease, color 0.2s ease; } .ds-tab:hover { background: #d6eaff; } .ds-tab:active { transform: scale(0.97); } .ds-tab:focus-visible { outline: 2px solid #2d79ba; outline-offset: 2px; } .ds-tab.is-active { background: #1c2b4b; border-color: #1c2b4b; color: #fff; }"
+    },
+    {
+      "name": "Section Header with Price Chip",
+      "kind": "custom",
+      "refersTo": "price-chip",
+      "description": "Italic serif section title with its cream price chip on the right.",
+      "html": "<div class=\"ds-section-head\"><h2 class=\"ds-section-title\">Letter Charms</h2><span class=\"ds-price\">4.50 AED · each charm</span></div>",
+      "css": ".ds-section-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 10px; border-bottom: 2px solid #ffe1e6; } .ds-section-title { margin: 0; font: italic 400 1.5rem/1.2 'Source Serif 4', Georgia, serif; color: #1c2b4b; } .ds-price { font: 600 0.85rem/1.2 'Poppins', system-ui, sans-serif; color: #6b5b1e; background: #fcf5be; border-radius: 999px; padding: 5px 14px; white-space: nowrap; }"
+    },
+    {
+      "name": "Charm Tile",
+      "kind": "card",
+      "refersTo": "charm-tile",
+      "description": "White rounded square holding one charm, with the navy add badge.",
+      "html": "<button class=\"ds-tile\" aria-label=\"Add Pink Heart\"><svg viewBox=\"0 0 64 44\" width=\"64\" height=\"44\" aria-hidden=\"true\"><rect x=\"2\" y=\"4\" width=\"60\" height=\"36\" rx=\"4\" fill=\"#e5e7eb\" stroke=\"#a7c7e7\"/><path d=\"M32 34 C18 24 20 12 27 12 C30 12 32 15 32 15 C32 15 34 12 37 12 C44 12 46 24 32 34Z\" fill=\"#ff9ec6\"/></svg><span class=\"ds-tile-name\">Pink Heart</span><span class=\"ds-tile-add\" aria-hidden=\"true\">+</span></button>",
+      "css": ".ds-tile { position: relative; width: 112px; aspect-ratio: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 6px 4px; background: #fff; border: 0; border-radius: 12px; box-shadow: 0 2px 6px rgba(0,0,0,0.08); cursor: pointer; transition: transform 0.2s ease, box-shadow 0.2s ease; } .ds-tile:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(167,199,231,0.45); } .ds-tile:active { transform: scale(0.95); } .ds-tile:focus-visible { outline: 2px solid #2d79ba; outline-offset: 2px; } .ds-tile-name { font: 500 0.72rem/1.2 'Poppins', system-ui, sans-serif; color: #1a2a44; } .ds-tile-add { position: absolute; right: 4px; bottom: 4px; min-width: 20px; height: 20px; border-radius: 999px; background: #1c2b4b; color: #fff; font: 600 0.9rem/20px 'Poppins', system-ui, sans-serif; text-align: center; }"
+    },
+    {
+      "name": "Navbar",
+      "kind": "nav",
+      "refersTo": "navbar",
+      "description": "Navy Deep bar with rounded bottom corners, centred links and the cream Build Now pill.",
+      "html": "<nav class=\"ds-nav\" aria-label=\"Main\"><span class=\"ds-nav-logo\">Navillera</span><ul class=\"ds-nav-links\"><li><a href=\"#\">Home</a></li><li><a href=\"#\">About Us</a></li><li><a href=\"#\">Size Guide</a></li><li><a href=\"#\">FAQs</a></li></ul><a class=\"ds-nav-build\" href=\"#\">Build Now</a></nav>",
+      "css": ".ds-nav { display: flex; align-items: center; justify-content: space-between; gap: 24px; height: 85px; padding: 0 40px; background: #0f2a4f; border-radius: 0 0 30px 30px; box-shadow: 0 10px 30px rgba(15,42,79,0.3); } .ds-nav-logo { font: italic 600 1.6rem/1 'Source Serif 4', Georgia, serif; color: #fff; } .ds-nav-links { display: flex; gap: 40px; list-style: none; margin: 0; padding: 0; } .ds-nav-links a { font: 500 1.05rem/1 'Poppins', system-ui, sans-serif; color: #fff; text-decoration: none; transition: color 0.2s ease; } .ds-nav-links a:hover { color: #fcf5be; } .ds-nav-links a:focus-visible { outline: 2px solid #a7c7e7; outline-offset: 4px; } .ds-nav-build { font: 600 0.95rem/1 'Poppins', system-ui, sans-serif; color: #1c2b4b; background: #fcf5be; border-radius: 999px; padding: 11px 22px; text-decoration: none; box-shadow: 0 4px 12px rgba(0,0,0,0.2); transition: transform 0.2s ease; } .ds-nav-build:hover { transform: translateY(-2px); } .ds-nav-build:active { transform: scale(0.97); } .ds-nav-build:focus-visible { outline: 2px solid #a7c7e7; outline-offset: 2px; }"
+    },
+    {
+      "name": "Keepsake Offer Card",
+      "kind": "card",
+      "refersTo": "button-primary",
+      "description": "Blush card with very round corners: italic greeting, bold offer, pastel code chip.",
+      "html": "<div class=\"ds-offer\"><p class=\"ds-offer-hi\">Hey bestie,<br>it's your first time here!</p><p class=\"ds-offer-big\"><span>Take</span> 5% off</p><p class=\"ds-offer-small\">your first order with code</p><span class=\"ds-offer-code\">NEWBABE</span></div>",
+      "css": ".ds-offer { max-width: 420px; padding: 44px 36px; background: #ffe1e6; border-radius: 70px; text-align: right; } .ds-offer-hi { margin: 0; font: italic 400 1.5rem/1.35 'Source Serif 4', Georgia, serif; color: #1a2a44; } .ds-offer-big { margin: 14px 0 0; font: italic 700 3.2rem/1 'Source Serif 4', Georgia, serif; color: #ff9ec6; } .ds-offer-big span { font: 700 2.2rem/1 'Poppins', system-ui, sans-serif; font-style: normal; color: #3a5a82; } .ds-offer-small { margin: 18px 0 8px; text-align: center; font: italic 400 1.3rem/1.3 'Source Serif 4', Georgia, serif; color: #1a2a44; } .ds-offer-code { display: block; width: fit-content; margin: 0 auto; padding: 8px 48px; border-radius: 999px; background: #a7c7e7; color: #fff; font: 700 1.2rem/1 'Poppins', system-ui, sans-serif; letter-spacing: 0.02em; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "Pastel Keepsake",
+    "overview": "Navillera looks like a keepsake you would want to keep: soft sky blues, baby\npink and butter cream, held in place by one deep navy. The pastels carry the\nfeeling (sweet, dreamy, a little playful); the navy carries the structure\n(navbar, headings, the active choice, the footer). Real photographs of real\nbracelets on real wrists do the selling, so the page around them stays calm\nand lets the charms shine.\n\nThe mood is sweet and playful, dreamy and soft, and still polished enough to\ngive as a present. Playfulness lives in the details (a script flourish, an\nitalic \"Hey bestie\", a price tag on a string, a charm that tilts when tapped),\nnever in clutter. Two things are ruled out: the busy marketplace (banners,\nbadges and discounts shouting over each other) and the generic tech look\n(grey cards, gradients, dashboard chrome).",
+    "keyCharacteristics": [
+      "Pastel grounds (sky, blush, cream) with deep navy for structure and type.",
+      "Two voices in type: italic Source Serif 4 for feeling, Poppins for doing.",
+      "Soft, round shapes: pill buttons and chips, rounded tiles, big curved panels.",
+      "Real product and customer photography, shown large.",
+      "Gentle, eased motion that settles rather than bounces."
+    ],
+    "rules": [
+      {
+        "name": "The One Navy Rule",
+        "body": "Navy is the only dark colour on a light page. Structure, headings and the selected state use it; pastels never become dark and navy never becomes a pastel.",
+        "section": "colors"
+      },
+      {
+        "name": "The Cream Means Go Rule",
+        "body": "Butter Cream marks the main thing to do (build, shop, create) and prices. If two cream buttons compete on one screen, one of them is wrong.",
+        "section": "colors"
+      },
+      {
+        "name": "The Two Voices Rule",
+        "body": "Italic serif says how it feels; Poppins says what to do. Buttons, prices and form fields are always Poppins; a page or section title is always the serif.",
+        "section": "typography"
+      },
+      {
+        "name": "The Tinted Shadow Rule",
+        "body": "Shadows lean blue (Powder Blue or Navy tints) or stay very light black; never heavy grey drop shadows.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** keep pages on white or pastel grounds with Navy (#1c2b4b) for headings and the selected state.",
+      "**Do** use Butter Cream (#fcf5be) pills for the main action and for prices.",
+      "**Do** set page and section titles in italic Source Serif 4, and every button, price and form field in Poppins.",
+      "**Do** use pill shapes (999px) for buttons, tabs and chips, and 12px corners for charm tiles.",
+      "**Do** show real product and customer photos large, in rounded frames.",
+      "**Do** keep motion eased and settling (cubic-bezier(0.22, 1, 0.36, 1)), and keep it smooth even when a device asks for less motion, except for large travel or zooms."
+    ],
+    "donts": [
+      "**Don't** build a busy marketplace: no stacked promo banners, flashing badges or crowded discount labels.",
+      "**Don't** drift into a generic tech look: no grey card grids, gradient hero backgrounds or dashboard chrome on customer pages.",
+      "**Don't** add heavy grey drop shadows; keep shadows light or Powder Blue tinted.",
+      "**Don't** use Bubblegum (#ff9ec6) for large text or whole sections; it is a highlight, and Blush (#ffe1e6) is the pink for fields.",
+      "**Don't** introduce new dark colours beside Navy, or new typefaces beside Poppins and Source Serif 4."
+    ]
+  }
+}

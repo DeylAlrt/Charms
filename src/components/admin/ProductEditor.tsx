@@ -4,11 +4,14 @@ import { useEffect, useMemo, useState } from 'react';
 import { photoUrl } from '../charmEditor/stripImages';
 import type { AdminProduct } from '../../lib/adminProducts';
 import { DESCRIPTION_MAX } from '../../lib/productLimits';
+import type { SoldOutOptions } from '../../lib/necklace';
 import { api, INPUT, LABEL, Note, PRIMARY, SECONDARY, Toggle } from './adminUi';
+import NecklaceStock from './NecklaceStock';
 
 const PAGES = [
   { id: 'links', label: 'Charms' },
   { id: 'bracelets', label: 'Bracelets' },
+  { id: 'necklaces', label: 'Necklaces' },
   { id: 'watch', label: 'Watches' },
   { id: 'keychain', label: 'Keychains' },
 ];
@@ -60,6 +63,9 @@ export default function ProductEditor({ product, products, onClose, onSaved, onD
   onDeleted: (product: AdminProduct) => void;
 }) {
   const [form, setForm] = useState<Form>(() => formOf(product));
+  // The necklace's sold out chains, flowers and letters (saved with the rest)
+  const [soldOutOptions, setSoldOutOptions] = useState<SoldOutOptions>(() => product?.sold_out_options ?? {});
+  const optionsChanged = JSON.stringify(soldOutOptions) !== JSON.stringify(product?.sold_out_options ?? {});
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -114,7 +120,7 @@ export default function ProductEditor({ product, products, onClose, onSaved, onD
     e.preventDefault();
     if (busy) return;
     if (!product && !file) return setNote({ text: 'Please add a photo.', type: 'error' });
-    if (product && !file && Object.keys(changedFields(product, form)).length === 0) return onClose();
+    if (product && !file && !optionsChanged && Object.keys(changedFields(product, form)).length === 0) return onClose();
     setNote(null);
 
     let original: string | undefined;
@@ -134,9 +140,10 @@ export default function ProductEditor({ product, products, onClose, onSaved, onD
 
     setBusy(file ? 'Making the pictures…' : 'Saving…');
     const fields = { ...form, ...(original ? { original } : {}) };
+    const options = optionsChanged ? { sold_out_options: soldOutOptions } : {};
     const d = product
-      ? await api('PATCH', '/api/admin/products', { id: product.id, ...changedFields(product, fields) })
-      : await api('POST', '/api/admin/products', fields);
+      ? await api('PATCH', '/api/admin/products', { id: product.id, ...changedFields(product, fields), ...options })
+      : await api('POST', '/api/admin/products', { ...fields, ...options });
     setBusy(null);
     if (d.success) onSaved(d.product as AdminProduct, (d.problem as string | null) ?? null);
     else setNote({ text: d.error ?? 'Could not save. Please try again.', type: 'error' });
@@ -170,7 +177,9 @@ export default function ProductEditor({ product, products, onClose, onSaved, onD
               {product ? 'Tap to replace. ' : ''}
               {form.category === 'bracelets'
                 ? 'The square photo: flat bracelet across the pink band at the top, styled scene below (the main site shows the two parts).'
-                : 'PNG with a see-through background, link at the top.'}
+                : form.category === 'necklaces'
+                  ? 'Only shown here in admin. The main site uses its own necklace photos.'
+                  : 'PNG with a see-through background, link at the top.'}
             </p>
           </div>
 
@@ -219,20 +228,22 @@ export default function ProductEditor({ product, products, onClose, onSaved, onD
           </label>
         </div>
 
-        {/* Pre-made bracelets show it in their popup on the main site */}
-        {(form.category === 'bracelets' || form.description) && (
+        {/* Pre-made bracelets and the necklace show it in their popup on the main site */}
+        {(form.category === 'bracelets' || form.category === 'necklaces' || form.description) && (
           <label className="block">
-            <span className={LABEL}>Description <span className="font-normal text-muted">(shown when a customer opens the bracelet; empty = a short line about our bracelets)</span></span>
+            <span className={LABEL}>Description <span className="font-normal text-muted">(shown when a customer opens it; empty = a short line about it)</span></span>
             <textarea
               value={form.description} onChange={e => set('description', e.target.value)} maxLength={DESCRIPTION_MAX} rows={3}
-              placeholder="e.g. Sweet matcha greens and strawberry reds, with a gold flower and heart."
+              placeholder={form.category === 'necklaces' ? 'e.g. A dainty flower pendant with your initial on it.' : 'e.g. Sweet matcha greens and strawberry reds, with a gold flower and heart.'}
               className={`${INPUT} min-h-24 py-2.5 resize-y`}
             />
           </label>
         )}
 
+        {form.category === 'necklaces' && <NecklaceStock value={soldOutOptions} onChange={setSoldOutOptions} disabled={!!busy} />}
+
         <div className="flex flex-wrap gap-6">
-          <Toggle label="Sold out" on={form.sold_out} onChange={on => set('sold_out', on)} />
+          <Toggle label={form.category === 'necklaces' ? 'Whole necklace sold out' : 'Sold out'} on={form.sold_out} onChange={on => set('sold_out', on)} />
           <Toggle label="Shown on the sites" on={form.is_active} onChange={on => set('is_active', on)} />
         </div>
 

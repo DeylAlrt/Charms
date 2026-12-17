@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { makePictures, pictureBase } from './charmPictures.mjs';
 import { AdminError } from './admin';
 import { DESCRIPTION_MAX } from './productLimits';
+import { cleanSoldOutOptions, type SoldOutOptions } from './necklace';
 import { SUPABASE_URL } from './supabaseConfig';
 import { secretHeaders, supabase } from './supabaseServer';
 
@@ -17,7 +18,7 @@ import { secretHeaders, supabase } from './supabaseServer';
  */
 
 const BUCKET = 'charms';
-export const CATEGORIES = ['links', 'bracelets', 'watch', 'keychain'] as const;
+export const CATEGORIES = ['links', 'bracelets', 'necklaces', 'watch', 'keychain'] as const;
 export const KINDS = ['charm', 'plain', 'twin_chain', 'dangling', 'magnet', 'watch', 'other'] as const;
 
 export type AdminProduct = {
@@ -34,16 +35,18 @@ export type AdminProduct = {
   sold_out: boolean;
   is_active: boolean;
   sort_order: number;
-  /** Shown in a pre-made bracelet's popup on the main site; null = none. */
+  /** Shown in a pre-made bracelet's (or the necklace's) popup on the main site; null = none. */
   description: string | null;
+  /** The necklace's sold out chains, flowers and letters (necklace.ts). */
+  sold_out_options: SoldOutOptions;
   /** Whether it has a bracelet picture (builder products without one show as their whole photo). */
   has_picture: boolean;
 };
 
-const COLUMNS = 'id,name,category,section,builder_category,kind,metal,price_aed,image_path,image_url,sold_out,is_active,sort_order,description,picture';
+const COLUMNS = 'id,name,category,section,builder_category,kind,metal,price_aed,image_path,image_url,sold_out,is_active,sort_order,description,picture,sold_out_options';
 
 type Row = Omit<AdminProduct, 'has_picture'> & { picture: unknown };
-const toProduct = ({ picture, ...row }: Row): AdminProduct => ({ ...row, price_aed: Number(row.price_aed), has_picture: picture != null });
+const toProduct = ({ picture, ...row }: Row): AdminProduct => ({ ...row, price_aed: Number(row.price_aed), sold_out_options: cleanSoldOutOptions(row.sold_out_options), has_picture: picture != null });
 
 /** Every product, hidden ones included. */
 export async function listProducts(): Promise<AdminProduct[]> {
@@ -100,6 +103,7 @@ export function cleanFields(input: Record<string, unknown>, partial: boolean): R
     out.description = d || null;
   }
   if ('sold_out' in input) out.sold_out = input.sold_out === true;
+  if ('sold_out_options' in input) out.sold_out_options = cleanSoldOutOptions(input.sold_out_options);
   if ('is_active' in input) out.is_active = input.is_active === true;
   if ('sort_order' in input) {
     const n = Number(input.sort_order);

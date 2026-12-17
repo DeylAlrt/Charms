@@ -15,7 +15,7 @@ import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from './supabaseConfig';
 
 const REFRESH_SECONDS = 60;
 
-const COLUMNS = 'name,category,section,builder_category,kind,metal,price_aed,image_path,image_url,sold_out,sort_order,picture';
+const COLUMNS = 'name,category,section,builder_category,kind,metal,price_aed,image_path,image_url,sold_out,sort_order,picture,sold_out_options';
 
 /** The active products, or null if Supabase couldn't be reached. */
 export async function fetchProducts(): Promise<ProductRow[] | null> {
@@ -52,5 +52,6 @@ export async function loadLiveProducts(): Promise<void> {
     soldOut: isRowSoldOut(r),
     group: r.builder_category,
     category: r.category,
+    soldOutOptions: r.sold_out_options,
   })));
 }

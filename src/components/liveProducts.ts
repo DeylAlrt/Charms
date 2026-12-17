@@ -22,6 +22,8 @@ export type ProductRow = {
   sort_order: number;
   /** Where the link sits in the bracelet picture (see stripImages.ts); null until made. */
   picture?: unknown;
+  /** The necklace's sold out choices (src/lib/necklace.ts), e.g. { "letter": ["Q"] }. */
+  sold_out_options?: unknown;
 };
 
 /** The photo a product is known by: its file in public/charms, or its full link. */

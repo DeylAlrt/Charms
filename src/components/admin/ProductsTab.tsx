@@ -5,11 +5,13 @@ import { thumbUrl } from '../charmEditor/stripImages';
 import type { AdminProduct } from '../../lib/adminProducts';
 import { api, INPUT, Note, PRIMARY, Toggle, chip, money, useCanEdit } from './adminUi';
 import ProductEditor from './ProductEditor';
+import { necklaceSoldOutText } from './NecklaceStock';
 
 const PAGES = [
   { id: '', label: 'All' },
   { id: 'links', label: 'Charms' },
   { id: 'bracelets', label: 'Bracelets' },
+  { id: 'necklaces', label: 'Necklaces' },
   { id: 'watch', label: 'Watches' },
   { id: 'keychain', label: 'Keychains' },
 ];
@@ -120,6 +122,9 @@ export default function ProductsTab() {
                     {p.sold_out && <span className="ml-2 text-danger font-semibold">Sold out</span>}
                     {p.builder_category && !p.has_picture && <span className="ml-2 text-[#b7791f]">No bracelet picture</span>}
                   </p>
+                  {p.category === 'necklaces' && necklaceSoldOutText(p.sold_out_options) && (
+                    <p className="text-sm text-danger font-semibold">{necklaceSoldOutText(p.sold_out_options)}</p>
+                  )}
                 </div>
                 <div className="flex flex-wrap items-center gap-4">
                   <Toggle label="Sold out" on={p.sold_out} disabled={!canEdit || saving === p.id} onChange={on => quickSet(p, { sold_out: on })} />

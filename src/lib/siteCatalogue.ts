@@ -8,9 +8,10 @@ import { currentSection } from './productNames';
 
 /**
  * `group` is the product's builder category - what the bundle offer goes by (linkBundle.ts).
- * `category` is its main site page ('bracelets' are ordered in a size).
+ * `category` is its main site page ('bracelets' are ordered in a size, 'necklaces' with a
+ * chain, flower and letter). `soldOutOptions`: the necklace's sold out choices (necklace.ts).
  */
-export type SiteItem = { label: string; section: string; file: string; price: number; soldOut?: boolean; group?: string | null; category?: string };
+export type SiteItem = { label: string; section: string; file: string; price: number; soldOut?: boolean; group?: string | null; category?: string; soldOutOptions?: unknown };
 
 let items = new Map<string, SiteItem>();
 

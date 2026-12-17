@@ -1,5 +1,5 @@
 {
- "savedAt": "2026-12-16T13:00:09.822Z",
+ "savedAt": "2026-12-17T07:55:43.990Z",
  "products": [
   {
    "id": "774185b7-c67d-4137-99c7-6e0cd4f36d93",
@@ -147,7 +147,7 @@
    "price_aed": 55.5,
    "image_path": "Premium Bracelet/Lucky Charm Club Bracelet 7bbfbf.webp",
    "image_url": null,
-   "sold_out": false,
+   "sold_out": true,
    "sort_order": 3,
    "picture": null
   },

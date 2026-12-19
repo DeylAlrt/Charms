@@ -10,7 +10,7 @@ import ReviewsTab from './ReviewsTab';
 import UsersTab from './UsersTab';
 
 const TABS = [
-  { id: 'products', label: 'Products', blurb: 'Add, price and hide the products on both sites.', icon: 'box' },
+  { id: 'products', label: 'Products', blurb: 'Add and price the products on both sites, and mark them sold out.', icon: 'box' },
   { id: 'orders', label: 'Orders', blurb: 'The latest orders from both sites, and their status.', icon: 'bag' },
   { id: 'promos', label: 'Promo codes', blurb: 'Discount codes, their minimum spend, limits and end dates.', icon: 'tag' },
   { id: 'reviews', label: 'Reviews', blurb: 'Customer videos, photos and words, scrolling on the homepage. Only you can add them.', icon: 'star' },
@@ -89,7 +89,7 @@ export default function AdminClient() {
           <img src="/icon.png" alt="" className="w-9 h-9 rounded-lg bg-white object-cover" />
           <div className="leading-tight mr-auto">
             <p className="font-bold">Navillera</p>
-            <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-pastel-blue/80">Shop admin</p>
+            <p className="text-xs text-pastel-blue/80">Shop admin</p>
           </div>
           <button onClick={() => setMenuOpen(false)} aria-label="Close menu" className="lg:hidden w-9 h-9 grid place-items-center rounded-lg text-white/70 hover:bg-white/10 hover:text-white">
             <Icon name="close" />
@@ -97,7 +97,6 @@ export default function AdminClient() {
         </div>
 
         <nav className="flex-1 overflow-y-auto px-3 py-5" aria-label="Admin sections">
-          <p className="px-3 pb-2 text-[10px] font-semibold uppercase tracking-[0.2em] text-white/40">Manage</p>
           <ul className="space-y-1">
             {tabs.map(t => {
               const on = current.id === t.id;

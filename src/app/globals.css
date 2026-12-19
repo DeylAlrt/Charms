@@ -180,3 +180,42 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .admin-link-in { animation: none; }
 }
+
+/* Admin products: a section's rows rise in one after another as it opens
+   (only the first 14 wait, so long sections don't drag), counts pop when
+   they change, and messages slide in under the filters. */
+.admin-row-in {
+  animation: admin-row-in 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(min(var(--i, 0), 14) * 22ms);
+}
+
+@keyframes admin-row-in {
+  from { opacity: 0; translate: 0 8px; }
+  to { opacity: 1; translate: 0 0; }
+}
+
+.admin-count {
+  animation: admin-count 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes admin-count {
+  from { scale: 0.6; opacity: 0.3; }
+  to { scale: 1; opacity: 1; }
+}
+
+.admin-note-in {
+  animation: admin-note-in 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes admin-note-in {
+  from { opacity: 0; translate: 0 -6px; }
+  to { opacity: 1; translate: 0 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-row-in { animation: admin-fade 0.2s ease both; }
+  .admin-count,
+  .admin-note-in { animation: none; }
+}
+
+@keyframes admin-fade { from { opacity: 0; } to { opacity: 1; } }

@@ -14,7 +14,8 @@ const ADMIN_PAGE_HEADERS = [
       "default-src 'self'",
       `script-src 'self' 'unsafe-inline'${process.env.NODE_ENV === 'production' ? '' : " 'unsafe-eval'"}`,
       "style-src 'self' 'unsafe-inline'",
-      `img-src 'self' blob: data: ${SUPABASE_URL} https://ik.imagekit.io`,
+      // navilleracharms.com: the necklace's admin thumbnail is one of the main site's own photos
+      `img-src 'self' blob: data: ${SUPABASE_URL} https://ik.imagekit.io https://navilleracharms.com`,
       // Review clips: the one being added (blob:) and the saved ones (Supabase)
       `media-src 'self' blob: ${SUPABASE_URL}`,
       "font-src 'self'",

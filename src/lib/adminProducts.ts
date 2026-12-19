@@ -221,6 +221,27 @@ export async function updateProduct(id: unknown, input: Record<string, unknown>)
 }
 
 /**
+ * Several products at once (the admin's "select and act" bar): sold out or in
+ * stock, the same for every one. Prices and the rest are changed one product
+ * at a time (or with "Price for all").
+ */
+export async function setManyProducts(ids: unknown, input: Record<string, unknown>) {
+  if (!Array.isArray(ids) || ids.length === 0) throw new AdminError('Please select at least one product.');
+  if (ids.length > 500) throw new AdminError('Too many products at once. Please select fewer.');
+  if (!ids.every(id => typeof id === 'string' && /^[0-9a-f-]{36}$/.test(id))) throw new AdminError('Some of those products were not found.');
+  if (typeof input.sold_out !== 'boolean') throw new AdminError('Nothing to change.');
+  const fields = { sold_out: input.sold_out };
+  const rows = await supabase<Row[]>(`/rest/v1/products?id=in.(${[...new Set(ids)].join(',')})&select=${COLUMNS}`, {
+    method: 'PATCH',
+    headers: { Prefer: 'return=representation' },
+    body: fields,
+  });
+  if (rows.length === 0) throw new AdminError('Those products were not found. They may have been deleted.');
+  tellSites();
+  return { products: rows.map(toProduct) };
+}
+
+/**
  * Sets the price of every product in a section (hidden ones too), e.g. all
  * "Gold Concave Links". Each product can still get its own price afterwards.
  */

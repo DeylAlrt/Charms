@@ -160,7 +160,9 @@ export default function ProductEditor({ product, products, onClose, onSaved, onD
       >
         <div className="flex items-center gap-3">
           <h2 id="editor-title" className="text-xl font-bold text-navy mr-auto">{product ? `Edit “${product.name}”` : 'Add a product'}</h2>
-          <button type="button" onClick={onClose} disabled={!!busy} className="w-10 h-10 rounded-full hover:bg-sky-tint-light text-2xl text-navy" aria-label="Close">×</button>
+          <button type="button" onClick={onClose} disabled={!!busy} className="w-10 h-10 grid place-items-center rounded-full hover:bg-sky-tint-light text-navy" aria-label="Close">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" className="w-5 h-5" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+          </button>
         </div>
 
         <div className="grid sm:grid-cols-[180px_1fr] gap-4">
@@ -173,14 +175,6 @@ export default function ProductEditor({ product, products, onClose, onSaved, onD
                 : <span className="h-full grid place-items-center text-sm text-muted text-center px-3">Tap to add a photo</span>}
               <input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={e => pickFile(e.target.files?.[0])} />
             </label>
-            <p className="text-xs text-muted mt-1.5">
-              {product ? 'Tap to replace. ' : ''}
-              {form.category === 'bracelets'
-                ? 'The square photo: flat bracelet across the pink band at the top, styled scene below (the main site shows the two parts).'
-                : form.category === 'necklaces'
-                  ? 'Only shown here in admin. The main site uses its own necklace photos.'
-                  : 'PNG with a see-through background, link at the top.'}
-            </p>
           </div>
 
           <div className="space-y-3">
@@ -209,7 +203,10 @@ export default function ProductEditor({ product, products, onClose, onSaved, onD
           </label>
           <label className="block">
             <span className={LABEL}>Builder category <span className="font-normal text-muted">(empty = not in the builder)</span></span>
-            <input list="admin-builder-categories" value={form.builder_category} onChange={e => set('builder_category', e.target.value)} className={INPUT} maxLength={80} />
+            <input
+              list="admin-builder-categories" value={form.builder_category} onChange={e => set('builder_category', e.target.value)} className={INPUT} maxLength={80}
+              placeholder={builderCategories.length ? `e.g. ${builderCategories[0]}, or leave empty` : 'Leave empty if not in the builder'}
+            />
             <datalist id="admin-builder-categories">{builderCategories.map(c => <option key={c} value={c} />)}</datalist>
           </label>
           <label className="block">
@@ -231,10 +228,9 @@ export default function ProductEditor({ product, products, onClose, onSaved, onD
         {/* Pre-made bracelets and the necklace show it in their popup on the main site */}
         {(form.category === 'bracelets' || form.category === 'necklaces' || form.description) && (
           <label className="block">
-            <span className={LABEL}>Description <span className="font-normal text-muted">(shown when a customer opens it; empty = a short line about it)</span></span>
+            <span className={LABEL}>Description</span>
             <textarea
               value={form.description} onChange={e => set('description', e.target.value)} maxLength={DESCRIPTION_MAX} rows={3}
-              placeholder={form.category === 'necklaces' ? 'e.g. A dainty flower pendant with your initial on it.' : 'e.g. Sweet matcha greens and strawberry reds, with a gold flower and heart.'}
               className={`${INPUT} min-h-24 py-2.5 resize-y`}
             />
           </label>
@@ -242,10 +238,7 @@ export default function ProductEditor({ product, products, onClose, onSaved, onD
 
         {form.category === 'necklaces' && <NecklaceStock value={soldOutOptions} onChange={setSoldOutOptions} disabled={!!busy} />}
 
-        <div className="flex flex-wrap gap-6">
-          <Toggle label={form.category === 'necklaces' ? 'Whole necklace sold out' : 'Sold out'} on={form.sold_out} onChange={on => set('sold_out', on)} />
-          <Toggle label="Shown on the sites" on={form.is_active} onChange={on => set('is_active', on)} />
-        </div>
+        <Toggle label={form.category === 'necklaces' ? 'Whole necklace sold out' : 'Sold out'} on={form.sold_out} onChange={on => set('sold_out', on)} />
 
         <Note note={note} />
         {confirmDelete && product ? (
@@ -253,7 +246,7 @@ export default function ProductEditor({ product, products, onClose, onSaved, onD
             <p id="delete-title" className="font-semibold text-navy">Delete “{product.name}” for good?</p>
             <p className="text-sm text-navy/75">
               It disappears from both sites and this list, and can’t be brought back. You’d have to add it again.
-              Past orders keep it. To take it off the sites for now, switch off “Shown on the sites” instead.
+              Past orders keep it.
             </p>
             <div className="flex flex-wrap gap-2 justify-end">
               <button type="button" onClick={() => setConfirmDelete(false)} disabled={!!busy} className={SECONDARY}>Keep it</button>

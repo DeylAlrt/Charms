@@ -36,7 +36,6 @@ export default function NecklaceStock({ value, onChange, disabled }: {
   return (
     <fieldset className="rounded-2xl border border-navy/10 bg-sky-tint-light/40 p-4 space-y-4" disabled={disabled}>
       <legend className="px-1 font-bold text-navy">Sold out choices</legend>
-      <p className="text-sm text-muted -mt-2">Switch on what has run out. Customers can’t pick it, and the rest of the necklace stays on sale.</p>
 
       <div className="grid sm:grid-cols-2 gap-4">
         {([['chain', 'Chains', NECKLACE_CHAINS], ['flower', 'Flowers', NECKLACE_FLOWERS]] as const).map(([kind, title, list]) => (
@@ -56,7 +55,7 @@ export default function NecklaceStock({ value, onChange, disabled }: {
 
       <div>
         <div className="flex items-baseline justify-between gap-3">
-          <span className={LABEL}>Letters <span className="font-normal text-muted">(tap to mark sold out)</span></span>
+          <span className={LABEL}>Letters</span>
           {lettersOut > 0 && (
             <button type="button" onClick={() => onChange({ ...value, letter: [] })} className="text-sm font-semibold text-accent-blue hover:underline underline-offset-4">
               All back in stock

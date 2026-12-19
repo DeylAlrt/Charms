@@ -6,6 +6,7 @@ import AdminSignIn from './AdminSignIn';
 import ProductsTab from './ProductsTab';
 import OrdersTab from './OrdersTab';
 import PromosTab from './PromosTab';
+import PopupsTab from './PopupsTab';
 import ReviewsTab from './ReviewsTab';
 import UsersTab from './UsersTab';
 
@@ -13,6 +14,7 @@ const TABS = [
   { id: 'products', label: 'Products', blurb: 'Add and price the products on both sites, and mark them sold out.', icon: 'box' },
   { id: 'orders', label: 'Orders', blurb: 'The latest orders from both sites, and their status.', icon: 'bag' },
   { id: 'promos', label: 'Promo codes', blurb: 'Discount codes, their minimum spend, limits and end dates.', icon: 'tag' },
+  { id: 'popups', label: 'Pop-ups', blurb: 'Where and when your next pop-ups are. They show on the main site until their last day is over.', icon: 'calendar' },
   { id: 'reviews', label: 'Reviews', blurb: 'Customer videos, photos and words, scrolling on the homepage. Only you can add them.', icon: 'star' },
   { id: 'users', label: 'Users', blurb: 'Who can use the admin panel, their names, and whether they can view or edit.', icon: 'users' },
 ] as const;
@@ -23,6 +25,7 @@ const ICONS: Record<string, React.ReactNode> = {
   bag: <><path d="M6 7h12l1 13H5L6 7Z" /><path d="M9 10V6a3 3 0 0 1 6 0v4" /></>,
   tag: <><path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9-9-9Z" /><circle cx="8" cy="8" r="1.5" /></>,
   star: <path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9L12 3.5Z" />,
+  calendar: <><rect x="3.5" y="5" width="17" height="15.5" rx="2.5" /><path d="M3.5 10h17M8 3v4M16 3v4" /></>,
   users: <><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5a6.5 6.5 0 0 1 3.5 5.5" /></>,
   out: <><path d="M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4" /><path d="M10 17l-5-5 5-5M5 12h11" /></>,
   menu: <path d="M4 7h16M4 12h16M4 17h16" />,
@@ -148,6 +151,7 @@ export default function AdminClient() {
         {current.id === 'products' && <ProductsTab />}
         {current.id === 'orders' && <OrdersTab />}
         {current.id === 'promos' && <PromosTab />}
+        {current.id === 'popups' && <PopupsTab />}
         {current.id === 'reviews' && <ReviewsTab />}
         {current.id === 'users' && <UsersTab onRenamed={name => setMe({ ...me, name })} />}
       </main>

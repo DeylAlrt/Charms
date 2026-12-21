@@ -1,5 +1,5 @@
 {
- "savedAt": "2026-12-18T07:32:23.764Z",
+ "savedAt": "2026-12-21T08:07:53.429Z",
  "products": [
   {
    "id": "774185b7-c67d-4137-99c7-6e0cd4f36d93",
@@ -76,7 +76,7 @@
    "price_aed": 35.5,
    "image_path": "Classic Bracelet/Rapunzel Inspired Bracelet 8b877d.webp",
    "image_url": null,
-   "sold_out": false,
+   "sold_out": true,
    "sort_order": 5,
    "picture": null,
    "sold_out_options": {}
@@ -108,7 +108,7 @@
    "price_aed": 35.5,
    "image_path": "Classic Bracelet/Celestial Blue Bracelet 08cf29.webp",
    "image_url": null,
-   "sold_out": false,
+   "sold_out": true,
    "sort_order": 7,
    "picture": null,
    "sold_out_options": {}
@@ -188,7 +188,7 @@
    "price_aed": 55.5,
    "image_path": "Premium Bracelet/Ocean Muse Bracelet 709d3c.webp",
    "image_url": null,
-   "sold_out": true,
+   "sold_out": false,
    "sort_order": 5,
    "picture": null,
    "sold_out_options": {}
@@ -284,7 +284,7 @@
    "price_aed": 55.5,
    "image_path": "Premium Bracelet/Tropical Crush Bracelet 7a8bb8.webp",
    "image_url": null,
-   "sold_out": false,
+   "sold_out": true,
    "sort_order": 11,
    "picture": null,
    "sold_out_options": {}
@@ -316,7 +316,7 @@
    "price_aed": 10,
    "image_path": "Keychains/Gold Keychain.png",
    "image_url": null,
-   "sold_out": false,
+   "sold_out": true,
    "sort_order": 10,
    "picture": null,
    "sold_out_options": {}
@@ -332,7 +332,7 @@
    "price_aed": 10,
    "image_path": "Keychains/Silver Keychain.png",
    "image_url": null,
-   "sold_out": false,
+   "sold_out": true,
    "sort_order": 20,
    "picture": null,
    "sold_out_options": {}
@@ -2142,7 +2142,7 @@
    "price_aed": 16.99,
    "image_path": "Dangling Links/Dangling_Silver_Links (18).png",
    "image_url": null,
-   "sold_out": false,
+   "sold_out": true,
    "sort_order": 170,
    "picture": {
     "h": 625,
@@ -2238,7 +2238,7 @@
    "price_aed": 16.99,
    "image_path": "Dangling Links/Dangling_Silver_Links (22).png",
    "image_url": null,
-   "sold_out": false,
+   "sold_out": true,
    "sort_order": 210,
    "picture": {
     "h": 507,
@@ -2286,7 +2286,7 @@
    "price_aed": 16.99,
    "image_path": "Dangling Links/Dangling_Silver_Links (24).png",
    "image_url": null,
-   "sold_out": true,
+   "sold_out": false,
    "sort_order": 230,
    "picture": {
     "h": 502,
@@ -2334,7 +2334,7 @@
    "price_aed": 16.99,
    "image_path": "Dangling Links/Dangling_Silver_Links (26).png",
    "image_url": null,
-   "sold_out": true,
+   "sold_out": false,
    "sort_order": 250,
    "picture": {
     "h": 411,
@@ -2430,7 +2430,7 @@
    "price_aed": 16.99,
    "image_path": "Dangling Links/Dangling_Silver_Links (30).png",
    "image_url": null,
-   "sold_out": true,
+   "sold_out": false,
    "sort_order": 290,
    "picture": {
     "h": 553,
@@ -2478,7 +2478,7 @@
    "price_aed": 16.99,
    "image_path": "Dangling Links/Dangling_Silver_Links (32).png",
    "image_url": null,
-   "sold_out": true,
+   "sold_out": false,
    "sort_order": 310,
    "picture": {
     "h": 591,
@@ -3596,7 +3596,7 @@
    "price_aed": 4.5,
    "image_path": "Letter Links/letter_Letters Gold (1).png",
    "image_url": null,
-   "sold_out": true,
+   "sold_out": false,
    "sort_order": 10,
    "picture": {
     "h": 190,

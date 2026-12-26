@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from 'react';
+import { spotifyCodeUrl, spotifyLink } from '@/lib/spotifyCharm';
 import { thumbUrl } from '../charmEditor/stripImages';
 import { api, Note, chip, money, useCanEdit, whatsappLink } from './adminUi';
 import CustomerPhoto, { type OrderPhoto } from './CustomerPhoto';
@@ -42,7 +43,8 @@ const statusOf = (id: string) => STATUSES.find(s => s.id === id) ?? { id, label:
 const PAYMENT: Record<string, string> = { ziina: 'Ziina (card)', cod: 'Cash on Delivery', bank: 'Bank Transfer' };
 
 type RawPhoto = { path?: string; crop?: OrderPhoto['crop'] };
-type RawLine = { name?: string; qty?: number; file?: string; unit_price_aed?: number; photo?: RawPhoto };
+type RawSong = { track?: string; song?: string; artist?: string; colour?: string; ink?: string };
+type RawLine = { name?: string; qty?: number; file?: string; unit_price_aed?: number; photo?: RawPhoto; spotify?: RawSong };
 type RawItems = { charms?: RawLine[]; photos?: (RawPhoto & { slot?: number; name?: string })[] } | RawLine[] | null;
 
 /** The products in an order, whichever site it came from. */
@@ -59,6 +61,24 @@ function photosOf(order: Order): OrderPhoto[] {
     ? raw.map(l => ({ ...l.photo, name: l.name }))
     : (raw?.photos ?? []).map(p => ({ ...p, name: `${p.name ?? 'Photo charm'}, spot ${(p.slot ?? 0) + 1}` }));
   return found.flatMap(p => (typeof p.path === 'string' && p.crop ? [{ path: p.path, crop: p.crop, name: p.name }] : []));
+}
+
+/** The songs in an order's Spotify charms (main site), with what's needed to make each one. */
+function songsOf(order: Order) {
+  const raw = order.items as RawItems;
+  if (!Array.isArray(raw)) return [];
+  return raw.flatMap(l => {
+    const s = l.spotify;
+    if (!s || typeof s.track !== 'string' || !/^[A-Za-z0-9]{22}$/.test(s.track)) return [];
+    const colour = typeof s.colour === 'string' && /^#[0-9a-f]{6}$/i.test(s.colour) ? s.colour : '#1c2b4b';
+    const track = s.track;
+    return [{
+      charm: String(l.name ?? '').replace(/\s*\(.*\)$/, ''), qty: Number(l.qty) || 1,
+      song: String(s.song ?? ''), artist: String(s.artist ?? ''), colour,
+      link: spotifyLink({ track }),
+      code: spotifyCodeUrl({ track, colour, ink: s.ink === '#ffffff' || s.ink === '#000000' ? s.ink : '#ffffff' }),
+    }];
+  });
 }
 
 /** The message typed in the WhatsApp chat (with the customer's first name), ready to send. */
@@ -172,6 +192,7 @@ export default function OrdersTab() {
 function OrderDetails({ order: o, deleting, onDelete }: { order: Order; deleting: boolean; onDelete: (() => void) | null }) {
   const lines = linesOf(o);
   const photos = photosOf(o);
+  const songs = songsOf(o);
   return (
     <div className="border-t border-navy/10 px-4 py-3 grid md:grid-cols-2 gap-4 text-sm text-navy">
       <div className="space-y-1">
@@ -208,6 +229,23 @@ function OrderDetails({ order: o, deleting, onDelete }: { order: Order; deleting
           <div className="mt-3 space-y-2">
             <p className="font-bold">Customer photo{photos.length === 1 ? '' : 's'}</p>
             {photos.map((p, i) => <CustomerPhoto key={i} photo={p} fileName={`order-${o.order_number}-photo-${i + 1}`} />)}
+          </div>
+        )}
+        {songs.length > 0 && (
+          <div className="mt-3 space-y-3">
+            <p className="font-bold">Spotify song{songs.length === 1 ? '' : 's'}</p>
+            {songs.map((s, i) => (
+              <div key={i} className="space-y-1.5">
+                {/* eslint-disable-next-line @next/next/no-img-element -- Spotify's code picture */}
+                <img src={s.code} alt={`Spotify code for ${s.song}`} loading="lazy" className="w-full max-w-xs rounded-lg" />
+                <p><b>{s.song}</b> by {s.artist}{s.qty > 1 ? ` (${s.qty} ×)` : ''} <span className="text-navy/60">· {s.charm}</span></p>
+                <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                  <a className="underline underline-offset-2 hover:text-navy/70" href={s.link} target="_blank" rel="noopener noreferrer">Open the song</a>
+                  <a className="underline underline-offset-2 hover:text-navy/70" href={s.code} target="_blank" rel="noopener noreferrer">Code picture</a>
+                  <span className="inline-flex items-center gap-1.5 tabular-nums"><span className="w-3.5 h-3.5 rounded-full ring-1 ring-navy/20" style={{ background: s.colour }} />{s.colour}</span>
+                </p>
+              </div>
+            ))}
           </div>
         )}
         <div className="mt-3 pt-2 border-t border-dashed border-navy/20 space-y-0.5 tabular-nums">

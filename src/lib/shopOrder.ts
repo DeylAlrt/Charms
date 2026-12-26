@@ -7,6 +7,7 @@ import { photoKindOf, readCharmPhoto, type CharmPhoto } from './photoCharms';
 import { checkMinSpend, type Discount, type NewOrder } from './orderStore';
 import { BRACELET_SIZES, BRACELET_SIZE_INFO, type BraceletSize } from '@/components/charmEditor/braceletSizes';
 import { necklacePicture, necklaceText, readNecklaceChoice, type NecklaceChoice } from './necklace';
+import { isSpotifySection, readSpotifyChoice, spotifyCodeUrl, spotifyLink, spotifyText, type SpotifyChoice } from './spotifyCharm';
 
 /**
  * A main site cart order (navilleracharms.com, Js_Folder/cart.js),
@@ -33,8 +34,9 @@ const round2 = (n: number) => Math.round(n * 100) / 100;
  * `free`: a Classic link given free by the bundle offer (priced 0). `photo`: the customer's photo, for a photo charm.
  * `size`: the size of a pre-made bracelet (the same price in every size).
  * `necklace`: a necklace's chain, flower and letter (the same price for each).
+ * `spotify`: a Spotify charm's song (spotifyCharm.ts).
  */
-type PricedLine = { label: string; section: string; file: string; price: number; qty: number; free?: boolean; photo?: CharmPhoto; size?: BraceletSize; necklace?: NecklaceChoice };
+type PricedLine = { label: string; section: string; file: string; price: number; qty: number; free?: boolean; photo?: CharmPhoto; size?: BraceletSize; necklace?: NecklaceChoice; spotify?: SpotifyChoice };
 
 /** "Medium, 18 links" */
 const sizeText = (size: BraceletSize) => `${BRACELET_SIZE_INFO[size].label}, ${BRACELET_SIZES[size]} links`;
@@ -92,14 +94,16 @@ export function readShopOrder(body: Record<string, unknown>, promo: Discount | n
     }
     // A necklace comes with a chain, flower and letter, each of which can be sold out (each combination is its own cart line)
     const necklace = entry.category === 'necklaces' ? readNecklaceChoice(it?.necklace, entry.label, entry.soldOutOptions) : undefined;
-    cartLines.push({ ...entry, qty, photo, size, necklace });
+    // A Spotify charm comes with its song (each song is its own cart line)
+    const spotify = isSpotifySection(entry.section) ? readSpotifyChoice(it?.spotify, entry.label) : undefined;
+    cartLines.push({ ...entry, qty, photo, size, necklace, spotify });
   }
 
   // Bundle offer (linkBundle.ts): free Classic links get their own line at 0 AED
-  const keyOf = (l: PricedLine) => `${l.section}::${l.file}${l.size ? `::${l.size}` : ''}${l.necklace ? `::${l.necklace.chain}-${l.necklace.flower}-${l.necklace.letter}` : ''}`;
+  const keyOf = (l: PricedLine) => `${l.section}::${l.file}${l.size ? `::${l.size}` : ''}${l.necklace ? `::${l.necklace.chain}-${l.necklace.flower}-${l.necklace.letter}` : ''}${l.spotify ? `::spotify:${l.spotify.track}` : ''}`;
   const bundle = workOutBundle(cartLines.map(l => ({ key: keyOf(l), group: l.group, price: l.price, qty: l.qty })));
-  const lines: PricedLine[] = cartLines.flatMap(({ label, section, file, price, qty, photo, size, necklace }) => {
-    const l = { label, section, file, price, qty, ...(photo ? { photo } : {}), ...(size ? { size } : {}), ...(necklace ? { necklace } : {}) };
+  const lines: PricedLine[] = cartLines.flatMap(({ label, section, file, price, qty, photo, size, necklace, spotify }) => {
+    const l = { label, section, file, price, qty, ...(photo ? { photo } : {}), ...(size ? { size } : {}), ...(necklace ? { necklace } : {}), ...(spotify ? { spotify } : {}) };
     const free = bundle.freeQty.get(keyOf(l)) ?? 0;
     return [
       ...(qty > free ? [{ ...l, qty: qty - free }] : []),
@@ -141,13 +145,15 @@ function buildItemsHtml(order: ShopOrder): string {
     <tr><td style="padding:0 0 10px;">
       <table style="width:100%; border-collapse:collapse; background:#f7f9fc; border-radius:12px; overflow:hidden;">
         <tr>
-          <td style="width:72px; padding:12px;"><img src="${l.necklace ? necklacePicture(l.necklace) : IMAGE_URL(l.file)}" alt="${escapeHtml(l.label)}" width="60" height="60" style="width:60px;height:60px;object-fit:contain;border-radius:8px;background:#ffffff;display:block;"></td>
+          <td style="width:72px; padding:12px;"><img src="${l.necklace ? necklacePicture(l.necklace) : l.spotify ? spotifyCodeUrl(l.spotify) : IMAGE_URL(l.file)}" alt="${escapeHtml(l.label)}" width="60" height="60" style="width:60px;height:60px;object-fit:contain;border-radius:8px;background:#ffffff;display:block;"></td>
           <td style="padding:12px 12px 12px 0; font-family:Arial,sans-serif; color:#1a2a44;">
             <div style="font-size:16px; font-weight:bold;">${escapeHtml(l.label)}</div>
             <div style="font-size:12px; color:#6b7a90; margin-top:2px;">${escapeHtml(l.section)}${l.free ? ' &middot; <span style="color:#2e7d4f; font-weight:bold;">FREE with the bundle offer</span>' : ''}</div>
             ${l.size ? `<div style="font-size:13px; color:#1a2a44; font-weight:bold; margin-top:4px;">Size: ${escapeHtml(BRACELET_SIZE_INFO[l.size].label)} &middot; ${BRACELET_SIZES[l.size]} links &middot; wrist ${escapeHtml(BRACELET_SIZE_INFO[l.size].wrist)}</div>` : ''}
             ${l.necklace ? `<div style="font-size:13px; color:#1a2a44; font-weight:bold; margin-top:4px;">${escapeHtml(necklaceText(l.necklace).replace(/, /g, ' · '))}</div>` : ''}
             ${l.photo ? '<div style="font-size:12px; color:#2d79ba; font-weight:bold; margin-top:2px;">With a photo</div>' : ''}
+            ${l.spotify ? `<div style="font-size:13px; color:#1a2a44; font-weight:bold; margin-top:4px;">Song: ${escapeHtml(spotifyText(l.spotify))}</div>
+            <div style="font-size:12px; margin-top:2px;"><a href="${spotifyLink(l.spotify)}" style="color:#2d79ba;">Open the song</a> &middot; <a href="${spotifyCodeUrl(l.spotify)}" style="color:#2d79ba;">Spotify code picture</a> &middot; colour ${l.spotify.colour}</div>` : ''}
             <div style="font-size:13px; margin-top:6px;">Qty: ${l.qty} &middot; ${l.free ? 'free' : `${l.price.toFixed(2)} AED each`}</div>
           </td>
           <td style="padding:12px; font-family:Arial,sans-serif; font-size:15px; font-weight:bold; color:${l.free ? '#2e7d4f' : '#1a2a44'}; text-align:right; white-space:nowrap; vertical-align:middle;">${(l.price * l.qty).toFixed(2)} AED</td>
@@ -218,12 +224,13 @@ export function shopRecord(
       delivery_option: order.deliveryOptionId,
       delivery_text: order.meetupPlace,
       items: order.lines.map(l => ({
-        // The size (or the necklace's choices) is in the name, so the admin panel and the customer's pages show it as it is
-        name: l.free ? `${l.label} (free with the bundle offer)` : l.size ? `${l.label} (${sizeText(l.size)})` : l.necklace ? `${l.label} (${necklaceText(l.necklace)})` : l.label,
+        // The size (or the necklace's choices, or the song) is in the name, so the admin panel and the customer's pages show it as it is
+        name: l.free ? `${l.label} (free with the bundle offer)` : l.size ? `${l.label} (${sizeText(l.size)})` : l.necklace ? `${l.label} (${necklaceText(l.necklace)})` : l.spotify ? `${l.label} (${spotifyText(l.spotify)})` : l.label,
         section: l.section, file: l.file, qty: l.qty, unit_price_aed: l.price,
         ...(l.photo ? { photo: l.photo } : {}),
         ...(l.size ? { size: l.size } : {}),
         ...(l.necklace ? { necklace: l.necklace } : {}),
+        ...(l.spotify ? { spotify: { ...l.spotify, link: spotifyLink(l.spotify) } } : {}),
       })),
       discount_code: order.code || undefined,
       subtotal_aed: order.itemsTotal,

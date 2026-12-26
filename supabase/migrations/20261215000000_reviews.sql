@@ -13,9 +13,6 @@
 --   photos/<random>.jpg            a photo instead of a clip
 --   avatars/<random>.jpg           the customer's profile picture
 -- (the admin panel turns every picture into a JPEG before uploading it)
---
--- Run once in the Supabase dashboard → SQL Editor → New query → paste → Run.
--- ============================================================
 
 create table public.reviews (
   id uuid primary key default gen_random_uuid(),

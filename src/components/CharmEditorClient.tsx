@@ -126,10 +126,10 @@ export default function CharmEditorClient({ products }: Props) {
       <SpotifySheet
         charm={songFor?.charm ?? null}
         onClose={() => setSongFor(null)}
-        onDone={(charm, pictures) => {
+        onDone={charm => {
           const index = songFor?.index ?? null;
           setSongFor(null);
-          bracelet.addSpotify(charm, pictures, index ?? undefined);
+          bracelet.addSpotify(charm, index ?? undefined);
           setSelectedIndex(null);
         }}
       />

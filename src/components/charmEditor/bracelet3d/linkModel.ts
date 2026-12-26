@@ -20,9 +20,10 @@ const smooth = (a: number, b: number, x: number) => {
  * A box with rounded edges (a different roundness in each direction, so the top and bottom
  * rails can be rolled while the sides stay crisp). Each point also says how much of the charm
  * photo shows there (the front, wrapping over the rails) and how much is the stamped back plate.
+ * `hx` is its half-width: a wider one is a charm that takes two spots (a Spotify charm).
  */
-export function linkMesh(): Mesh {
-  const { hx, hy, hz, rad, seg } = LINK;
+export function linkMesh(hx: number = LINK.hx): Mesh {
+  const { hy, hz, rad, seg } = LINK;
   const h = [hx, hy, hz];
   const coords = (hh: number, r: number) => {
     const inner = hh - r, band: number[] = [];

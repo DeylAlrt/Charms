@@ -178,10 +178,10 @@ export function useBracelet() {
     if (dropped > 0) showNotice(`The watch takes ${WATCH_LINKS} spots, so ${dropped} charm${dropped === 1 ? '' : 's'} didn't fit and ${dropped === 1 ? 'was' : 'were'} taken off.`);
   };
 
-  /** Puts a Spotify charm (with its two half pictures for the 3D view) in the
+  /** Puts a Spotify charm in the
    *  first two empty spots side by side - or, given `at`, in that spot and the
    *  one next to it, replacing what's there. */
-  const addSpotify = (charm: Charm, pictures: [string, string], at?: number) => {
+  const addSpotify = (charm: Charm, at?: number) => {
     let next = bracelet;
     let left: number | null;
     if (at === undefined) {
@@ -195,7 +195,7 @@ export function useBracelet() {
       if (left !== null) next = emptyPairAt(emptyPairAt(next, left, empty), left + 1, empty);
     }
     if (left === null) { showNotice(NO_ROOM_FOR_SONG); return; }
-    const [a, b] = makeHalves(charm, pictures);
+    const [a, b] = makeHalves(charm);
     const placed = next.map((item, i) => (i === left ? a : i === left! + 1 ? b : item));
     setBracelet(dropBrokenPairs(placed, empty));
   };

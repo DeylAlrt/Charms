@@ -35,9 +35,9 @@ export type SpotifyPick = {
 };
 
 /** A Spotify charm half saved with the design (sessionStorage) that still has everything it needs. */
-export function isSavedSpotify(item: { spotify?: SpotifyPick; pairId?: string; half?: 0 | 1; img?: string }): boolean {
+export function isSavedSpotify(item: { spotify?: SpotifyPick; pairId?: string; half?: 0 | 1 }): boolean {
   const s = item.spotify;
-  return !!s && !!item.pairId && (item.half === 0 || item.half === 1) && typeof item.img === 'string'
+  return !!s && !!item.pairId && (item.half === 0 || item.half === 1)
     && /^[A-Za-z0-9]{22}$/.test(s.track) && /^#[0-9a-f]{6}$/i.test(s.colour) && (s.ink === '#ffffff' || s.ink === '#000000')
     && !!s.song && !!s.artist && Array.isArray(s.bars) && s.bars.length === BARS;
 }
@@ -48,9 +48,10 @@ export const spotifyMetalOf = (nameOrFile: string): SpotifyMetal => frameMetalOf
 /** The pictures' size: the frame pictures are this wide; the panel sits behind both frames' windows. */
 export const SPOTIFY_SIZE: [number, number] = [1000, 474];
 export const SPOTIFY_PANEL: [number, number, number, number] = [81.5, 76.2, 944.3, 346.6];
-export const SPOTIFY_FRAMES: Record<SpotifyMetal, { src: string; metal: string; h: number }> = {
-  gold: { src: '/spotify-charm/frame-gold.webp', metal: '/spotify-charm/metal-gold.png', h: 474 },
-  silver: { src: '/spotify-charm/frame-silver.webp', metal: '/spotify-charm/metal-silver.png', h: 467 },
+/** `link`: the metal's own box in the picture (left, top, right, bottom), without its shadow. */
+export const SPOTIFY_FRAMES: Record<SpotifyMetal, { src: string; metal: string; h: number; link: [number, number, number, number] }> = {
+  gold: { src: '/spotify-charm/frame-gold.webp', metal: '/spotify-charm/metal-gold.png', h: 474, link: [30, 2, 998, 436] },
+  silver: { src: '/spotify-charm/frame-silver.webp', metal: '/spotify-charm/metal-silver.png', h: 467, link: [40, 2, 998, 432] },
 };
 
 /** Spotify's logo, as its code pictures draw it (60 × 60 at 20, 20 in a 400 × 100 code). */
@@ -181,16 +182,22 @@ export function fetchSpotifySong(id: string): Promise<SpotifySong> {
 // -----------------------------------------------------------------
 
 /**
- * The finished charm cut in two: the left and right halves, one per spot
- * (data URLs). The 3D view puts each half on its own link.
+ * The whole charm's face for the 3D view: frame, panel and code, cut to the
+ * metal's own box (no shadow). The 3D view wraps it round one wide link that
+ * takes two spots, like the real charm. 1024 × 512, as WebGL 1 needs.
  */
-export async function spotifyHalves(metal: SpotifyMetal, pick: Pick<SpotifyPick, 'colour' | 'ink' | 'bars'>): Promise<[string, string]> {
-  const W = 640, k = W / SPOTIFY_SIZE[0], H = Math.round(SPOTIFY_SIZE[1] * k);
+export async function spotifyFace(metal: SpotifyMetal, pick: Pick<SpotifyPick, 'colour' | 'ink' | 'bars'>): Promise<HTMLCanvasElement> {
+  const frame = SPOTIFY_FRAMES[metal];
+  const [x0, y0, x1, y1] = frame.link;
   const canvas = document.createElement('canvas');
-  canvas.width = W;
-  canvas.height = H;
+  canvas.width = 1024;
+  canvas.height = 512;
   const ctx = canvas.getContext('2d')!;
-  const [l, t, r, b] = SPOTIFY_PANEL.map(n => n * k);
+  ctx.imageSmoothingQuality = 'high';
+  // Draw in the picture's own units (1000 wide)
+  ctx.scale(canvas.width / (x1 - x0), canvas.height / (y1 - y0));
+  ctx.translate(-x0, -y0);
+  const [l, t, r, b] = SPOTIFY_PANEL;
   ctx.fillStyle = pick.colour;
   ctx.fillRect(l, t, r - l, b - t);
   // The code fills the panel's width, in the middle
@@ -209,14 +216,6 @@ export async function spotifyHalves(metal: SpotifyMetal, pick: Pick<SpotifyPick,
     ctx.fill();
   });
   ctx.restore();
-  const frame = SPOTIFY_FRAMES[metal];
-  ctx.drawImage(await loadImage(frame.src), 0, 0, W, frame.h * k);
-  const half = (x: number) => {
-    const c = document.createElement('canvas');
-    c.width = W / 2;
-    c.height = H;
-    c.getContext('2d')!.drawImage(canvas, x, 0, W / 2, H, 0, 0, W / 2, H);
-    return c.toDataURL('image/webp', 0.85);
-  };
-  return [half(0), half(W / 2)];
+  ctx.drawImage(await loadImage(frame.src), 0, 0, SPOTIFY_SIZE[0], frame.h);
+  return canvas;
 }

@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { getPrice, type Charm } from '../charmEditorUtils';
 import {
-  SPOTIFY_DOTS, SPOTIFY_FRAMES, SPOTIFY_SIZE, fetchSpotifySong, readSpotifyLink, spotifyHalves, spotifyMetalOf,
+  SPOTIFY_DOTS, SPOTIFY_FRAMES, SPOTIFY_SIZE, fetchSpotifySong, readSpotifyLink, spotifyMetalOf,
   type SpotifyPick, type SpotifySong,
 } from './spotify';
 import { PANEL_BOX, SpotifyCode } from './SpotifyCharm';
@@ -41,8 +41,8 @@ export default function SpotifySheet({ charm, onClose, onDone }: {
   /** The Spotify charm being made (null: closed). */
   charm: Charm | null;
   onClose: () => void;
-  /** The charm with its song, and its two halves' pictures for the 3D view. */
-  onDone: (charm: Charm, pictures: [string, string]) => void;
+  /** The charm with its song. */
+  onDone: (charm: Charm) => void;
 }) {
   const metal = charm ? spotifyMetalOf(`${charm.displayName ?? ''} ${charm.filename}`) : 'silver';
 
@@ -188,7 +188,7 @@ export default function SpotifySheet({ charm, onClose, onDone }: {
     }
   };
 
-  const add = async () => {
+  const add = () => {
     if (busy) return;
     if (!song) {
       const read = readSpotifyLink(link);
@@ -202,14 +202,8 @@ export default function SpotifySheet({ charm, onClose, onDone }: {
     if (!artistName) { artistInput.current?.focus(); return showMsg("Please type the artist's name.", 'add', artistInput.current); }
     setBusy(true);
     showMsg('', 'add');
-    try {
-      const pick: SpotifyPick = { track: song.id, song: songName, artist: artistName, colour: song.colour, ink: song.ink, cover: song.cover, bars: song.bars };
-      const pictures = await spotifyHalves(metal, pick);
-      leave(() => onDone({ ...charm, spotify: pick }, pictures));
-    } catch {
-      setBusy(false);
-      showMsg('Something went wrong. Please try again.', 'add');
-    }
+    const pick: SpotifyPick = { track: song.id, song: songName, artist: artistName, colour: song.colour, ink: song.ink, cover: song.cover, bars: song.bars };
+    leave(() => onDone({ ...charm, spotify: pick }));
   };
 
   const price = getPrice(charm.filename);

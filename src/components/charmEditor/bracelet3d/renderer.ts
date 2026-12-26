@@ -3,6 +3,7 @@ import { LINK_W, getStripPicture } from '../stripImages';
 import { attachedLinkFile, isWatchPart, WATCH_FACE_LINKS } from '../watches';
 import { HANGING_SCALE, LUG_OVERLAP, meetingSides, watchLayout } from '../StripLinks';
 import { twinPairsOn } from '../twinChains';
+import { spotifyFace, spotifyMetalOf, type SpotifyMetal, type SpotifyPick } from '../spotify';
 import { STRIP_WINDOW, frameMetalOf, photoKindOf } from '@/lib/photoCharms';
 import { CHAIN_LINK, LINK, LINK_BULGE, chainLinkMesh, linkMesh, stampCanvas, type Mesh } from './linkModel';
 import { CHAIN_VS, CUTOUT_FS, CUTOUT_VS, LINK_VS, METAL_FS, SHADOW_FS } from './shaders';
@@ -81,9 +82,12 @@ type Hanging = {
   edges?: { l: number; r: number };
 };
 type Picture = { face: WebGLTexture; metal: Vec3; hang?: Hanging };
-type Spot = Picture & { shift: number; flip: boolean };
+/** `under`: covered by a charm that takes two spots, so not drawn on its own. */
+type Spot = Picture & { shift: number; flip: boolean; under?: boolean };
 type Scene = {
   spots: Spot[];
+  /** Spotify charms: one wide link each, centred between its two spots (`centre` in spots). */
+  wides: { face: WebGLTexture; metal: Vec3; centre: number }[];
   R: number;
   watch: { tex: WebGLTexture; faceW: number; h: number; middle: number; centre: number } | null;
   chains: { metal: Vec3; mats: Mat4[] }[];
@@ -115,12 +119,13 @@ export class BraceletRenderer {
   private gl: WebGLRenderingContext;
   private aniso: EXT_texture_filter_anisotropic | null;
   private progs: Record<'link' | 'chain' | 'cutout' | 'shadow', { p: WebGLProgram; u: Record<string, WebGLUniformLocation | null>; a: Record<string, number> }>;
-  private meshes: Record<'link' | 'chain', { P: WebGLBuffer; N: WebGLBuffer; U?: WebGLBuffer; M?: WebGLBuffer; I: WebGLBuffer; count: number }>;
+  private meshes: Record<'link' | 'wide' | 'chain', { P: WebGLBuffer; N: WebGLBuffer; U?: WebGLBuffer; M?: WebGLBuffer; I: WebGLBuffer; count: number }>;
   private quad: WebGLBuffer;
   private stamp: WebGLTexture;
   private images = new Map<string, Promise<HTMLImageElement>>();
   private pictures = new Map<string, Promise<Picture>>();
   private watchFaces = new Map<string, WebGLTexture>();
+  private spotifyFaces = new Map<string, Promise<WebGLTexture>>();
   private scene: Scene | null = null;
   private build = 0;
 
@@ -144,7 +149,7 @@ export class BraceletRenderer {
       cutout: this.program(CUTOUT_VS, CUTOUT_FS),
       shadow: this.program(CUTOUT_VS, SHADOW_FS),
     };
-    this.meshes = { link: this.upload(linkMesh()), chain: this.upload(chainLinkMesh()) };
+    this.meshes = { link: this.upload(linkMesh()), wide: this.upload(linkMesh(1)), chain: this.upload(chainLinkMesh()) };
     this.quad = this.buffer(new Float32Array([0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1]));
     this.stamp = this.texture(stampCanvas());
 
@@ -184,14 +189,24 @@ export class BraceletRenderer {
   private async makeScene(slots: (Charm | undefined)[]): Promise<Scene> {
     const n = slots.length;
     const base = slots.find(c => c?.isPlaceholder)?.filename ?? 'Plain Links/Silver_Plain_Charm.png';
-    const pictures = await Promise.all(slots.map(c => {
-      if (!c) return this.picture(base);
+    // A Spotify charm is one wide link across its two spots (side by side, left half first), like the real charm
+    const songs: { at: number; metal: SpotifyMetal; pick: SpotifyPick }[] = [];
+    slots.forEach((c, i) => {
+      const next = slots[i + 1];
+      if (c?.spotify && c.half === 0 && next?.pairId === c.pairId && next?.half === 1) songs.push({ at: i, metal: spotifyMetalOf(c.filename), pick: c.spotify });
+    });
+    const under = new Set(songs.flatMap(s => [s.at, s.at + 1]));
+    const wides: Scene['wides'] = await Promise.all(songs.map(async s => ({
+      face: await this.spotifyTexture(s.metal, s.pick), metal: s.metal === 'gold' ? GOLD : SILVER, centre: s.at + 0.5,
+    })));
+    const pictures = await Promise.all(slots.map((c, i) => {
+      if (!c || under.has(i)) return this.picture(base);
       if (isWatchPart(c)) return this.picture(attachedLinkFile(c.filename));
       // A photo charm shows the customer's photo in its window (a locket shows closed, as in the flat view)
       const photo = c.photo && photoKindOf(c.category) === 'frame' ? c.photo.preview : undefined;
       return this.picture(c.filename, c.half, c.img, photo);
     }));
-    const spots: Spot[] = pictures.map(p => ({ ...p, shift: 0, flip: false }));
+    const spots: Spot[] = pictures.map((p, i) => ({ ...p, shift: 0, flip: false, under: under.has(i) }));
 
     // The links meet towards the inside, so small V-shaped gaps open at the front, as on the real bracelet
     const R = 0.5 / Math.tan(Math.PI / n) + LINK.hz * 0.7;
@@ -239,7 +254,19 @@ export class BraceletRenderer {
       const px = faceW / (pic.faceRight - pic.faceLeft);
       watch = { tex, faceW, h: pic.h * px, middle: pic.linkMiddle * px, centre: faceStart + WATCH_FACE_LINKS / 2 - 0.5 };
     }
-    return { spots, R, watch, chains };
+    return { spots, wides, R, watch, chains };
+  }
+
+  /** A Spotify charm's face (frame, panel and code), made once per song and metal. */
+  private spotifyTexture(metal: SpotifyMetal, pick: SpotifyPick): Promise<WebGLTexture> {
+    const key = `${metal}#${pick.track}#${pick.colour}#${pick.ink}`;
+    let t = this.spotifyFaces.get(key);
+    if (!t) {
+      t = spotifyFace(metal, pick).then(canvas => this.texture(canvas));
+      t.catch(() => this.spotifyFaces.delete(key)); // a failed try can be tried again
+      this.spotifyFaces.set(key, t);
+    }
+    return t;
   }
 
   /** The face texture, metal colour and hanging part for one charm (cached). */
@@ -400,7 +427,7 @@ export class BraceletRenderer {
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     const scene = this.scene;
     if (!scene || !W || !H) return;
-    const { spots, R, watch, chains } = scene;
+    const { spots, wides, R, watch, chains } = scene;
     const n = spots.length, step = (2 * Math.PI) / n;
 
     // Frame the whole ring (and what hangs from it) whatever the screen shape
@@ -426,24 +453,36 @@ export class BraceletRenderer {
     gl.depthMask(true); gl.disable(gl.BLEND);
 
     // The links
-    const lp = progs.link, lm = meshes.link;
+    const lp = progs.link;
     gl.useProgram(lp.p);
     gl.uniformMatrix4fv(lp.u.uViewProj, false, vp);
     gl.uniform3fv(lp.u.uCam, eye);
     gl.uniform1f(lp.u.uBend, 1 / R);
     gl.uniform1i(lp.u.uTex, 0);
     gl.uniform1i(lp.u.uBack, 1);
-    this.attrib(lp, 'aPos', lm.P, 3); this.attrib(lp, 'aNor', lm.N, 3);
-    this.attrib(lp, 'aUv', lm.U, 2); this.attrib(lp, 'aMask', lm.M, 2);
-    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, lm.I);
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this.stamp);
     gl.activeTexture(gl.TEXTURE0);
-    spots.forEach((s, i) => {
-      gl.uniformMatrix4fv(lp.u.uModel, false, M4.mul(M4.ry(view.angle + i * step), M4.t(0, 0, R)));
-      gl.uniform3fv(lp.u.uMetal, s.metal);
-      gl.bindTexture(gl.TEXTURE_2D, s.face);
-      gl.drawElements(gl.TRIANGLES, lm.count, gl.UNSIGNED_SHORT, 0);
-    });
+    const bindMesh = (m: typeof meshes.link) => {
+      this.attrib(lp, 'aPos', m.P, 3); this.attrib(lp, 'aNor', m.N, 3);
+      this.attrib(lp, 'aUv', m.U, 2); this.attrib(lp, 'aMask', m.M, 2);
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, m.I);
+    };
+    const drawLink = (m: typeof meshes.link, at: number, metal: Vec3, face: WebGLTexture) => {
+      gl.uniformMatrix4fv(lp.u.uModel, false, M4.mul(M4.ry(view.angle + at * step), M4.t(0, 0, R)));
+      gl.uniform3fv(lp.u.uMetal, metal);
+      gl.bindTexture(gl.TEXTURE_2D, face);
+      gl.drawElements(gl.TRIANGLES, m.count, gl.UNSIGNED_SHORT, 0);
+    };
+    bindMesh(meshes.link);
+    gl.uniform1f(lp.u.uSx, 1); gl.uniform1f(lp.u.uHx, LINK.hx); gl.uniform1f(lp.u.uBackSx, 1);
+    spots.forEach((s, i) => { if (!s.under) drawLink(meshes.link, i, s.metal, s.face); });
+    if (wides.length) {
+      // From the left edge of its first spot's link to the right edge of its second's (the wide mesh is 2 wide)
+      const hx = (step * R + 1) / 2;
+      bindMesh(meshes.wide);
+      gl.uniform1f(lp.u.uSx, hx); gl.uniform1f(lp.u.uHx, hx); gl.uniform1f(lp.u.uBackSx, 2 * hx);
+      for (const w of wides) drawLink(meshes.wide, w.centre, w.metal, w.face);
+    }
 
     // Twin chains
     if (chains.length) {

@@ -98,10 +98,10 @@ export function findPairSpots(bracelet: Charm[]): [number, number] | null {
   return null;
 }
 
-/** The two halves of a twin chain charm from the catalog, ready to place (a Spotify charm's with its own picture each). */
-export function makeHalves(charm: Charm, pictures?: [string, string]): [Charm, Charm] {
+/** The two halves of a twin chain charm (or a Spotify charm) from the catalog, ready to place. */
+export function makeHalves(charm: Charm): [Charm, Charm] {
   const pairId = newPairId();
-  const half = (h: 0 | 1): Charm => ({ ...charm, id: `${pairId}-${h}`, pairId, half: h, ...(pictures ? { img: pictures[h] } : {}) });
+  const half = (h: 0 | 1): Charm => ({ ...charm, id: `${pairId}-${h}`, pairId, half: h });
   return [half(0), half(1)];
 }
 

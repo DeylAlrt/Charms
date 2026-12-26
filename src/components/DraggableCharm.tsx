@@ -14,6 +14,14 @@ type DraggableCharmProps = {
   delay?: number;
 };
 
+/**
+ * A Spotify tile's width over its 2 columns: from the left edge of the tile in its
+ * first column to the right edge of the tile in its second, so it lines up with the
+ * tiles above and below. Half the 2 columns + half the gap (gap-2) + one tile
+ * (its picture plus p-2: 4rem, sm 4.5rem, md 5rem).
+ */
+const WIDE_TILE = 'mx-auto w-[calc(50%+4.25rem)] sm:w-[calc(50%+4.75rem)] md:w-[calc(50%+5.25rem)]';
+
 export default function DraggableCharm({ charm, onTap, onPress, delay = 0 }: DraggableCharmProps) {
   // A Spotify charm is a double charm (it takes 2 spots): a wide tile over 2 columns
   const spotify = isSpotifyCategory(charm.category);
@@ -27,20 +35,20 @@ export default function DraggableCharm({ charm, onTap, onPress, delay = 0 }: Dra
       type="button"
       onPointerDown={() => !isSoldOut && onPress?.(charm)}
       onClick={() => !isSoldOut && onTap?.(charm)}
-      className={`relative group ${spotify ? 'col-span-2' : ''} ${isSoldOut ? 'cursor-not-allowed' : 'cursor-pointer'} border-0 bg-transparent p-0`}
+      className={`relative group ${spotify ? 'col-span-2 justify-self-stretch' : ''} ${isSoldOut ? 'cursor-not-allowed' : 'cursor-pointer'} border-0 bg-transparent p-0`}
       style={{ touchAction: 'manipulation', WebkitTouchCallout: 'none', WebkitUserSelect: 'none', userSelect: 'none' }}
     >
       <div
         className={`
           relative overflow-hidden rounded-lg shadow-md flex flex-col items-center
-          p-2
+          p-2 ${spotify ? WIDE_TILE : ''}
           bg-white
           transition-[translate,scale,box-shadow] duration-200
           ${isSoldOut ? 'grayscale opacity-60' : 'group-hover:-translate-y-1 group-hover:shadow-lg group-active:scale-90'}
         `}
       >
         {spotify ? (
-          <span role="img" aria-label={isSoldOut ? `${charm.displayName} (sold out)` : charm.displayName} className="w-[7.5rem] sm:w-[8.5rem] md:w-[9.5rem] h-12 sm:h-14 md:h-16 flex items-center justify-center">
+          <span role="img" aria-label={isSoldOut ? `${charm.displayName} (sold out)` : charm.displayName} className="w-full h-12 sm:h-14 md:h-16 flex items-center justify-center">
             <SpotifyTile filename={charm.filename} delay={delay} className="w-[94%]" />
           </span>
         ) : (

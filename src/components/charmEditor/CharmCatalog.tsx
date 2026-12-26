@@ -247,7 +247,8 @@ export default function CharmCatalog({ onAddCharm }: CharmCatalogProps) {
         className="flex-1 bg-white overflow-y-auto rounded-lg shadow-md m-3 mt-2 p-6 flex flex-col touch-pan-y"
         style={{ touchAction: 'pan-y', overscrollBehavior: 'contain' }}
       >
-        <div className="grid grid-cols-4 sm:grid-cols-5 md:grid-cols-8 lg:grid-cols-10 xl:grid-cols-12 gap-2 justify-items-center">
+        {/* grid-flow-row-dense: a single charm moves up into the hole a wide Spotify tile leaves at the end of a row */}
+        <div className="grid grid-cols-4 sm:grid-cols-5 md:grid-cols-8 lg:grid-cols-10 xl:grid-cols-12 gap-2 justify-items-center grid-flow-row-dense">
           {/* DraggableCharm does nothing when a sold-out charm is tapped */}
           {filteredCharms.map((charm, i) => (
             <DraggableCharm key={charm.id} charm={charm} onTap={onAddCharm} onPress={c => preloadStripPicture(c.filename)} delay={i * 4.5} />

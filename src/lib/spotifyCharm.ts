@@ -51,9 +51,12 @@ export function readSpotifyChoice(value: unknown, label: string): SpotifyChoice 
 /** The song on Spotify. */
 export const spotifyLink = (choice: Pick<SpotifyChoice, 'track'>) => `https://open.spotify.com/track/${choice.track}`;
 
-/** Spotify's own picture of the song's code, in the charm's colours (a 640 wide PNG). */
-export const spotifyCodeUrl = (choice: Pick<SpotifyChoice, 'track' | 'colour' | 'ink'>) =>
-  `https://scannables.scdn.co/uri/plain/png/${choice.colour.slice(1)}/${choice.ink === '#ffffff' ? 'white' : 'black'}/640/spotify:track:${choice.track}`;
+/**
+ * Spotify's own picture of the song's code, in the charm's colours: a PNG
+ * (640 wide, or up to 2000 for printing; the code is 4:1) or an SVG (sharp at any size).
+ */
+export const spotifyCodeUrl = (choice: Pick<SpotifyChoice, 'track' | 'colour' | 'ink'>, width = 640, format: 'png' | 'svg' = 'png') =>
+  `https://scannables.scdn.co/uri/plain/${format}/${choice.colour.slice(1)}/${choice.ink === '#ffffff' ? 'white' : 'black'}/${width}/spotify:track:${choice.track}`;
 
 /** "Espresso by Sabrina Carpenter" */
 export const spotifyText = (choice: Pick<SpotifyChoice, 'song' | 'artist'>) => `${choice.song} by ${choice.artist}`;

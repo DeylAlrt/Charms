@@ -10,6 +10,7 @@ import Icon, { type IconName } from './Icon';
 import { bundleMessage } from '@/lib/linkBundle';
 import { photoFrameFor, photoKindOf } from '@/lib/photoCharms';
 import { PhotoCharmPicture } from './PhotoSheet';
+import { SpotifyCharmArt } from './SpotifyCharm';
 
 // 16px+ text on form fields keeps iOS Safari from zooming in when they're tapped.
 const LABEL = 'flex flex-col gap-1.5 text-base font-semibold text-gray-700';
@@ -113,8 +114,8 @@ function groupCartItems(bracelet: Charm[]) {
     // A twin chain is one item in the cart (sold as a pair), counted on its first half
     // A watch is one item too (it covers 6 spots), counted on its first part
     if (!item || item.half === 1 || (item.watchPart ?? 0) > 0) return;
-    // Every photo charm is its own line (its own photo)
-    const key = item.photo ? `photo:${item.id}` : item.filename;
+    // Every photo charm is its own line (its own photo), and every Spotify charm (its own song)
+    const key = item.photo ? `photo:${item.id}` : item.spotify ? `spotify:${item.pairId}` : item.filename;
     if (cartItems[key]) {
       cartItems[key].count++;
     } else {
@@ -169,17 +170,18 @@ export default function CartDrawer({ checkout, bracelet, subtotal, onDecrement, 
                 {bundleText && <BundleProgress text={bundleText} unlocked={bundle.unlocked} />}
                 {items.map(({ item, count }) => {
                   const free = bundle.freeQty.get(item.filename) ?? 0;
+                  const own = item.photo || item.spotify;   // one of a kind: its own line, taken off on its own
                   return (
-                  <div key={item.photo ? item.id : item.filename} className="relative flex items-center gap-4 p-4 rounded-2xl bg-sky-tint-light">
+                  <div key={own ? item.id : item.filename} className="cart-line-in relative flex items-center gap-4 p-4 rounded-2xl bg-sky-tint-light">
                     <button
-                      onClick={() => (item.photo ? onRemoveOne(item.id) : onRemoveAll(item.filename))}
+                      onClick={() => (own ? onRemoveOne(item.id) : onRemoveAll(item.filename))}
                       aria-label={`Remove ${item.displayName}`}
                       className="pop absolute top-3 right-3.5 text-muted hover:text-danger text-xl leading-none"
                     >
                       &times;
                     </button>
                     <div className="w-[72px] h-[72px] flex-shrink-0 rounded-xl bg-white flex items-center justify-center overflow-hidden">
-                      {item.photo ? <CartPhotoThumb charm={item} /> : (
+                      {item.spotify ? <SpotifyCharmArt filename={item.filename} pick={item.spotify} className="w-[64px]" /> : item.photo ? <CartPhotoThumb charm={item} /> : (
                         <Image src={thumbUrl(item.filename)} alt="" width={60} height={60} className="w-full h-full object-contain" unoptimized />
                       )}
                     </div>
@@ -189,6 +191,12 @@ export default function CartDrawer({ checkout, bracelet, subtotal, onDecrement, 
                       {item.watchPart !== undefined ? (
                         // Only ever one watch, so no quantity buttons (× above takes it off)
                         <span className="text-sm text-muted mt-1.5">In the middle of your bracelet</span>
+                      ) : item.spotify ? (
+                        // Its own song: no quantity buttons (add another from the list)
+                        <span className="text-sm text-navy mt-1.5 truncate">
+                          <span className="font-semibold">{item.spotify.song}</span>
+                          <span className="text-muted"> · {item.spotify.artist}</span>
+                        </span>
                       ) : item.photo ? (
                         // Each photo charm has its own photo: no quantity buttons (add another from the list)
                         <span className="text-sm text-muted mt-1.5">With your photo</span>

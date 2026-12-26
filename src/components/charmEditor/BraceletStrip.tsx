@@ -3,8 +3,8 @@
 import { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import { StripCharmPicture, TwinChainLayer, WatchLayer, hangRoom, meetingSides, mirroredSpots, spotVar, useSpotGeometry, watchCoveredSpots, watchOverhang } from './StripLinks';
-import { getWatches, WATCH_LINKS, attachedLinkFile, freeSpots, getWatch, isWatchPart, watchSpots } from './watches';
-import { partnerOf } from './twinChains';
+import { getWatches, WATCH_LINKS, attachedLinkFile, getWatch, isWatchPart, watchSpots } from './watches';
+import { moveOrder, partnerOf } from './twinChains';
 import { baseColorOptions, charmImageUrl, plainCharmFile, type BaseColor, type Charm } from '../charmEditorUtils';
 import { useBraceletScrollbar } from './useBraceletScrollbar';
 import FullDesignModal from './FullDesignModal';
@@ -157,19 +157,16 @@ export default function BraceletStrip({
   };
 
   /** How many spots the charm in spot `index` slides while dragging. Charms
-   *  move along the free spots only, jumping over the watch, which stays put. */
-  const shiftFor = (index: number) => {
-    if (dragFrom === null || dragTo === null || dragFrom === dragTo) return 0;
-    if (isWatchPart(bracelet[index])) return 0;
-    if (index === dragFrom) return dragTo - dragFrom;
-    const free = freeSpots(bracelet.slice(0, maxSlots));
-    const p = free.indexOf(index);
-    const from = free.indexOf(dragFrom);
-    const to = free.indexOf(dragTo);
-    if (from < to && p > from && p <= to) return free[p - 1] - index;
-    if (to < from && p >= to && p < from) return free[p + 1] - index;
-    return 0;
-  };
+   *  move along the free spots only, jumping over the watch, which stays put;
+   *  a Spotify charm's two halves move together (see moveOrder). */
+  const order = dragFrom !== null && dragTo !== null && dragFrom !== dragTo
+    ? moveOrder(bracelet.slice(0, maxSlots), dragFrom, dragTo)
+    : null;
+  const landsAt = new Map<number, number>();
+  order?.forEach((old, spot) => landsAt.set(old, spot));
+  const shiftFor = (index: number) => (landsAt.has(index) ? landsAt.get(index)! - index : 0);
+  // The dragged charm's other half (a Spotify charm or twin chain) is picked up with it
+  const dragPartner = dragFrom !== null && bracelet[dragFrom]?.spotify ? partnerOf(bracelet, dragFrom) : -1;
 
   /** Scroll the strip when the pointer nears (or goes past) either edge. */
   const autoScroll = (clientX: number) => {
@@ -315,6 +312,8 @@ export default function BraceletStrip({
           <span>
             {selected.isPlaceholder
               ? 'Tap a charm below to put it in this spot'
+              : selected.spotify
+                ? <>Tap a charm below to replace your <strong>{selected.spotify.song}</strong> Spotify charm (both spots)</>
               : selected.pairId
                 ? <>Tap a charm below to replace the <strong>{selected.displayName || 'twin chain'}</strong> twin chain (both halves)</>
                 : <>Tap a charm below to replace <strong>{selected.displayName || 'this charm'}</strong></>}
@@ -349,14 +348,19 @@ export default function BraceletStrip({
             // The watch's spots: WatchLayer draws the watch; plain links fill any space it doesn't cover.
             const isWatch = isWatchPart(charm);
             const attached = isWatch && !watchCovered.has(i) ? attachedLinkFile(charm.filename) : null;
-            const isDragged = dragFrom === i;
+            const isDragged = dragFrom === i || dragPartner === i;
             const isPicked = (selectedIndex === i || selectedPartner === i) && dragFrom === null;
+            // A Spotify charm is one double charm: one outline round both spots (drawn from its left
+            // half's square), and the × at its right end
+            const song = charm?.spotify;
+            const removeHere = selectedIndex !== null && dragFrom === null && !!charm && !charm.isPlaceholder
+              && (song ? isPicked && charm.half === 1 : selectedIndex === i);
             return (
               // Bottom padding (a % of the spot's width) leaves room for anything hanging below
               <div key={i} className="p-0 min-w-[60px]" style={{ paddingBottom: `${hang * 100}%` }}>
                 <div
                   className={`w-full aspect-square rounded-sm border-2 flex items-center justify-center relative transition-colors ${isWatch && !attached ? '' : 'bg-white/90 shadow-sm'} ${
-                    isPicked ? 'border-accent-blue' : 'border-transparent'
+                    isPicked && !song ? 'border-accent-blue' : 'border-transparent'
                   }`}
                   data-slot-index={i}
                   data-spot=""
@@ -366,7 +370,14 @@ export default function BraceletStrip({
                   )}
                   {charm && !isWatch && (
                     <>
-                      {selectedIndex === i && isReal && dragFrom === null && (
+                      {isPicked && song && charm.half === 0 && (
+                        <span
+                          aria-hidden
+                          className="sp-picked absolute -left-[2px] -top-[2px] z-10 rounded-sm border-2 border-accent-blue pointer-events-none"
+                          style={{ width: 'calc(200% + 12px)', height: 'calc(100% + 4px)' }}
+                        />
+                      )}
+                      {removeHere && isReal && (
                         <button
                           type="button"
                           onClick={(e) => {
@@ -424,7 +435,7 @@ export default function BraceletStrip({
                           // Only a sliding/dragged charm gets its own layer; otherwise its hanging part
                           // must be free to go under the neighbouring links (see StripLinks)
                           transform: shiftFor(i) || isDragged
-                            ? `translateX(${shiftFor(i) * slotPitch}px)${isDragged && dragTo !== dragFrom ? ' scale(1.08)' : ''}`
+                            ? `translateX(${shiftFor(i) * slotPitch}px)${isDragged && dragTo !== dragFrom ? ` scale(${charm.spotify ? 1.04 : 1.08})` : ''}`
                             : undefined,
                           transition: settling ? 'none' : 'transform 0.2s ease',
                           // While moving (dragged, or sliding aside to make room) a charm passes over the

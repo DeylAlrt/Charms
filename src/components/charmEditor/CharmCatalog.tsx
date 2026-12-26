@@ -6,6 +6,8 @@ import { charmImageUrl, type Charm } from '../charmEditorUtils';
 import { getCatalogueCategories, getCatalogueEntries } from '../charmCatalogue';
 import { preloadStripPicture, thumbUrl } from './stripImages';
 import { CUSTOM_CHARMS, LOCKET_CHARMS } from '@/lib/productNames';
+import { isSpotifyCategory } from './spotify';
+import { SpotifyTile } from './SpotifyCharm';
 
 /** The charm list, in the main site's order (see liveProducts.ts). */
 function buildCatalog(): Charm[] {
@@ -145,9 +147,10 @@ export default function CharmCatalog({ onAddCharm }: CharmCatalogProps) {
   const onBarPointerUp = () => { barDrag.current = null; };
 
   const charmData = buildCatalog();
-  // The locket has no tab of its own: it sits in Custom Charms, after the photo charms
+  // The locket and the Spotify charms have no tab of their own: they sit in Custom Charms,
+  // after the photo charms (as on the main site)
   const merged = getCatalogueCategories().includes(CUSTOM_CHARMS);
-  const tabOf = (category: string) => (merged && category === LOCKET_CHARMS ? CUSTOM_CHARMS : category);
+  const tabOf = (category: string) => (merged && (category === LOCKET_CHARMS || isSpotifyCategory(category)) ? CUSTOM_CHARMS : category);
   const categories = ["All", ...getCatalogueCategories().filter(c => tabOf(c) === c)];
   const categoryCounts: Record<string, number> = { All: charmData.length };
   for (const charm of charmData) {
@@ -195,7 +198,9 @@ export default function CharmCatalog({ onAddCharm }: CharmCatalogProps) {
               }`}
             >
               <span className={`w-7 h-7 sm:w-8 sm:h-8 flex-shrink-0 rounded-full flex items-center justify-center overflow-hidden ${picture ? 'p-0.5' : 'p-1.5'} ${activeCategory === cat ? 'bg-white/15 text-white' : 'bg-white text-accent-blue'}`}>
-                {picture
+                {isSpotifyCategory(cat)
+                  ? <SpotifyTile filename={getCatalogueEntries().find(e => e.category === cat)?.file ?? ''} className="w-full scale-110" />
+                  : picture
                   // eslint-disable-next-line @next/next/no-img-element
                   ? <img src={picture} alt="" draggable={false} className="w-full h-full object-contain scale-110" />
                   : <AllIcon />}
@@ -244,8 +249,8 @@ export default function CharmCatalog({ onAddCharm }: CharmCatalogProps) {
       >
         <div className="grid grid-cols-4 sm:grid-cols-5 md:grid-cols-8 lg:grid-cols-10 xl:grid-cols-12 gap-2 justify-items-center">
           {/* DraggableCharm does nothing when a sold-out charm is tapped */}
-          {filteredCharms.map((charm) => (
-            <DraggableCharm key={charm.id} charm={charm} onTap={onAddCharm} onPress={c => preloadStripPicture(c.filename)} />
+          {filteredCharms.map((charm, i) => (
+            <DraggableCharm key={charm.id} charm={charm} onTap={onAddCharm} onPress={c => preloadStripPicture(c.filename)} delay={i * 4.5} />
           ))}
         </div>
         <div className="h-8" />

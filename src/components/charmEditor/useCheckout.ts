@@ -19,11 +19,12 @@ const getErrorMessage = (err: unknown, fallback = 'Unknown error'): string => {
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
-/** The bracelet's single links (not twin chains or the watch), for the bundle offer - priced the same way as on the server (orderPricing.ts). */
+/** The bracelet's single links (not twin chains or the watch), for the bundle offer - priced the same way as on the server (orderPricing.ts).
+ *  A Spotify charm counts once (its first half), though it takes two spots. */
 function bundleItems(bracelet: Charm[]): BundleItem[] {
   const byFile = new Map<string, BundleItem>();
   for (const item of bracelet) {
-    if (!item || item.watchPart !== undefined || isTwinChain(item.filename)) continue;
+    if (!item || item.watchPart !== undefined || isTwinChain(item.filename) || (item.spotify && item.half === 1)) continue;
     const seen = byFile.get(item.filename);
     if (seen) seen.qty += 1;
     else byFile.set(item.filename, { key: item.filename, group: getCatalogueEntry(item.filename)?.category, price: getPrice(item.filename), qty: 1 });
@@ -224,6 +225,10 @@ export function useCheckout({ bracelet, maxSlots, selectedBaseColor, subtotal, o
           slots: Array.from({ length: maxSlots }, (_, i) => bracelet[i]?.filename ?? plainCharmFile(selectedBaseColor)),
           // The photo charms' photos, by spot: { "3": { path, crop } }
           photos: Object.fromEntries(bracelet.flatMap((c, i) => (c?.photo ? [[String(i), { path: c.photo.path, crop: c.photo.crop }]] : []))),
+          // The Spotify charms' songs, by the spot of their left half: { "5": { track, song, artist, colour, ink } }
+          spotify: Object.fromEntries(bracelet.flatMap((c, i) => (c?.spotify && c.half === 0
+            ? [[String(i), { track: c.spotify.track, song: c.spotify.song, artist: c.spotify.artist, colour: c.spotify.colour, ink: c.spotify.ink }]]
+            : []))),
           promoCode: activePromo?.code ?? '',
           website,
           turnstileToken: humanToken,

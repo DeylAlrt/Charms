@@ -2,15 +2,21 @@ import { useState } from "react";
 import Image from "next/image";
 import { isCharmSoldOut, type Charm } from './charmEditorUtils';
 import { thumbUrl } from './charmEditor/stripImages';
+import { isSpotifyCategory } from './charmEditor/spotify';
+import { SpotifyTile } from './charmEditor/SpotifyCharm';
 
 type DraggableCharmProps = {
   charm: Charm;
   onTap?: (charm: Charm) => void;
   /** Called the moment the charm is pressed, before the tap completes (to start loading things early). */
   onPress?: (charm: Charm) => void;
+  /** Starts a Spotify charm's tile at a different colour from its neighbour's (seconds). */
+  delay?: number;
 };
 
-export default function DraggableCharm({ charm, onTap, onPress }: DraggableCharmProps) {
+export default function DraggableCharm({ charm, onTap, onPress, delay = 0 }: DraggableCharmProps) {
+  // A Spotify charm is a double charm (it takes 2 spots): a wide tile over 2 columns
+  const spotify = isSpotifyCategory(charm.category);
   const isSoldOut = isCharmSoldOut(charm.filename);
   // Which picture has finished loading, so a swapped-in charm shimmers again until it arrives
   const [loadedImg, setLoadedImg] = useState<string | null>(null);
@@ -21,7 +27,7 @@ export default function DraggableCharm({ charm, onTap, onPress }: DraggableCharm
       type="button"
       onPointerDown={() => !isSoldOut && onPress?.(charm)}
       onClick={() => !isSoldOut && onTap?.(charm)}
-      className={`relative group ${isSoldOut ? 'cursor-not-allowed' : 'cursor-pointer'} border-0 bg-transparent p-0`}
+      className={`relative group ${spotify ? 'col-span-2' : ''} ${isSoldOut ? 'cursor-not-allowed' : 'cursor-pointer'} border-0 bg-transparent p-0`}
       style={{ touchAction: 'manipulation', WebkitTouchCallout: 'none', WebkitUserSelect: 'none', userSelect: 'none' }}
     >
       <div
@@ -33,6 +39,11 @@ export default function DraggableCharm({ charm, onTap, onPress }: DraggableCharm
           ${isSoldOut ? 'grayscale opacity-60' : 'group-hover:-translate-y-1 group-hover:shadow-lg group-active:scale-90'}
         `}
       >
+        {spotify ? (
+          <span role="img" aria-label={isSoldOut ? `${charm.displayName} (sold out)` : charm.displayName} className="w-[7.5rem] sm:w-[8.5rem] md:w-[9.5rem] h-12 sm:h-14 md:h-16 flex items-center justify-center">
+            <SpotifyTile filename={charm.filename} delay={delay} className="w-[94%]" />
+          </span>
+        ) : (
         <Image
           src={src}
           alt={isSoldOut ? `${charm.displayName || charm.filename} (sold out)` : (charm.displayName || charm.filename)}
@@ -52,6 +63,7 @@ export default function DraggableCharm({ charm, onTap, onPress }: DraggableCharm
           }}
           onContextMenu={(e) => e.preventDefault()}
         />
+        )}
 
         {isSoldOut && (
           <div className="absolute inset-0 flex items-center justify-center pointer-events-none">

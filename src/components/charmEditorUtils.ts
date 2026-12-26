@@ -2,6 +2,7 @@ import { getCatalogueEntry } from "./charmCatalogue";
 import { getWatch } from "./charmEditor/watches";
 import { photoUrl } from "./charmEditor/stripImages";
 import type { CharmPhoto } from "@/lib/photoCharms";
+import type { SpotifyPick } from "./charmEditor/spotify";
 
 /** A photo charm's photo: the uploaded original (path), the part that shows (crop) and a small copy of that part (preview, a data URL). */
 export type CharmPhotoPick = CharmPhoto & { preview: string };
@@ -23,13 +24,15 @@ export type Charm = {
   displayName?: string;
   catalogItem?: boolean;
   isPlaceholder?: boolean;
-  /** Twin chain halves: both halves share a pairId; half 0 is the photo's left link, half 1 its right. */
+  /** Twin chain and Spotify charm halves: both halves share a pairId; half 0 is the left link, half 1 its right. */
   pairId?: string;
   half?: 0 | 1;
   /** A watch in the middle of the bracelet is stored as one part per spot it covers (0 = first). */
   watchPart?: number;
   /** A photo charm's photo (see PhotoSheet.tsx). */
   photo?: CharmPhotoPick;
+  /** A Spotify charm's song (see SpotifySheet.tsx); both halves carry it. */
+  spotify?: SpotifyPick;
 };
 
 /** Price in AED, taken from the main site's catalogue (see charmCatalogue.ts), or the watch list for a watch. */

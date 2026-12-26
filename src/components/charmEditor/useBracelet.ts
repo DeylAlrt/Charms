@@ -2,11 +2,12 @@ import { useEffect, useRef, useState } from 'react';
 import { baseColorOptions, charmImageUrl, getPlaceholderCharm, getPrice, type BaseColor, type Charm } from '../charmEditorUtils';
 import { getCatalogueEntry } from '../charmCatalogue';
 import {
-  MAX_LINKS_BETWEEN, dropBrokenPairs, emptyPairAt, findPairSpots, isTwinChain, makeHalves, pairsAreValid, spotNear,
+  MAX_LINKS_BETWEEN, dropBrokenPairs, emptyPairAt, findPairSpots, findSideBySide, isTwinChain, makeHalves, moveOrder, pairsAreValid, spotNear,
 } from './twinChains';
 import { WATCH_LINKS, freeSpots, getWatch, isWatchPart, layOutAroundWatch, sidesOfWatch, watchOn, watchParts, watchSpots } from './watches';
 import { BRACELET_SIZES, type BraceletSize } from './braceletSizes';
 import { photoKindOf } from '@/lib/photoCharms';
+import { isSavedSpotify, isSpotifyCategory } from './spotify';
 
 const SAVED_DESIGN_KEY = 'navillera-bracelet-design';
 
@@ -16,6 +17,8 @@ const calculateSubtotal = (bracelet: (Charm | undefined)[]) =>
 
 const CHAIN_TOO_FAR = `The chain only reaches ${MAX_LINKS_BETWEEN} links. Keep both halves of a twin chain close together.`;
 const NO_ROOM_FOR_PAIR = `A twin chain needs 2 empty spots with at most ${MAX_LINKS_BETWEEN} links between them. Remove a charm to make room.`;
+const NO_ROOM_FOR_SONG = 'A Spotify charm needs 2 empty spots next to each other. Remove a charm to make room.';
+const SONG_SPLIT = "A Spotify charm can't go there: it needs 2 spots next to each other.";
 
 const withNewId = (charm: Charm): Charm => ({ ...charm, id: `bracelet-${Date.now()}-${Math.random()}` });
 
@@ -63,10 +66,11 @@ export function useBracelet() {
         setSize(saved.size);
         setSelectedBaseColor(color);
         const emptyOf = () => getPlaceholderCharm(color);
-        // (a photo charm without its photo is dropped too)
+        // (a photo charm without its photo is dropped too, and a Spotify charm without its song)
         let items: Charm[] = saved.bracelet.map((item: Charm | null) =>
           item && !item.isPlaceholder && (getCatalogueEntry(item.filename) || (isWatchPart(item) && getWatch(item.filename)))
             && (item.photo || !photoKindOf(getCatalogueEntry(item.filename)?.category))
+            && (isSavedSpotify(item) || !isSpotifyCategory(getCatalogueEntry(item.filename)?.category))
             ? item : emptyOf()
         );
         // A saved watch goes back in the middle, with its full set of parts
@@ -146,10 +150,25 @@ export function useBracelet() {
     const { start, end } = watchSpots(bracelet.length);
     const next = bracelet.map((item, i) => (i >= start && i <= end ? parts[i - start] : item));
     // Move the charms that were in the middle to the nearest empty spots
+    // (a Spotify charm to the nearest two side by side, both halves together)
     let dropped = 0;
+    const songs = new Set<string>();
+    for (let i = start; i <= end; i++) {
+      const pairId = bracelet[i]?.spotify && bracelet[i].pairId;
+      if (pairId) songs.add(pairId);
+    }
+    songs.forEach(pairId => {
+      const halves = bracelet.filter(item => item?.pairId === pairId).sort((x, y) => (x.half ?? 0) - (y.half ?? 0));
+      const was = bracelet.findIndex(item => item?.pairId === pairId);
+      next.forEach((item, j) => { if (item?.pairId === pairId) next[j] = empty(); });
+      const at = findSideBySide(next, was);
+      if (at === null || halves.length !== 2) { dropped++; return; }
+      next[at] = halves[0];
+      next[at + 1] = halves[1];
+    });
     for (let i = start; i <= end; i++) {
       const charm = bracelet[i];
-      if (!charm || charm.isPlaceholder) continue;
+      if (!charm || charm.isPlaceholder || charm.spotify) continue;
       const spots = freeSpots(next).filter(j => next[j]?.isPlaceholder);
       if (spots.length === 0) { dropped++; continue; }
       const nearest = spots.reduce((a, b) => (Math.abs(b - i) < Math.abs(a - i) ? b : a));
@@ -157,6 +176,35 @@ export function useBracelet() {
     }
     setBracelet(dropBrokenPairs(next, empty));
     if (dropped > 0) showNotice(`The watch takes ${WATCH_LINKS} spots, so ${dropped} charm${dropped === 1 ? '' : 's'} didn't fit and ${dropped === 1 ? 'was' : 'were'} taken off.`);
+  };
+
+  /** Puts a Spotify charm (with its two half pictures for the 3D view) in the
+   *  first two empty spots side by side - or, given `at`, in that spot and the
+   *  one next to it, replacing what's there. */
+  const addSpotify = (charm: Charm, pictures: [string, string], at?: number) => {
+    let next = bracelet;
+    let left: number | null;
+    if (at === undefined) {
+      left = findSideBySide(next);
+    } else {
+      if (isWatchPart(next[at])) return;
+      next = emptyPairAt(next, at, empty);
+      // The picked spot and the one to its right (or its left), whatever is there goes
+      const free = (j: number) => j >= 0 && j < next.length && !isWatchPart(next[j]);
+      left = free(at + 1) ? at : free(at - 1) ? at - 1 : null;
+      if (left !== null) next = emptyPairAt(emptyPairAt(next, left, empty), left + 1, empty);
+    }
+    if (left === null) { showNotice(NO_ROOM_FOR_SONG); return; }
+    const [a, b] = makeHalves(charm, pictures);
+    const placed = next.map((item, i) => (i === left ? a : i === left! + 1 ? b : item));
+    setBracelet(dropBrokenPairs(placed, empty));
+  };
+
+  /** Whether a Spotify charm can go on (in spot `at`, or else anywhere); says why not if it can't. */
+  const roomForSpotify = (at?: number | null) => {
+    const ok = at === undefined || at === null ? findSideBySide(bracelet) !== null : !isWatchPart(bracelet[at]);
+    if (!ok) showNotice(NO_ROOM_FOR_SONG);
+    return ok;
   };
 
   /** Puts a charm in the first empty spot - a twin chain's halves in the first two that are close enough. */
@@ -181,24 +229,12 @@ export function useBracelet() {
     setBracelet(prev => emptyPairAt(prev, index, empty));
   };
 
-  /** The bracelet after dragging the charm in `fromIndex` to `toIndex`: the
-   *  charms in between shift one place, skipping over the watch, which never moves. */
-  const afterMove = (fromIndex: number, toIndex: number): Charm[] | null => {
-    if (isWatchPart(bracelet[fromIndex]) || isWatchPart(bracelet[toIndex])) return null;
-    const spots = freeSpots(bracelet);
-    const charms = spots.map(i => bracelet[i]);
-    const [moved] = charms.splice(spots.indexOf(fromIndex), 1);
-    charms.splice(spots.indexOf(toIndex), 0, moved);
-    const next = [...bracelet];
-    spots.forEach((spot, k) => { next[spot] = charms[k]; });
-    return next;
-  };
-
-  /** Drag and drop. Refused if it would pull a twin chain's halves too far apart. */
+  /** Drag and drop (see moveOrder). Refused if it would pull a twin chain's halves too far apart. */
   const moveCharm = (fromIndex: number, toIndex: number) => {
     if (fromIndex === toIndex) return;
-    const next = afterMove(fromIndex, toIndex);
-    if (!next) return;
+    const order = moveOrder(bracelet, fromIndex, toIndex);
+    if (!order) { if (bracelet[fromIndex]?.spotify) showNotice(SONG_SPLIT); return; }
+    const next = order.map(old => bracelet[old]);
     if (!pairsAreValid(next)) { showNotice(CHAIN_TOO_FAR); return; }
     setBracelet(next);
   };
@@ -229,11 +265,14 @@ export function useBracelet() {
     });
   };
 
-  /** Cart "+" button: adds another of this exact charm (there's only ever one watch; a photo charm is added from the catalog, with a new photo). */
-  const incrementCharm = (charm: Charm) => { if (!getWatch(charm.filename) && !charm.photo) addCharm(charm); };
+  /** Cart "+" button: adds another of this exact charm (there's only ever one watch; a photo or Spotify charm is added from the catalog, with a new photo or song). */
+  const incrementCharm = (charm: Charm) => { if (!getWatch(charm.filename) && !charm.photo && !charm.spotify) addCharm(charm); };
 
-  /** Takes off one exact charm (a photo charm, which has its own photo). */
-  const removeCharmById = (id: string) => setBracelet(prev => prev.map(b => (b?.id === id ? empty() : b)));
+  /** Takes off one exact charm (a photo charm, which has its own photo; a Spotify charm, both its halves). */
+  const removeCharmById = (id: string) => setBracelet(prev => {
+    const index = prev.findIndex(b => b?.id === id);
+    return index === -1 ? prev : emptyPairAt(prev, index, empty);
+  });
 
   /** Cart trash button: clears every slot holding this filename. */
   const removeAllOfFilename = (filename: string) => {
@@ -263,6 +302,8 @@ export function useBracelet() {
     clear,
     reset,
     addCharm,
+    addSpotify,
+    roomForSpotify,
     removeCharmAt,
     moveCharm,
     replaceCharmAt,

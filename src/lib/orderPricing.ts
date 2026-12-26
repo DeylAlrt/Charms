@@ -4,6 +4,7 @@ import { isTwinChain } from '@/components/charmEditor/twinChains';
 import { BRACELET_SIZES } from '@/components/charmEditor/braceletSizes';
 import { WATCH_LINKS, getWatch } from '@/components/charmEditor/watches';
 import { workOutBundle, type Bundle } from './linkBundle';
+import { isSpotifySection } from './spotifyCharm';
 import { checkMinSpend, type Discount } from './orderStore';
 
 /**
@@ -41,10 +42,12 @@ export function priceOrder(params: { slots: unknown; deliveryOptionId: unknown; 
     throw new Error('Invalid bracelet size.');
   }
 
-  // A twin chain covers 2 spots and a watch WATCH_LINKS spots, each sold as
-  // one item: every spot they cover counts its share of the price.
+  // A twin chain and a Spotify charm cover 2 spots and a watch WATCH_LINKS
+  // spots, each sold as one item: every spot they cover counts its share of
+  // the price. (A Spotify charm counts once for the bundle offer.)
   let charmsTotal = 0;
   const twinSpots = new Map<string, number>();
+  const songSpots = new Map<string, { group: string; price: number; spots: number }>();
   const watchSpotsByFile = new Map<string, number>();
   const linkCount = new Map<string, { group: string; price: number; qty: number }>();   // single links, for the bundle offer
   for (const file of slots) {
@@ -54,6 +57,11 @@ export function priceOrder(params: { slots: unknown; deliveryOptionId: unknown; 
       if (entry.soldOut) throw new Error(`"${entry.displayName}" is sold out. Please swap it for another charm.`);
       if (isTwinChain(entry.file)) {
         twinSpots.set(entry.file, (twinSpots.get(entry.file) ?? 0) + 1);
+        charmsTotal += entry.price / 2;
+      } else if (isSpotifySection(entry.category)) {
+        const seen = songSpots.get(entry.file);
+        if (seen) seen.spots += 1;
+        else songSpots.set(entry.file, { group: entry.category, price: entry.price, spots: 1 });
         charmsTotal += entry.price / 2;
       } else {
         charmsTotal += entry.price;
@@ -72,6 +80,10 @@ export function priceOrder(params: { slots: unknown; deliveryOptionId: unknown; 
   if ([...twinSpots.values()].some(count => count % 2 !== 0)) {
     throw new Error('A twin chain is missing one of its halves. Please refresh the page.');
   }
+  if ([...songSpots.values()].some(s => s.spots % 2 !== 0)) {
+    throw new Error('A Spotify charm is missing one of its halves. Please refresh the page.');
+  }
+  songSpots.forEach(({ group, price, spots }, file) => linkCount.set(file, { group, price, qty: spots / 2 }));
   if (watchSpotsByFile.size > 1 || [...watchSpotsByFile.values()].some(count => count !== WATCH_LINKS)) {
     throw new Error('Something is wrong with the watch on this bracelet. Please refresh the page.');
   }

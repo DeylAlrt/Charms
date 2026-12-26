@@ -14,12 +14,14 @@ const ADMIN_PAGE_HEADERS = [
       "default-src 'self'",
       `script-src 'self' 'unsafe-inline'${process.env.NODE_ENV === 'production' ? '' : " 'unsafe-eval'"}`,
       "style-src 'self' 'unsafe-inline'",
-      // navilleracharms.com: the necklace's admin thumbnail is one of the main site's own photos
-      `img-src 'self' blob: data: ${SUPABASE_URL} https://ik.imagekit.io https://navilleracharms.com`,
+      // navilleracharms.com: the necklace's admin thumbnail is one of the main site's own photos;
+      // scannables.scdn.co: the Spotify charms' codes (Orders)
+      `img-src 'self' blob: data: ${SUPABASE_URL} https://ik.imagekit.io https://navilleracharms.com https://scannables.scdn.co`,
       // Review clips: the one being added (blob:) and the saved ones (Supabase)
       `media-src 'self' blob: ${SUPABASE_URL}`,
       "font-src 'self'",
-      `connect-src 'self' ${SUPABASE_URL}`,
+      // scannables.scdn.co: downloading a Spotify charm's code (Orders)
+      `connect-src 'self' ${SUPABASE_URL} https://scannables.scdn.co`,
       "frame-ancestors 'none'",
       "base-uri 'self'",
       "form-action 'self'",

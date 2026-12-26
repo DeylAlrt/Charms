@@ -8,6 +8,8 @@ import CharmCatalog from './charmEditor/CharmCatalog';
 import CartDrawer from './charmEditor/CartDrawer';
 import BundleUnlockedNotice from './charmEditor/BundleUnlockedNotice';
 import PhotoSheet from './charmEditor/PhotoSheet';
+import SpotifySheet from './charmEditor/SpotifySheet';
+import { isSpotifyCategory } from './charmEditor/spotify';
 import { photoKindOf } from '@/lib/photoCharms';
 import SiteHeader from './SiteHeader';
 import type { Charm } from './charmEditorUtils';
@@ -41,13 +43,19 @@ export default function CharmEditorClient({ products }: Props) {
     if (selectedIndex !== null && selectedIndex >= bracelet.maxSlots) setSelectedIndex(null);
   }, [selectedIndex, bracelet.maxSlots]);
 
-  // Charms in the cart: every real charm, a twin chain counted once (it is sold as a pair)
+  // Charms in the cart: every real charm, a twin chain and a Spotify charm counted once (each is one charm over 2 spots)
   const cartCount = bracelet.bracelet.filter(c => c && !c.isPlaceholder && c.half !== 1).length;
 
   // A photo charm opens the photo sheet first; `index` is the spot it goes in (null: the first empty one)
   const [photoFor, setPhotoFor] = useState<{ charm: Charm; index: number | null } | null>(null);
+  // A Spotify charm opens the song sheet first (it takes 2 spots side by side)
+  const [songFor, setSongFor] = useState<{ charm: Charm; index: number | null } | null>(null);
 
   const handleAddCharm = (charm: Charm) => {
+    if (isSpotifyCategory(charm.category)) {
+      if (bracelet.roomForSpotify(selectedIndex)) setSongFor({ charm, index: selectedIndex });
+      return;
+    }
     if (photoKindOf(charm.category) && !charm.photo) {
       const room = selectedIndex !== null || bracelet.bracelet.some(b => !b || b.isPlaceholder);
       if (room) setPhotoFor({ charm, index: selectedIndex });
@@ -111,6 +119,17 @@ export default function CharmEditorClient({ products }: Props) {
           setPhotoFor(null);
           if (index !== null) bracelet.replaceCharmAt(index, charm);
           else bracelet.addCharm(charm);
+          setSelectedIndex(null);
+        }}
+      />
+
+      <SpotifySheet
+        charm={songFor?.charm ?? null}
+        onClose={() => setSongFor(null)}
+        onDone={(charm, pictures) => {
+          const index = songFor?.index ?? null;
+          setSongFor(null);
+          bracelet.addSpotify(charm, pictures, index ?? undefined);
           setSelectedIndex(null);
         }}
       />

@@ -6,6 +6,7 @@ import { WATCH_LINKS, getWatch } from '@/components/charmEditor/watches';
 import { checkContactDetails, text } from './antiSpam';
 import { priceOrder, type PricedOrder } from './orderPricing';
 import { photoKindOf, readCharmPhoto, type CharmPhoto } from './photoCharms';
+import { isSpotifySection, readSpotifyChoice, spotifyCodeUrl, spotifyLink, spotifyText, type SpotifyChoice } from './spotifyCharm';
 import type { Discount, NewOrder } from './orderStore';
 
 /**
@@ -22,6 +23,9 @@ export type BraceletLine = { file: string; name: string; category: string; qty: 
 /** A customer's photo in the photo charm at spot `slot` (0 = the first). */
 export type SlotPhoto = { slot: number; file: string; name: string } & CharmPhoto;
 
+/** The song in the Spotify charm whose left half is at spot `slot` (its right half is the next spot). */
+export type SlotSong = { slot: number; file: string; name: string; link: string } & SpotifyChoice;
+
 export type BraceletOrder = {
   customer: { name: string; phone: string; email: string; notes: string };
   deliveryText: string;
@@ -37,6 +41,8 @@ export type BraceletOrder = {
   layout: string[];
   /** The photos in the photo charms (check they were uploaded: photoUploads.ts). */
   photos: SlotPhoto[];
+  /** The songs in the Spotify charms. */
+  songs: SlotSong[];
   /** charm_1_url … charm_22_name and text_layout, for the EmailJS order template. */
   slotFields: Record<string, string>;
 };
@@ -74,6 +80,20 @@ export function readBraceletOrder(body: Record<string, unknown>, discount: Disco
   });
   const photoAt = new Map(photos.map(p => [p.slot, p]));
 
+  // Every Spotify charm takes two spots side by side and comes with its song:
+  // body.spotify = { "<its left spot>": { track, song, artist, colour, ink } }
+  const sentSongs = body.spotify && typeof body.spotify === 'object' ? body.spotify as Record<string, unknown> : {};
+  const songs: SlotSong[] = [];
+  for (let slot = 0; slot < slots.length; slot++) {
+    const entry = getCatalogueEntry(slots[slot]);
+    if (!entry || !isSpotifySection(entry.category)) continue;
+    if (slots[slot + 1] !== slots[slot]) throw new Error(`The "${entry.displayName}" in spot ${slot + 1} is missing its other half. Please refresh the page.`);
+    const choice = readSpotifyChoice(sentSongs[String(slot)], entry.displayName);
+    songs.push({ slot, file: entry.file, name: entry.displayName, ...choice, link: spotifyLink(choice) });
+    slot++;   // its right half
+  }
+  const songAt = new Map(songs.flatMap(s => [[s.slot, s], [s.slot + 1, s]] as [number, SlotSong][]));
+
   const plainFile = plainCharmFile(baseColor);
   // A picture's full address for the email
   const pictureUrl = charmImageUrl;
@@ -99,6 +119,9 @@ export function readBraceletOrder(body: Record<string, unknown>, discount: Disco
       twinSeen.set(file, n);
       const base = `${entry.displayName} (${entry.category})`;
       label = `${base} (twin chain, half ${n % 2 === 1 ? 1 : 2} of 2)`;
+    } else if (songAt.has(i)) {
+      const song = songAt.get(i)!;
+      label = `${entry!.displayName} (Spotify charm, ${song.slot === i ? 'left' : 'right'} half: ${spotifyText(song)})`;
     } else if (watch) {
       const n = (watchSeen.get(file) ?? 0) + 1;
       watchSeen.set(file, n);
@@ -107,7 +130,8 @@ export function readBraceletOrder(body: Record<string, unknown>, discount: Disco
       label = `${entry!.displayName} (${entry!.category})`;
     }
     if (photoAt.has(i)) label += ' + photo';
-    slotFields[`charm_${i + 1}_url`] = pictureUrl(file);
+    // A Spotify charm's left spot shows the song's code in the email
+    slotFields[`charm_${i + 1}_url`] = songAt.get(i)?.slot === i ? spotifyCodeUrl(songAt.get(i)!) : pictureUrl(file);
     slotFields[`charm_${i + 1}_name`] = label;
     layout.push(file === plainFile ? `[${i + 1}] ${baseColor} Plain Charm` : `[${i + 1}] ${label}`);
   }
@@ -117,8 +141,13 @@ export function readBraceletOrder(body: Record<string, unknown>, discount: Disco
   const sizeText = watch ? `${slots.length} links incl. ${watch.name} (takes ${WATCH_LINKS})` : `${slots.length} charms`;
 
   // One line per product: a twin chain covers 2 spots and a watch WATCH_LINKS, each sold as one
+  // (a Spotify charm is a line of its own, with its song)
   const spotsByFile = new Map<string, number>();
-  for (const file of slots) spotsByFile.set(file, (spotsByFile.get(file) ?? 0) + 1);
+  slots.forEach((file, i) => { if (!songAt.has(i)) spotsByFile.set(file, (spotsByFile.get(file) ?? 0) + 1); });
+  const songLines: BraceletLine[] = songs.map(s => {
+    const entry = getCatalogueEntry(s.file)!;
+    return { file: s.file, name: `${entry.displayName} (${spotifyText(s)})`, category: entry.category, qty: 1, unit_price_aed: entry.price };
+  });
   // Free Classic links from the bundle offer get their own line at 0 AED
   const lines: BraceletLine[] = [...spotsByFile].flatMap(([file, spots]): BraceletLine[] => {
     const entry = getCatalogueEntry(file);
@@ -132,7 +161,7 @@ export function readBraceletOrder(body: Record<string, unknown>, discount: Disco
       ...(qty > free ? [{ file, name, category: entry!.category, qty: qty - free, unit_price_aed: entry!.price }] : []),
       ...(free > 0 ? [{ file, name: `${name} (free with the bundle offer)`, category: entry!.category, qty: free, unit_price_aed: 0 }] : []),
     ];
-  });
+  }).concat(songLines);
 
   return {
     customer: { name, phone, email, notes: text(body.notes, 1000) },
@@ -146,6 +175,7 @@ export function readBraceletOrder(body: Record<string, unknown>, discount: Disco
     lines,
     layout,
     photos,
+    songs,
     slotFields,
   };
 }
@@ -165,6 +195,14 @@ function photosNote(order: BraceletOrder): string {
   return n ? `With ${n === 1 ? 'a photo' : `${n} photos`}.` : '';
 }
 
+/**
+ * The songs for the Spotify charms, for the order email: the song, where it
+ * is, and the links the shop needs to make it (the code picture in its colour).
+ */
+function songsNote(order: BraceletOrder): string {
+  return order.songs.map(s => `Spotify charm (spots ${s.slot + 1}-${s.slot + 2}): ${spotifyText(s)} · colour ${s.colour}\n  Song: ${s.link}\n  Spotify code: ${spotifyCodeUrl(s)}`).join('\n');
+}
+
 /** The EmailJS order email for a builder order. */
 export function braceletEmailParams(order: BraceletOrder, payment: string): Record<string, string> {
   const { customer, priced } = order;
@@ -178,7 +216,7 @@ export function braceletEmailParams(order: BraceletOrder, payment: string): Reco
     delivery_date: DELIVERY_DATE_TEXT,
     payment_method: payment,
     // Payment is repeated in the notes so it shows even in a template without {{payment_method}}.
-    notes: [`Payment: ${payment}`, bundleNote(priced), photosNote(order), customer.notes].filter(Boolean).join('\n'),
+    notes: [`Payment: ${payment}`, bundleNote(priced), photosNote(order), songsNote(order), customer.notes].filter(Boolean).join('\n'),
     bracelet_size: order.sizeText,
     base_color: order.baseColor,
     // Items after the free bundle links, before the promo code
@@ -212,7 +250,7 @@ export function braceletRecord(
       delivery_text: order.deliveryText,
       bracelet_size: order.sizeText,
       base_color: order.baseColor,
-      items: { charms: order.lines, layout: order.layout, ...(order.photos.length ? { photos: order.photos } : {}) },
+      items: { charms: order.lines, layout: order.layout, ...(order.photos.length ? { photos: order.photos } : {}), ...(order.songs.length ? { songs: order.songs } : {}) },
       discount_code: order.promoCode || undefined,
       subtotal_aed: Math.round((priced.subtotal + priced.discount) * 100) / 100,
       discount_aed: priced.discount,

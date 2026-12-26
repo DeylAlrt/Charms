@@ -3,9 +3,10 @@
 import { useLayoutEffect, useState } from 'react';
 import type { Charm } from '../charmEditorUtils';
 import { LINK_W, getStripPicture, thumbUrl } from './stripImages';
-import { MAX_LINKS_BETWEEN, loopDistance, pairsOn, runsDirectly } from './twinChains';
+import { MAX_LINKS_BETWEEN, isTwinChain, loopDistance, runsDirectly, twinPairsOn } from './twinChains';
 import { WATCH_FACE_LINKS, WATCH_LINKS, watchPicture } from './watches';
 import { STRIP_WINDOW, frameMetalOf, photoKindOf } from '@/lib/photoCharms';
+import { SpotifyCharmArt } from './SpotifyCharm';
 
 const LINK_FILL = 0.935;
 const LINK_TOP = 0.08;
@@ -49,13 +50,13 @@ const hangPoint = (pic: { x: number; y: number; lh: number }) => ({ x: pic.x + L
 
 /** How far below its square a charm reaches, in spot widths (0 if it doesn't). */
 export function hangBelow(charm: Charm | undefined): number {
-  if (!charm) return 0;
+  if (!charm || charm.spotify) return 0;
   const pic = getStripPicture(charm.filename, charm.half);
   if (!pic) return 0;
   const hangingH = Math.max(0, pic.h - hangPoint(pic).y);
   const bottom = (LINK_TOP * 100 + (pic.lh + hangingH * hangScale(pic)) * S) / 100;
   // Twin chain halves: room for the chain sagging between them too
-  return Math.max(0, bottom - 1) + (charm.pairId ? 0.3 : 0);
+  return Math.max(0, bottom - 1) + (charm.pairId && isTwinChain(charm.filename) ? 0.3 : 0);
 }
 
 /** Extra room needed under the strip for everything hanging from it. */
@@ -80,6 +81,27 @@ export function StripCharmPicture({ charm, mirrored = false, meet, gapPx = 0 }: 
   // Until the bracelet picture has downloaded, the charm's thumbnail (already
   // loaded for the charm list) stands in, so a new charm pops in instantly
   const [loadedSrc, setLoadedSrc] = useState<string | null>(null);
+
+  // A Spotify charm: the left half's spot draws the whole double charm, over
+  // both links (from the left edge of its link to the right edge of the next,
+  // the gap between the spots included), centred on the row of links
+  if (charm.spotify) {
+    if (charm.half !== 0) return null;
+    return (
+      <SpotifyCharmArt
+        filename={charm.filename}
+        pick={charm.spotify}
+        className="absolute select-none pointer-events-none"
+        style={{
+          left: pct(50 - LINK_FILL * 50),
+          width: `calc(var(--spot, 60px) * ${1 + LINK_FILL} + ${2 * gapPx}px)`,
+          top: pct(LINK_MIDDLE * 100),
+          translate: '0 -50%',
+          zIndex: LINK_Z,
+        }}
+      />
+    );
+  }
 
   if (!pic) {
     return (
@@ -223,7 +245,7 @@ export function useSpotGeometry(rowRef: React.RefObject<HTMLElement | null>, dep
  */
 export function mirroredSpots(bracelet: Charm[], positionOf: (i: number) => number = i => i): Set<number> {
   const flipped = new Set<number>();
-  for (const { a, b } of pairsOn(bracelet)) {
+  for (const { a, b } of twinPairsOn(bracelet)) {
     const pa = positionOf(a);
     const pb = positionOf(b);
     const towardsB = runsDirectly(pa, pb, bracelet.length) ? Math.sign(pb - pa) : -Math.sign(pb - pa);
@@ -313,7 +335,7 @@ export function TwinChainLayer({ bracelet, geometry, positionOf = i => i }: {
   geometry: SpotGeometry | null;
   positionOf?: (i: number) => number;
 }) {
-  const pairs = pairsOn(bracelet);
+  const pairs = twinPairsOn(bracelet);
   if (!geometry || pairs.length === 0) return null;
   const flipped = mirroredSpots(bracelet, positionOf);
   const g = geometry;

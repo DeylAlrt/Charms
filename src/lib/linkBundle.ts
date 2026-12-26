@@ -1,5 +1,6 @@
 /**
- * The bundle offer: 10 Premium or Dangling links in one order unlock up to 8
+ * The bundle offer: 10 Premium, Dangling or Custom links (photo, locket and
+ * Spotify charms count as Premium) in one order unlock up to 8
  * free Classic links. One bundle per order - more Premium links don't add more
  * free ones. The priciest Classic links in the order are the ones made free.
  *
@@ -16,7 +17,11 @@ export const PREMIUM_NEEDED = 10;
 export const FREE_CLASSIC = 8;
 
 // Builder categories (old names too, for designs saved before the rename: productNames.ts)
-const PREMIUM_GROUPS = new Set(['Premium Charms', 'Animals', 'Cars', 'Characters', 'Flags', 'Sports', 'Dangling Charms', 'Dangling Links']);
+// (the made-to-order Custom Charms count as Premium: photo charms, lockets and Spotify charms)
+const PREMIUM_GROUPS = new Set([
+  'Premium Charms', 'Animals', 'Cars', 'Characters', 'Flags', 'Sports', 'Dangling Charms', 'Dangling Links',
+  'Custom Charms', 'Locket Charms', 'Photo Charms', 'Locket Links', 'Spotify Charms',
+]);
 const CLASSIC_GROUPS = new Set(['Plain Charms', 'Colored Charms', 'Concave Charms', 'Gold Outline Charms', 'Colored Links', 'Concave Links', 'Gold Outline Links']);
 
 export type BundleKind = 'premium' | 'classic' | null;
@@ -86,7 +91,7 @@ export function bundleMessage(bundle: Bundle): string | null {
   if (!bundle.unlocked) {
     if (bundle.premiumCount === 0) return null;
     const s = bundle.premiumToGo === 1 ? '' : 's';
-    return `${bundle.premiumCount}/${PREMIUM_NEEDED} Premium charms. Add ${bundle.premiumToGo} more Premium or Dangling charm${s} to get ${FREE_CLASSIC} Classic charms free.`;
+    return `${bundle.premiumCount}/${PREMIUM_NEEDED} Premium charms. Add ${bundle.premiumToGo} more Premium, Dangling or Custom charm${s} to get ${FREE_CLASSIC} Classic charms free.`;
   }
   if (bundle.freeLeft > 0) {
     return `You can now pick ${FREE_CLASSIC} free Classic charms (Plain, Colored, Concave or Outline charms). ${bundle.freeLeft} of ${FREE_CLASSIC} left.`;

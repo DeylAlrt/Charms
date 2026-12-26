@@ -101,7 +101,8 @@ export function readShopOrder(body: Record<string, unknown>, promo: Discount | n
 
   // Bundle offer (linkBundle.ts): free Classic links get their own line at 0 AED
   const keyOf = (l: PricedLine) => `${l.section}::${l.file}${l.size ? `::${l.size}` : ''}${l.necklace ? `::${l.necklace.chain}-${l.necklace.flower}-${l.necklace.letter}` : ''}${l.spotify ? `::spotify:${l.spotify.track}` : ''}`;
-  const bundle = workOutBundle(cartLines.map(l => ({ key: keyOf(l), group: l.group, price: l.price, qty: l.qty })));
+  // (a Spotify charm goes by its section until it has a builder category)
+  const bundle = workOutBundle(cartLines.map(l => ({ key: keyOf(l), group: l.group ?? (isSpotifySection(l.section) ? l.section : null), price: l.price, qty: l.qty })));
   const lines: PricedLine[] = cartLines.flatMap(({ label, section, file, price, qty, photo, size, necklace, spotify }) => {
     const l = { label, section, file, price, qty, ...(photo ? { photo } : {}), ...(size ? { size } : {}), ...(necklace ? { necklace } : {}), ...(spotify ? { spotify } : {}) };
     const free = bundle.freeQty.get(keyOf(l)) ?? 0;

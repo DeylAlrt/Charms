@@ -167,6 +167,118 @@ body {
 .sheet-photo { animation: sheet-photo-in 0.4s ease-out both; }
 @keyframes sheet-photo-in { from { opacity: 0; scale: 1.08; } to { opacity: 1; scale: 1; } }
 
+/* The Spotify charm sheet (SpotifySheet.tsx), as on the main site (Css_Folder/spotify-charm.css):
+   empty, the code's bars breathe like a quiet equaliser; while Spotify is asked they dance
+   faster; then the album colour pours out from the logo and the bars rise one by one. A light
+   runs across the metal once the charm has popped in. */
+.sp-code { position: relative; display: block; width: 100%; height: auto; fill: currentColor; overflow: visible; }
+.sp-code__bar, .sp-code__logo { transform-box: fill-box; transform-origin: center; }
+
+.sp-stage-wrap { background: #eaf4ff; transition: background-color 0.9s cubic-bezier(0.22, 1, 0.36, 1); }
+@supports (background: color-mix(in srgb, red 10%, white)) {
+  .sp-stage-wrap.has-song { background: color-mix(in srgb, var(--song) 22%, #ffffff); }
+}
+
+.sp-stage.is-empty .sp-code__bar { animation: sp-breathe 1.8s ease-in-out infinite; animation-delay: calc(var(--i) * 70ms); }
+.sp-stage.is-loading .sp-code__bar { animation: sp-listen 0.7s ease-in-out infinite; animation-delay: calc(var(--i) * 40ms); }
+.sp-stage.is-loading .sp-code__logo { animation: sp-beat 0.7s ease-in-out infinite; }
+
+.is-revealing .sp-pour { animation: sp-pour 0.75s cubic-bezier(0.65, 0, 0.35, 1) both; }
+.is-revealing .sp-code__logo { animation: sp-logo 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+.is-revealing .sp-code__bar { animation: sp-rise 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) both; animation-delay: calc(320ms + var(--i) * 30ms); }
+
+.sp-shine {
+  position: absolute; inset: 0; pointer-events: none; opacity: 0;
+  background: linear-gradient(100deg, transparent 38%, rgba(255, 255, 255, 0.9) 50%, transparent 62%);
+  background-size: 300% 100%; background-position: 100% 0;
+  -webkit-mask-size: 100% auto; mask-size: 100% auto;
+  -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
+  -webkit-mask-position: top left; mask-position: top left;
+}
+.sp-stage.is-shining .sp-shine { animation: sp-shine 1s cubic-bezier(0.4, 0, 0.2, 1) both; }
+
+/* What was picked slides in after a step's heading; the colour's swatch pops */
+.sp-slide-in { animation: sp-slide-in 0.4s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.sp-slide-in .sp-swatch { animation: sp-pop 0.45s cubic-bezier(0.22, 1, 0.36, 1) 0.2s both; }
+.sp-cover { animation: sp-cover-in 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) 0.1s both; }
+.sp-msg { animation: sp-msg-in 0.25s ease-out both; }
+
+/* A step's number, which turns into a tick once it's done (the main site's necklace steps) */
+.sp-step {
+  display: inline-flex; align-items: center; justify-content: center; flex: none;
+  width: 26px; height: 26px; border-radius: 50%;
+  box-shadow: inset 0 0 0 2px #d9e2ee; color: #5a6b85; font-size: 0.8rem; font-weight: 700;
+  transition: background-color 0.25s ease, box-shadow 0.25s ease, color 0.25s ease;
+}
+.sp-step.is-done { background: #1c2b4b; box-shadow: none; color: #ffffff; }
+
+/* Computers: the charm and its details on the left, the title, steps and button on the
+   right (as on the main site, Css_Folder/spotify-charm.css) */
+@media (min-width: 900px) {
+  .sp-sheet {
+    display: grid; max-width: 920px; overflow-y: auto;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto auto 1fr;
+    align-content: start;
+    grid-template-areas: "media head" "media steps" "media buy";
+    column-gap: 36px; padding: 28px;
+  }
+  .sp-sheet__body { display: contents; }
+  .sp-sheet__head { grid-area: head; padding: 0; align-items: flex-start; }
+  .sp-sheet__title { font-size: 1.75rem; line-height: 1.25; }
+  .sp-sheet__price { margin-top: 6px; font-size: 1rem; }
+  .sp-sheet__media { grid-area: media; display: flex; flex-direction: column; }
+  .sp-sheet__media .sp-stage-wrap { flex: 1; display: flex; align-items: center; min-height: 320px; padding: 40px 9%; border-radius: 24px; }
+  .sp-sheet__media .sp-facts { margin: 18px 6px 0; gap: 8px; font-size: 0.9rem; }
+  .sp-sheet__media .sp-facts dt { width: 60px; }
+  .sp-sheet__steps { grid-area: steps; margin-top: 0; }
+  .sp-sheet__buy { grid-area: buy; align-self: start; padding: 24px 0 0; }
+}
+.sp-step.is-done svg { width: 14px; height: 14px; animation: sp-pop 0.4s cubic-bezier(0.22, 1, 0.36, 1) both; }
+
+/* Step 2 slides open once the song is in */
+.sp-more { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.5s cubic-bezier(0.22, 1, 0.36, 1); }
+.sp-more.is-open { grid-template-rows: 1fr; }
+/* (room for the focus ring around the fields) */
+.sp-more__inner { min-height: 0; overflow: hidden; margin: 0 -4px; padding: 0 4px 4px; }
+
+@keyframes sp-breathe { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(2.4); } }
+@keyframes sp-listen { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(4.5); } }
+@keyframes sp-beat { 0%, 100% { transform: scale(1); } 50% { transform: scale(0.9); } }
+@keyframes sp-pour { from { clip-path: circle(0% at 12.5% 50%); } to { clip-path: circle(150% at 12.5% 50%); } }
+@keyframes sp-logo { 0% { transform: scale(0.4) rotate(-90deg); } 100% { transform: scale(1) rotate(0deg); } }
+@keyframes sp-rise { from { transform: scaleY(var(--s)); } to { transform: scaleY(1); } }
+@keyframes sp-shine { 0% { opacity: 1; background-position: 100% 0; } 100% { opacity: 1; background-position: 0% 0; } }
+@keyframes sp-slide-in { from { opacity: 0; translate: -6px 0; } to { opacity: 1; translate: 0 0; } }
+@keyframes sp-pop { 0% { scale: 0.4; opacity: 0; } 60% { scale: 1.15; opacity: 1; } 100% { scale: 1; } }
+@keyframes sp-cover-in { from { opacity: 0; scale: 0.5; rotate: -8deg; } to { opacity: 1; scale: 1; rotate: 0deg; } }
+@keyframes sp-msg-in { from { opacity: 0; translate: 0 -4px; } to { opacity: 1; translate: 0 0; } }
+
+/* The Spotify charm's tile in the charm list: its colour drifts through real album
+   covers' colours, each held a moment, and its bars ripple */
+.sp-tile__panel { background: #0e3c59; color: #ffffff; animation: sp-tile-colours 36s linear infinite both; }
+.sp-tile__panel .sp-code__bar { animation: sp-ripple 2.4s ease-in-out infinite; animation-delay: calc(var(--i) * 70ms); }
+@keyframes sp-tile-colours {
+  0%, 10% { background-color: #0e3c59; color: #ffffff; }
+  12.5%, 22.5% { background-color: #4abcde; color: #000000; }
+  25%, 35% { background-color: #f6b8d0; color: #000000; }
+  37.5%, 47.5% { background-color: #4c2712; color: #ffffff; }
+  50%, 60% { background-color: #7dadd5; color: #000000; }
+  62.5%, 72.5% { background-color: #c58297; color: #ffffff; }
+  75%, 85% { background-color: #b1cadc; color: #000000; }
+  87.5%, 97.5% { background-color: #1b4d3e; color: #ffffff; }
+  100% { background-color: #0e3c59; color: #ffffff; }
+}
+@keyframes sp-ripple { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(0.45); } }
+
+/* A picked Spotify charm's outline (round both its spots) pops in */
+.sp-picked { animation: sp-pop-soft 0.25s cubic-bezier(0.22, 1, 0.36, 1) both; }
+@keyframes sp-pop-soft { from { opacity: 0; scale: 0.97; } to { opacity: 1; scale: 1; } }
+
+/* A new line in the cart slides in */
+.cart-line-in { animation: cart-line-in 0.35s cubic-bezier(0.22, 1, 0.36, 1) both; }
+@keyframes cart-line-in { from { opacity: 0; translate: 12px 0; } to { opacity: 1; translate: 0 0; } }
+
 /* Admin sign-in: the letter links of "NAVILLERA" drop onto the bracelet one by one */
 .admin-link-in {
   animation: admin-link-in 0.5s cubic-bezier(0.34, 1.4, 0.64, 1) both;

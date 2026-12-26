@@ -1,4 +1,5 @@
 import type { Charm } from '../charmEditorUtils';
+import { freeSpots, isWatchPart } from './watches';
 
 export const MAX_LINKS_BETWEEN = 3;
 const MAX_DISTANCE = MAX_LINKS_BETWEEN + 1;
@@ -37,18 +38,29 @@ export function pairsOn(bracelet: Charm[]): { pairId: string; a: number; b: numb
     });
 }
 
-/** True when every twin chain has both halves within reach of each other. */
+/** Only the twin chains (not the Spotify charms, whose halves are one double charm). */
+export const twinPairsOn = (bracelet: Charm[]) => pairsOn(bracelet).filter(({ a }) => !bracelet[a].spotify);
+
+/**
+ * Whether a pair's halves are where they may be: a twin chain's within reach
+ * of each other; a Spotify charm's side by side, its left half (0) first
+ * (never round the clasp or across the watch).
+ */
+const pairFits = (bracelet: Charm[], { a, b }: { a: number; b: number }) =>
+  bracelet[a].spotify ? b === a + 1 : loopDistance(a, b, bracelet.length) <= MAX_DISTANCE;
+
+/** True when every twin chain has both halves within reach of each other, and every Spotify charm is in one piece. */
 export function pairsAreValid(bracelet: Charm[]): boolean {
   const halves = bracelet.filter(item => item?.pairId).length;
   const pairs = pairsOn(bracelet);
-  return pairs.length * 2 === halves && pairs.every(({ a, b }) => loopDistance(a, b, bracelet.length) <= MAX_DISTANCE);
+  return pairs.length * 2 === halves && pairs.every(pair => pairFits(bracelet, pair));
 }
 
-/** Empties both spots of every twin chain that is missing a half or stretched too far. */
+/** Empties both spots of every twin chain that is missing a half or stretched too far (or Spotify charm pulled apart). */
 export function dropBrokenPairs(bracelet: Charm[], empty: () => Charm): Charm[] {
   const ok = new Set(
     pairsOn(bracelet)
-      .filter(({ a, b }) => loopDistance(a, b, bracelet.length) <= MAX_DISTANCE)
+      .filter(pair => pairFits(bracelet, pair))
       .map(({ pairId }) => pairId),
   );
   return bracelet.map(item => (item?.pairId && !ok.has(item.pairId) ? empty() : item));
@@ -86,9 +98,59 @@ export function findPairSpots(bracelet: Charm[]): [number, number] | null {
   return null;
 }
 
-/** The two halves of a twin chain charm from the catalog, ready to place. */
-export function makeHalves(charm: Charm): [Charm, Charm] {
+/** The two halves of a twin chain charm from the catalog, ready to place (a Spotify charm's with its own picture each). */
+export function makeHalves(charm: Charm, pictures?: [string, string]): [Charm, Charm] {
   const pairId = newPairId();
-  const half = (h: 0 | 1): Charm => ({ ...charm, id: `${pairId}-${h}`, pairId, half: h });
+  const half = (h: 0 | 1): Charm => ({ ...charm, id: `${pairId}-${h}`, pairId, half: h, ...(pictures ? { img: pictures[h] } : {}) });
   return [half(0), half(1)];
+}
+
+/**
+ * Two empty spots side by side for a Spotify charm: the left one's spot,
+ * as close to `near` as possible. Null if there's no room.
+ */
+export function findSideBySide(bracelet: Charm[], near = 0): number | null {
+  let best: number | null = null;
+  for (let i = 0; i + 1 < bracelet.length; i++) {
+    if (!isEmptySpot(bracelet[i]) || !isEmptySpot(bracelet[i + 1])) continue;
+    if (best === null || Math.abs(i - near) < Math.abs(best - near)) best = i;
+  }
+  return best;
+}
+
+/**
+ * Drag and drop: for each spot, which spot's charm is in it after the charm
+ * in `from` is dragged to `to` (the charms in between shift along, jumping
+ * over the watch, which never moves). A Spotify charm moves as one piece and
+ * nothing lands between its halves; if it would end up split by the watch,
+ * it goes one place further along. Null if nothing can move.
+ */
+export function moveOrder(bracelet: Charm[], from: number, to: number): number[] | null {
+  if (isWatchPart(bracelet[from]) || isWatchPart(bracelet[to])) return null;
+  const spots = freeSpots(bracelet);
+  // What moves together: one charm, or a Spotify charm's two halves
+  const units: number[][] = [];
+  spots.forEach(i => {
+    const last = units[units.length - 1];
+    const item = bracelet[i];
+    if (last?.length === 1 && last[0] === i - 1 && item?.spotify && item.half === 1 && bracelet[i - 1]?.pairId === item.pairId) last.push(i);
+    else units.push([i]);
+  });
+  const unitOf = (i: number) => units.findIndex(u => u.includes(i));
+  const fromUnit = unitOf(from), toUnit = unitOf(to);
+  if (fromUnit < 0 || toUnit < 0) return null;
+  const rest = units.filter((_, k) => k !== fromUnit);
+  const tryAt = (at: number) => {
+    const order = bracelet.map((_, i) => i);
+    [...rest.slice(0, at), units[fromUnit], ...rest.slice(at)].flat().forEach((old, k) => { order[spots[k]] = old; });
+    const next = order.map(old => bracelet[old]);
+    return pairsOn(next).every(({ a, b }) => !next[a].spotify || b === a + 1) ? order : null;
+  };
+  const dir = toUnit >= fromUnit ? 1 : -1;
+  for (const at of [toUnit, toUnit + dir, toUnit - dir]) {
+    if (at < 0 || at > rest.length) continue;
+    const order = tryAt(at);
+    if (order) return order;
+  }
+  return null;
 }

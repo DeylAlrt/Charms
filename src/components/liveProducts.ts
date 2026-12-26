@@ -37,7 +37,7 @@ export const isRowSoldOut = (row: ProductRow) => row.sold_out;
 
 /** The builder's categories, left to right. A new category (not listed) goes at the end. */
 export const BUILDER_CATEGORY_ORDER = [
-  'Custom Charms', 'Locket Charms', 'Plain Charms', 'Concave Charms', 'Letter Charms', 'Number Charms', 'Gold Outline Charms', 'Colored Charms',
+  'Custom Charms', 'Locket Charms', 'Spotify Charms', 'Plain Charms', 'Concave Charms', 'Letter Charms', 'Number Charms', 'Gold Outline Charms', 'Colored Charms',
   'Flags', 'Characters', 'Animals', 'Cars', 'Sports', 'Premium Charms', 'Magnet Hearts', 'Dangling Charms',
   'Twin Chain Charms',
 ];

@@ -2,7 +2,7 @@ import type { Charm } from '../../charmEditorUtils';
 import { LINK_W, getStripPicture } from '../stripImages';
 import { attachedLinkFile, isWatchPart, WATCH_FACE_LINKS } from '../watches';
 import { HANGING_SCALE, LUG_OVERLAP, meetingSides, watchLayout } from '../StripLinks';
-import { pairsOn } from '../twinChains';
+import { twinPairsOn } from '../twinChains';
 import { STRIP_WINDOW, frameMetalOf, photoKindOf } from '@/lib/photoCharms';
 import { CHAIN_LINK, LINK, LINK_BULGE, chainLinkMesh, linkMesh, stampCanvas, type Mesh } from './linkModel';
 import { CHAIN_VS, CUTOUT_FS, CUTOUT_VS, LINK_VS, METAL_FS, SHADOW_FS } from './shaders';
@@ -208,7 +208,7 @@ export class BraceletRenderer {
 
     // Twin chains: the chain runs from the first half to the second, the short way round
     const chains: Scene['chains'] = [];
-    for (const { a, b } of pairsOn(charms)) {
+    for (const { a, b } of twinPairsOn(charms)) {
       const ahead = (b - a + n) % n;
       const forward = ahead <= n - ahead;
       if (!forward) { spots[a].flip = true; spots[b].flip = true; }
@@ -244,7 +244,8 @@ export class BraceletRenderer {
 
   /** The face texture, metal colour and hanging part for one charm (cached). */
   private picture(filename: string, half?: 0 | 1, fallbackImg?: string, photo?: string): Promise<Picture> {
-    const key = `${filename}#${half ?? ''}#${photo ?? ''}`;
+    // (a charm drawn from its own picture, like a Spotify charm's half, is kept by that picture)
+    const key = `${filename}#${half ?? ''}#${photo ?? ''}#${getStripPicture(filename, half) ? '' : fallbackImg ?? ''}`;
     let p = this.pictures.get(key);
     if (!p) {
       p = (async () => {
@@ -253,7 +254,7 @@ export class BraceletRenderer {
           // No bracelet picture yet (a charm added since the pictures were last made): use its photo
           const img = await this.image(fallbackImg ?? '');
           const c = this.canvas2d(256, 256, g => g.drawImage(img, 0, 0, 256, 256));
-          return { face: this.texture(c.canvas), metal: SILVER };
+          return { face: this.texture(c.canvas), metal: railMetal(c.g, 256, 256) };
         }
         const img = await this.image(pic.src);
         const face = this.canvas2d(256, 256, g => g.drawImage(img, pic.x, pic.y, LINK_W, pic.lh, 0, 0, 256, 256));

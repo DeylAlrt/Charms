@@ -1,5 +1,5 @@
 {
- "savedAt": "2026-12-24T08:03:20.016Z",
+ "savedAt": "2026-12-27T07:58:44.545Z",
  "products": [
   {
    "id": "774185b7-c67d-4137-99c7-6e0cd4f36d93",
@@ -7679,6 +7679,38 @@
     "y": 8,
     "lh": 164
    },
+   "sold_out_options": {}
+  },
+  {
+   "id": "7d307a38-5264-4f34-97f6-91e11d2fc2ab",
+   "name": "Spotify Charm Silver",
+   "category": "links",
+   "section": "Spotify Charms",
+   "builder_category": "Spotify Charms",
+   "kind": "other",
+   "metal": "silver",
+   "price_aed": 15.99,
+   "image_path": null,
+   "image_url": "https://navilleracharms.com/images/spotify-charm/frame-silver.webp",
+   "sold_out": false,
+   "sort_order": 1,
+   "picture": null,
+   "sold_out_options": {}
+  },
+  {
+   "id": "b019fc76-6b5f-43dc-ac48-163362d97eed",
+   "name": "Spotify Charm Gold",
+   "category": "links",
+   "section": "Spotify Charms",
+   "builder_category": "Spotify Charms",
+   "kind": "other",
+   "metal": "gold",
+   "price_aed": 15.99,
+   "image_path": null,
+   "image_url": "https://navilleracharms.com/images/spotify-charm/frame-gold.webp",
+   "sold_out": false,
+   "sort_order": 2,
+   "picture": null,
    "sold_out_options": {}
   },
   {

@@ -69,20 +69,19 @@ export default function PromosTab() {
             <input required type="number" min="1" max="100" step="0.01" value={form.percent_off} onChange={e => setForm({ ...form, percent_off: e.target.value })} className={INPUT} />
           </label>
           <label className="block">
-            <span className={LABEL}>Min. spend, AED <span className="font-normal text-muted">(empty = none)</span></span>
-            <input type="number" min="1" step="0.01" value={form.min_spend_aed} onChange={e => setForm({ ...form, min_spend_aed: e.target.value })} className={INPUT} />
+            <span className={LABEL}>Min. spend, AED</span>
+            <input placeholder="None" type="number" min="1" step="0.01" value={form.min_spend_aed} onChange={e => setForm({ ...form, min_spend_aed: e.target.value })} className={INPUT} />
           </label>
           <label className="block">
-            <span className={LABEL}>Max uses <span className="font-normal text-muted">(empty = any)</span></span>
-            <input type="number" min="1" step="1" value={form.max_uses} onChange={e => setForm({ ...form, max_uses: e.target.value })} className={INPUT} />
+            <span className={LABEL}>Max uses</span>
+            <input placeholder="Any" type="number" min="1" step="1" value={form.max_uses} onChange={e => setForm({ ...form, max_uses: e.target.value })} className={INPUT} />
           </label>
           <label className="block">
-            <span className={LABEL}>Last day <span className="font-normal text-muted">(empty = never ends)</span></span>
+            <span className={LABEL}>Last day</span>
             <input type="date" value={form.expires_at} onChange={e => setForm({ ...form, expires_at: e.target.value })} className={INPUT} />
           </label>
         </div>
-        <div className="flex flex-wrap items-center gap-4 justify-between">
-          <p className="text-sm text-muted">Each code works once per customer (checked by their email and WhatsApp number).</p>
+        <div className="flex justify-end">
           <button disabled={busy} className={PRIMARY}>{busy ? 'Adding…' : 'Add code'}</button>
         </div>
       </form>}

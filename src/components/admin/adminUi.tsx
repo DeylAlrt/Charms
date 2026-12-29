@@ -63,6 +63,9 @@ export const SECONDARY = 'lift min-h-11 px-5 rounded-full border-2 border-navy/2
 export const CHIP = 'min-h-9 px-3.5 rounded-full text-sm font-semibold border transition-colors';
 export const chip = (on: boolean) => `${CHIP} ${on ? 'bg-navy text-white border-navy' : 'bg-white text-navy border-navy/20 hover:bg-sky-tint-light'}`;
 
+/** Tells the menu to count the orders to confirm again (after one is confirmed, cancelled or deleted). */
+export const ordersChanged = () => window.dispatchEvent(new Event('admin-orders-changed'));
+
 export const money = (n: unknown) => `${Number(n).toFixed(2)} AED`;
 
 /** A message under a form: red for problems, green for done. */

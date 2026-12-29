@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ACCESS_LABEL, MeContext, api, initialsOf, setOnSignedOut, type Me } from './adminUi';
 import AdminSignIn from './AdminSignIn';
+import { ConfirmHost } from './ConfirmBox';
 import ProductsTab from './ProductsTab';
 import OrdersTab from './OrdersTab';
 import PromosTab from './PromosTab';
@@ -11,12 +12,12 @@ import ReviewsTab from './ReviewsTab';
 import UsersTab from './UsersTab';
 
 const TABS = [
-  { id: 'products', label: 'Products', blurb: 'Add and price the products on both sites, and mark them sold out.', icon: 'box' },
-  { id: 'orders', label: 'Orders', blurb: 'The latest orders from both sites, and their status.', icon: 'bag' },
-  { id: 'promos', label: 'Promo codes', blurb: 'Discount codes, their minimum spend, limits and end dates.', icon: 'tag' },
-  { id: 'popups', label: 'Pop-ups', blurb: 'Where and when your next pop-ups are. They show on the main site until their last day is over.', icon: 'calendar' },
-  { id: 'reviews', label: 'Reviews', blurb: 'Customer videos, photos and words, scrolling on the homepage. Only you can add them.', icon: 'star' },
-  { id: 'users', label: 'Users', blurb: 'Who can use the admin panel, their names, and whether they can view or edit.', icon: 'users' },
+  { id: 'products', label: 'Products', icon: 'box' },
+  { id: 'orders', label: 'Orders', icon: 'bag' },
+  { id: 'promos', label: 'Promo codes', icon: 'tag' },
+  { id: 'popups', label: 'Pop-ups', icon: 'calendar' },
+  { id: 'reviews', label: 'Reviews', icon: 'star' },
+  { id: 'users', label: 'Users', icon: 'users' },
 ] as const;
 type Tab = typeof TABS[number]['id'];
 
@@ -40,12 +41,29 @@ function Icon({ name, className = 'w-[18px] h-[18px]' }: { name: string; classNa
   );
 }
 
+/** How many orders are to confirm: counted on sign-in, every 2 minutes, when the tab comes back, and after changes. */
+function useToConfirm(signedIn: boolean) {
+  const [count, setCount] = useState(0);
+  useEffect(() => {
+    if (!signedIn) return;
+    const load = () => api('GET', '/api/admin/orders?count=1').then(d => { if (typeof d.toConfirm === 'number') setCount(d.toConfirm); });
+    const onShow = () => document.visibilityState === 'visible' && load();
+    load();
+    const timer = setInterval(onShow, 120_000);
+    window.addEventListener('admin-orders-changed', load);
+    document.addEventListener('visibilitychange', onShow);
+    return () => { clearInterval(timer); window.removeEventListener('admin-orders-changed', load); document.removeEventListener('visibilitychange', onShow); };
+  }, [signedIn]);
+  return count;
+}
+
 /** builder.navilleracharms.com/admin - sign in with an email link, then manage products, orders and promo codes. */
 export default function AdminClient() {
   const [me, setMe] = useState<Me | null>(null);
   const [checking, setChecking] = useState(true);
   const [tab, setTab] = useState<Tab>('products');
   const [menuOpen, setMenuOpen] = useState(false);
+  const toConfirm = useToConfirm(!!me);
 
   useEffect(() => {
     setOnSignedOut(() => setMe(null));
@@ -79,6 +97,7 @@ export default function AdminClient() {
 
   return (
     <MeContext.Provider value={me}>
+      <ConfirmHost />
     <div className="min-h-dvh bg-[#f5f8fc] lg:pl-64">
       {/* Phones: the sidebar slides in over a dimmed page */}
       {menuOpen && <button aria-label="Close menu" onClick={() => setMenuOpen(false)} className="fixed inset-0 z-40 bg-navy-deep/50 lg:hidden" />}
@@ -112,6 +131,11 @@ export default function AdminClient() {
                   >
                     <span className={on ? 'text-pastel-blue' : ''}><Icon name={t.icon} /></span>
                     {t.label}
+                    {t.id === 'orders' && toConfirm > 0 && (
+                      <span key={toConfirm} className="admin-count ml-auto min-w-6 h-6 px-1.5 grid place-items-center rounded-full bg-pastel-blue text-navy text-xs font-bold tabular-nums" aria-label={`${toConfirm} to confirm`}>
+                        {toConfirm}
+                      </span>
+                    )}
                   </button>
                 </li>
               );
@@ -132,8 +156,9 @@ export default function AdminClient() {
       </aside>
 
       <header className="sticky top-0 z-30 h-16 bg-white/95 backdrop-blur border-b border-navy/10 px-4 sm:px-6 flex items-center gap-3">
-        <button onClick={() => setMenuOpen(true)} aria-label="Open menu" className="lg:hidden w-10 h-10 -ml-2 grid place-items-center rounded-lg text-navy hover:bg-sky-tint-light">
+        <button onClick={() => setMenuOpen(true)} aria-label={toConfirm > 0 ? `Open menu (${toConfirm} orders to confirm)` : 'Open menu'} className="relative lg:hidden w-10 h-10 -ml-2 grid place-items-center rounded-lg text-navy hover:bg-sky-tint-light">
           <Icon name="menu" className="w-5 h-5" />
+          {toConfirm > 0 && <span key={toConfirm} className="admin-count absolute top-1.5 right-1.5 w-2.5 h-2.5 rounded-full bg-accent-blue ring-2 ring-white" aria-hidden="true" />}
         </button>
         <p className="text-sm text-muted">
           <span className="hidden sm:inline">Admin <span className="mx-1.5 text-navy/25">/</span></span>
@@ -145,7 +170,6 @@ export default function AdminClient() {
       <main className="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
         <div className="mb-6">
           <h1 className="text-2xl sm:text-[28px] font-bold text-navy tracking-tight">{current.label}</h1>
-          <p className="mt-1 text-sm text-muted">{current.blurb}</p>
           {me.access === 'view' && <p className="mt-3 inline-block rounded-xl bg-cream px-3.5 py-2 text-sm font-medium text-navy">You can view everything here, but not change it. Ask the owner if you need edit access.</p>}
         </div>
         {current.id === 'products' && <ProductsTab />}

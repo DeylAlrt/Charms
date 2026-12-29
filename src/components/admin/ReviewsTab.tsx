@@ -1,6 +1,7 @@
 "use client";
 /* eslint-disable @next/next/no-img-element -- local previews (blob:) and small Supabase pictures */
 
+import { askConfirm } from './ConfirmBox';
 import { useEffect, useRef, useState } from 'react';
 import { INPUT, LABEL, Note, PRIMARY, SECONDARY, Toggle, api, useCanEdit } from './adminUi';
 import { PICTURE_ERROR, put, readPicture } from './pictures';
@@ -124,7 +125,11 @@ export default function ReviewsTab() {
   };
 
   const remove = async (review: Review) => {
-    if (!confirm(`Remove ${review.name}’s review? It disappears from the homepage, and its video or photo is deleted.`)) return;
+    if (!(await askConfirm({
+      title: `Remove ${review.name}’s review?`,
+      text: 'It disappears from the homepage, and its video or photo is deleted.',
+      yes: 'Remove review', danger: true,
+    }))) return;
     const d = await api('DELETE', '/api/admin/reviews', { id: review.id });
     if (d.success) {
       setReviews(list => list?.filter(r => r.id !== review.id) ?? null);
@@ -168,12 +173,12 @@ export default function ReviewsTab() {
       <section className="bg-white rounded-2xl border border-navy/10 shadow-[0_1px_3px_rgba(28,43,75,0.05)] p-4">
         <div className="flex flex-wrap items-baseline justify-between gap-2 mb-4">
           <h2 className="font-bold text-navy">On the homepage</h2>
-          {reviews && <p className="text-sm text-muted">{shown} shown{reviews.length > shown ? `, ${reviews.length - shown} hidden` : ''}. They scroll in this order.</p>}
+          {reviews && <p className="text-sm text-muted">{shown} shown{reviews.length > shown ? `, ${reviews.length - shown} hidden` : ''}</p>}
         </div>
         {!reviews ? <p className="text-sm text-muted">Loading…</p>
-          : !reviews.length ? <p className="text-sm text-muted">No reviews yet. The homepage hides the section until you add one and switch it to Shown.</p>
+          : !reviews.length ? <p className="text-sm text-muted">No reviews yet.</p>
           : (<>
-            {!shown && <p className="mb-4 rounded-xl bg-cream px-3.5 py-2.5 text-sm text-navy">Nothing is on the homepage yet: the Reviews section appears there once you switch a review to Shown.</p>}
+            {!shown && <p className="mb-4 rounded-xl bg-cream px-3.5 py-2.5 text-sm text-navy">Nothing is on the homepage yet.</p>}
             <ol className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
               {reviews.map((r, i) => (
                 <ReviewCard
@@ -324,12 +329,11 @@ function ReviewForm({ review, bracelets, live, onSaved, onCancel }: {
   return (
     <form onSubmit={save} className={`bg-white rounded-2xl p-4 shadow-[0_1px_3px_rgba(28,43,75,0.05)] ${review ? 'border-2 border-accent-blue' : 'border border-navy/10'}`}>
       <h2 className="font-bold text-navy">{review ? `Change ${review.name}’s review` : 'Add a review'}</h2>
-      <p className="mt-1 text-sm text-muted">Only post videos, photos and words the customer said you can share.</p>
 
       <fieldset disabled={busy} className="mt-4 grid gap-4 sm:grid-cols-[180px_1fr]">
         {/* The video or photo, as it'll look on the homepage */}
         <div>
-          <span className={LABEL}>Video or photo <span className="font-normal text-muted">(optional)</span></span>
+          <span className={LABEL}>Video or photo</span>
           <input ref={mediaPicker} type="file" accept="video/mp4,video/quicktime,video/webm,.mov,.mp4,.webm,image/*" className="sr-only" id={`${ids}-media`} onChange={e => chooseMedia(e.target.files?.[0])} />
           {hasMedia ? (
             <div className="relative w-[180px] aspect-[9/16] rounded-2xl overflow-hidden bg-navy/5">
@@ -347,7 +351,7 @@ function ReviewForm({ review, bracelets, live, onSaved, onCancel }: {
             </div>
           ) : (
             <label htmlFor={`${ids}-media`} className="w-[180px] aspect-[9/16] rounded-2xl border-2 border-dashed border-navy/25 grid place-items-center text-center px-4 cursor-pointer hover:bg-sky-tint-light focus-within:ring-2 focus-within:ring-accent-blue">
-              <span className="text-sm font-semibold text-navy">{checking ? 'Checking it…' : <>Choose a video or photo<span className="block mt-1 font-normal text-muted">Videos: MP4 or MOV, up to {MAX_SECONDS}s and {MAX_MB} MB. Upright ones look best.</span></>}</span>
+              <span className="text-sm font-semibold text-navy">{checking ? 'Checking it…' : 'Choose a video or photo'}</span>
             </label>
           )}
         </div>
@@ -356,7 +360,7 @@ function ReviewForm({ review, bracelets, live, onSaved, onCancel }: {
           <div className="grid gap-3 sm:grid-cols-[auto_1fr] sm:items-end">
             {/* Profile picture */}
             <div>
-              <span className={LABEL}>Profile picture <span className="font-normal text-muted">(optional)</span></span>
+              <span className={LABEL}>Profile picture</span>
               <input ref={avatarPicker} type="file" accept="image/*" className="sr-only" id={`${ids}-avatar`} onChange={e => chooseAvatar(e.target.files?.[0])} />
               <div className="flex items-center gap-1">
                 <label htmlFor={`${ids}-avatar`} className="w-11 h-11 shrink-0 rounded-full overflow-hidden grid place-items-center bg-[#fd9ac8] text-navy font-bold cursor-pointer" title="Choose a profile picture">
@@ -371,16 +375,15 @@ function ReviewForm({ review, bracelets, live, onSaved, onCancel }: {
               <input required value={name} onChange={e => setName(e.target.value)} maxLength={NAME_MAX} className={INPUT} placeholder="Sara M." />
             </label>
           </div>
-          <p className="-mt-1 text-xs text-muted">First name and last initial keeps them private. Without a profile picture, the first letter of their name shows.</p>
 
           <label className="block">
-            <span className={LABEL}>What they said <span className="font-normal text-muted">(optional with a video or photo)</span></span>
+            <span className={LABEL}>What they said</span>
             <textarea value={quote} onChange={e => setQuote(e.target.value)} maxLength={QUOTE_MAX} rows={3} className={`${INPUT} py-2.5 resize-y`} placeholder="I wear it every day and it still shines!" />
             <span className="mt-1 block text-xs text-muted text-right">{quote.length}/{QUOTE_MAX}</span>
           </label>
 
           <label className="block">
-            <span className={LABEL}>Wearing <span className="font-normal text-muted">(optional)</span></span>
+            <span className={LABEL}>Wearing</span>
             <select value={wearing} onChange={e => setWearing(e.target.value)} className={INPUT}>
               <option value="">Not shown</option>
               <option value={CUSTOM}>Customized Bracelet (opens the builder)</option>
@@ -395,7 +398,6 @@ function ReviewForm({ review, bracelets, live, onSaved, onCancel }: {
           {!review && (
             <div>
               <Toggle on={show} onChange={setShowPick} label="Show it on the homepage now" />
-              <span className="mt-1 block text-xs text-muted">{show ? 'It goes on the homepage as soon as you add it.' : 'It stays hidden until you switch it to Shown in the list below.'}</span>
             </div>
           )}
 

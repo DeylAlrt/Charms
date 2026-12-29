@@ -191,10 +191,10 @@ async function makeProductPictures(original: string, product: { name: string; se
 
   let made;
   try {
-    made = await makePictures(input, { kind: pictureKind(product) });
+    made = await makePictures(input, { kind: pictureKind(product), clearBackground: true });
   } catch (err) {
     console.error('Could not read the uploaded photo:', err);
-    throw new AdminError('That photo could not be read. Please use a PNG with a see-through background.');
+    throw new AdminError('That photo could not be read. Please try another one.');
   }
 
   const imagePath = `${safe(product.section)}/${safe(product.name)} ${randomUUID().slice(0, 6)}.webp`;
@@ -257,16 +257,17 @@ export async function updateProduct(id: unknown, input: Record<string, unknown>)
 
 /**
  * Several products at once (the admin's "select and act" bar): sold out or in
- * stock, the same for every one. Prices and the rest are changed one product
- * at a time (or with "Price for all").
+ * stock, or one price and/or sale (as setPrices), the same for every one.
  */
 export async function setManyProducts(ids: unknown, input: Record<string, unknown>) {
   if (!Array.isArray(ids) || ids.length === 0) throw new AdminError('Please select at least one product.');
   if (ids.length > 500) throw new AdminError('Too many products at once. Please select fewer.');
   if (!ids.every(id => typeof id === 'string' && /^[0-9a-f-]{36}$/.test(id))) throw new AdminError('Some of those products were not found.');
+  const where = `id=in.(${[...new Set(ids)].join(',')})`;
+  if (!('sold_out' in input)) return setPrices(where, input, 'Those products were not found. They may have been deleted.');
   if (typeof input.sold_out !== 'boolean') throw new AdminError('Nothing to change.');
   const fields = { sold_out: input.sold_out };
-  const rows = await supabase<Row[]>(`/rest/v1/products?id=in.(${[...new Set(ids)].join(',')})&select=${COLUMNS}`, {
+  const rows = await supabase<Row[]>(`/rest/v1/products?${where}&select=${COLUMNS}`, {
     method: 'PATCH',
     headers: { Prefer: 'return=representation' },
     body: fields,
@@ -278,19 +279,26 @@ export async function setManyProducts(ids: unknown, input: Record<string, unknow
 
 /**
  * "Price for all": one price and/or one sale for every product in a section
- * (hidden ones too), e.g. all "Gold Concave Links". An empty price keeps each
- * product's own; an empty sale price ends the section's sale. Products whose
- * price isn't above the sale price get no sale. Each product can still be
+ * (hidden ones too), e.g. all "Gold Concave Links". Each product can still be
  * changed on its own afterwards.
  */
 export async function setSectionPrice(section: unknown, input: Record<string, unknown>) {
   const name = str(section, 'section');
+  return setPrices(`section=eq.${encodeURIComponent(name)}`, input, 'That section was not found.');
+}
+
+/**
+ * One price and/or one sale for every product the filter picks. An empty price
+ * keeps each product's own; an empty sale price ends their sale. Products whose
+ * price isn't above the sale price get no sale.
+ */
+async function setPrices(filter: string, input: Record<string, unknown>, notFound: string) {
   const keepPrice = input.price_aed === '' || input.price_aed == null;
   const price = keepPrice ? {} : cleanFields({ price_aed: input.price_aed }, true);
   const sale = cleanSale(input);
   if (keepPrice && !('sale_price_aed' in sale)) throw new AdminError('Nothing to change.');
   checkSaleBelowPrice({ ...price, ...sale });
-  const where = `/rest/v1/products?section=eq.${encodeURIComponent(name)}`;
+  const where = `/rest/v1/products?${filter}`;
   const patch = (filter: string, body: Record<string, unknown>) =>
     supabase<Row[]>(`${where}${filter}&select=${COLUMNS}`, { method: 'PATCH', headers: { Prefer: 'return=representation' }, body });
 
@@ -301,7 +309,7 @@ export async function setSectionPrice(section: unknown, input: Record<string, un
   } else if ('sale_price_aed' in sale) {
     rows = await patch('', sale);
   }
-  if (rows.length === 0) throw new AdminError('That section was not found.');
+  if (rows.length === 0) throw new AdminError(notFound);
   tellSites();
   return { products: rows.map(toProduct) };
 }

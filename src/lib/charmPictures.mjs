@@ -273,16 +273,65 @@ async function watchStrip(input) {
 // ---------------------------------------------------------------------------
 
 /**
+ * A photo on a white background (no see-through around the charm) with the white
+ * around it made see-through: near-white is cleared from the edges inwards, so
+ * white inside the charm stays. Pale pixels on the new edge are softened.
+ * A photo that's already see-through comes back as it is.
+ */
+export async function clearWhite(input) {
+  const { data, info } = await sharp(input).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  const { width: w, height: h } = info;
+  let clear = 0;
+  for (let i = 3; i < data.length; i += 4) if (data[i] < 20) clear++;
+  if (clear / (w * h) >= 0.05) return input;
+
+  const white = i => {
+    const lo = Math.min(data[i], data[i + 1], data[i + 2]), hi = Math.max(data[i], data[i + 1], data[i + 2]);
+    return data[i + 3] > 0 && lo >= 236 && hi - lo <= 18;
+  };
+  const seen = new Uint8Array(w * h), stack = [];
+  for (let x = 0; x < w; x++) stack.push(x, (h - 1) * w + x);
+  for (let y = 0; y < h; y++) stack.push(y * w, y * w + w - 1);
+  let cleared = 0;
+  while (stack.length) {
+    const p = stack.pop();
+    if (seen[p]) continue;
+    seen[p] = 1;
+    if (!white(p * 4)) continue;
+    data[p * 4 + 3] = 0;
+    cleared++;
+    const x = p % w, y = (p / w) | 0;
+    if (x > 0) stack.push(p - 1);
+    if (x < w - 1) stack.push(p + 1);
+    if (y > 0) stack.push(p - w);
+    if (y < h - 1) stack.push(p + w);
+  }
+  if (cleared / (w * h) < 0.05) return input;   // not a white background
+
+  const alpha = Uint8Array.from({ length: w * h }, (_, p) => data[p * 4 + 3]);
+  for (let p = 0; p < w * h; p++) {
+    if (!alpha[p]) continue;
+    const x = p % w, y = (p / w) | 0;
+    const onEdge = (x > 0 && !alpha[p - 1]) || (x < w - 1 && !alpha[p + 1]) || (y > 0 && !alpha[p - w]) || (y < h - 1 && !alpha[p + w]);
+    if (!onEdge) continue;
+    const lo = Math.min(data[p * 4], data[p * 4 + 1], data[p * 4 + 2]);
+    if (lo > 200) data[p * 4 + 3] = Math.round(255 * (255 - lo) / 55);
+  }
+  return sharp(data, { raw: info }).png().toBuffer();
+}
+
+/**
  * Every picture for one product photo.
  *  - kind: 'link' (a charm on the bracelet), 'twin' (twin chain), 'watch', or
  *    'photo' (not on the bracelet: photo and thumbnail only)
  *  - override: { cx, top, bottom, w } - the link measured by hand, when it's
  *    hidden under a decoration and found wrongly
  *  - fullSize: draw the hanging part full size (its chain hangs from both ends of the link)
+ *  - clearBackground: a white background is made see-through for the bracelet picture (clearWhite)
  * Returns { photo, thumb, strips: { suffix: buffer }, picture, problem }.
  * `problem` says why there's no bracelet picture (the charm then shows as its whole photo).
  */
-export async function makePictures(input, { kind = 'link', override, fullSize = false } = {}) {
+export async function makePictures(input, { kind = 'link', override, fullSize = false, clearBackground = false } = {}) {
   const photo = await sharp(input)
     .resize({ width: PHOTO_SIZE, height: PHOTO_SIZE, fit: 'inside', withoutEnlargement: true })
     .webp({ quality: 90, alphaQuality: 90 })
@@ -293,9 +342,10 @@ export async function makePictures(input, { kind = 'link', override, fullSize = 
     .webp({ quality: 80, alphaQuality: 90 })
     .toBuffer();
 
-  const made = kind === 'twin' ? await twinStrips(input)
-    : kind === 'watch' ? await watchStrip(input)
-      : kind === 'link' ? await linkStrip(input, { override, fullSize })
+  const onBracelet = clearBackground && kind !== 'photo' ? await clearWhite(input) : input;
+  const made = kind === 'twin' ? await twinStrips(onBracelet)
+    : kind === 'watch' ? await watchStrip(onBracelet)
+      : kind === 'link' ? await linkStrip(onBracelet, { override, fullSize })
         : {};
   return { photo, thumb, strips: made.strips ?? {}, picture: made.picture ?? null, problem: made.problem ?? null };
 }

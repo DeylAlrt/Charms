@@ -74,6 +74,8 @@ const formOf = (p: AdminProduct | null, products: AdminProduct[]): Form => ({
 });
 
 const MAX_PHOTO_MB = 10;
+/** Bracelet photos narrower than this make a blurry bracelet picture (as in src/lib/charmPictures.mjs). */
+const MIN_PHOTO_PX = 300;
 
 /** Adds a product (product = null) or edits one: its details and, optionally, a new photo. */
 export default function ProductEditor({ product, products, onClose, onSaved, onDeleted }: {
@@ -91,6 +93,8 @@ export default function ProductEditor({ product, products, onClose, onSaved, onD
   const [preview, setPreview] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [note, setNote] = useState<{ text: string; type: 'error' } | null>(null);
+  // The picked photo's size in pixels, to warn when it's too small for a sharp bracelet picture
+  const [size, setSize] = useState<{ w: number; h: number } | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
   const remove = async () => {
@@ -135,7 +139,10 @@ export default function ProductEditor({ product, products, onClose, onSaved, onD
     if (picked.size > MAX_PHOTO_MB * 1024 * 1024) return setNote({ text: `That photo is over ${MAX_PHOTO_MB} MB. Please make it smaller.`, type: 'error' });
     setFile(picked);
     setPreview(URL.createObjectURL(picked));
+    setSize(null);
+    createImageBitmap(picked).then(b => { setSize({ w: b.width, h: b.height }); b.close(); }).catch(() => {});
   };
+  const tooSmall = !!size && !!form.builder_category && size.w < MIN_PHOTO_PX;
 
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -200,6 +207,11 @@ export default function ProductEditor({ product, products, onClose, onSaved, onD
                 : <span className="h-full grid place-items-center text-sm text-muted text-center px-3">Tap to add a photo</span>}
               <input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={e => pickFile(e.target.files?.[0])} />
             </label>
+            {tooSmall && (
+              <p role="status" className="admin-note-in mt-2 rounded-xl bg-cream px-3 py-2 text-sm font-medium text-navy">
+                Only {size!.w}×{size!.h} pixels: too small for a sharp bracelet picture.
+              </p>
+            )}
           </div>
 
           <div className="space-y-3">
@@ -208,7 +220,7 @@ export default function ProductEditor({ product, products, onClose, onSaved, onD
               <input required value={form.name} onChange={e => set('name', e.target.value)} className={INPUT} maxLength={80} />
             </label>
             <label className="block">
-              <span className={LABEL}>Section <span className="font-normal text-muted">(pick one or type a new one)</span></span>
+              <span className={LABEL}>Section</span>
               <input required list="admin-sections" value={form.section} onChange={e => pickSection(e.target.value)} className={INPUT} maxLength={80} />
               <datalist id="admin-sections">{sections.map(s => <option key={s} value={s} />)}</datalist>
             </label>
@@ -217,8 +229,8 @@ export default function ProductEditor({ product, products, onClose, onSaved, onD
               <input required type="number" inputMode="decimal" min="0" step="0.01" value={form.price_aed} onChange={e => set('price_aed', e.target.value)} className={INPUT} />
             </label>
             <label className="block">
-              <span className={LABEL}>Sale price (AED) <span className="font-normal text-muted">(empty = no sale)</span></span>
-              <input type="number" inputMode="decimal" min="0" step="0.01" value={form.sale_price_aed} onChange={e => set('sale_price_aed', e.target.value)} className={INPUT} />
+              <span className={LABEL}>Sale price (AED)</span>
+              <input placeholder="None" type="number" inputMode="decimal" min="0" step="0.01" value={form.sale_price_aed} onChange={e => set('sale_price_aed', e.target.value)} className={INPUT} />
             </label>
           </div>
         </div>
@@ -233,10 +245,10 @@ export default function ProductEditor({ product, products, onClose, onSaved, onD
             </select>
           </label>
           <label className="block">
-            <span className={LABEL}>Builder category <span className="font-normal text-muted">(empty = not in the builder)</span></span>
+            <span className={LABEL}>Builder category</span>
             <input
               list="admin-builder-categories" value={form.builder_category} onChange={e => set('builder_category', e.target.value)} className={INPUT} maxLength={80}
-              placeholder={builderCategories.length ? `e.g. ${builderCategories[0]}, or leave empty` : 'Leave empty if not in the builder'}
+              placeholder="Not in the builder"
             />
             <datalist id="admin-builder-categories">{builderCategories.map(c => <option key={c} value={c} />)}</datalist>
           </label>

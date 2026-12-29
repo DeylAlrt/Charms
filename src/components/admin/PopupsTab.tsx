@@ -1,5 +1,6 @@
 "use client";
 
+import { askConfirm } from './ConfirmBox';
 import { useEffect, useRef, useState } from 'react';
 import { SUPABASE_URL } from '@/lib/supabaseConfig';
 import { api, INPUT, LABEL, Note, PRIMARY, SECONDARY, useCanEdit } from './adminUi';
@@ -86,7 +87,11 @@ export default function PopupsTab() {
   };
 
   const remove = async (p: Popup) => {
-    if (!confirm(`Delete ${p.event_name ? `${p.event_name} at ${p.place}` : `the pop-up at ${p.place}`} on ${datesOf(p)}?`)) return;
+    if (!(await askConfirm({
+      title: `Delete ${p.event_name ? `${p.event_name} at ${p.place}` : `the pop-up at ${p.place}`}?`,
+      text: datesOf(p),
+      yes: 'Delete pop-up', danger: true,
+    }))) return;
     const d = await api('DELETE', '/api/admin/popups', { id: p.id });
     if (d.success) {
       setPopups(list => list?.filter(x => x.id !== p.id) ?? null);
@@ -132,7 +137,6 @@ export default function PopupsTab() {
             ) : (
               <div className="admin-row-in rounded-2xl border border-navy/10 bg-white px-6 py-10 text-center">
                 <p className="font-semibold text-navy">No pop-ups coming up</p>
-                <p className="mt-1 text-sm text-muted">{canEdit ? 'Add one and it shows on the main site’s Pop-ups page and homepage.' : 'When one is added, it shows here.'}</p>
               </div>
             )}
           </section>
@@ -294,7 +298,7 @@ function PopupForm({ popup, onSaved, onCancel }: { popup?: Popup; onSaved: (p: P
       {!popup && <h2 className="font-bold text-navy">New pop-up</h2>}
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="block">
-          <span className={LABEL}>Event name <span className="font-normal text-muted">(optional)</span></span>
+          <span className={LABEL}>Event name</span>
           <input ref={first} maxLength={80} {...field('event_name')} placeholder="Spot Camp 2026" className={INPUT} autoComplete="off" />
         </label>
         <label className="block">
@@ -306,9 +310,8 @@ function PopupForm({ popup, onSaved, onCancel }: { popup?: Popup; onSaved: (p: P
           <input required maxLength={200} {...field('address')} className={INPUT} autoComplete="off" />
         </label>
         <label className="block sm:col-span-2">
-          <span className={LABEL}>Google Maps link <span className="font-normal text-muted">(optional)</span></span>
+          <span className={LABEL}>Google Maps link</span>
           <input type="url" inputMode="url" maxLength={500} {...field('map_url')} placeholder="https://maps.app.goo.gl/…" className={INPUT} autoComplete="off" />
-          <span className="mt-1 block text-xs text-muted">In Google Maps, find the place, tap Share, then Copy link, and paste it here. “Get directions” on the site opens it. Left empty, it searches the address.</span>
         </label>
       </div>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -331,7 +334,7 @@ function PopupForm({ popup, onSaved, onCancel }: { popup?: Popup; onSaved: (p: P
       </div>
 
       <div>
-        <span className={LABEL}>Photo of the place <span className="font-normal text-muted">(optional)</span></span>
+        <span className={LABEL}>Photo of the place</span>
         <input ref={fileInput} type="file" accept="image/*" onChange={pick} className="sr-only" tabIndex={-1} aria-hidden="true" />
         {photo ? (
           <div className="admin-note-in flex flex-wrap items-end gap-3">

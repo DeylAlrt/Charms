@@ -1,5 +1,6 @@
 "use client";
 
+import { askConfirm } from './ConfirmBox';
 import { useContext, useEffect, useState } from 'react';
 import { ACCESS_LABEL, INPUT, LABEL, MeContext, Note, PRIMARY, api, initialsOf, type Me } from './adminUi';
 
@@ -64,7 +65,11 @@ export default function UsersTab({ onRenamed }: { onRenamed: (name: string | nul
   };
 
   const remove = async (user: User) => {
-    if (!confirm(`Remove ${user.name || user.email}? They’re signed out at once and can’t sign in again (you can add them back later).`)) return;
+    if (!(await askConfirm({
+      title: `Remove ${user.name || user.email}?`,
+      text: 'They’re signed out at once and can’t sign in again. You can add them back later.',
+      yes: 'Remove', danger: true,
+    }))) return;
     setBusy(user.email);
     const d = await api('DELETE', '/api/admin/users', { email: user.email });
     setBusy(null);
@@ -94,8 +99,7 @@ export default function UsersTab({ onRenamed }: { onRenamed: (name: string | nul
             </select>
           </label>
         </div>
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="text-sm text-muted">They sign in on this page with their email. View only: they can look at everything but change nothing.</p>
+        <div className="flex justify-end">
           <button disabled={busy === 'add'} className={PRIMARY}>{busy === 'add' ? 'Adding…' : 'Add user'}</button>
         </div>
       </form>

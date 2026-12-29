@@ -1,9 +1,10 @@
 "use client";
 
+import { askConfirm } from './ConfirmBox';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { thumbUrl } from '../charmEditor/stripImages';
 import type { AdminProduct } from '../../lib/adminProducts';
-import { api, INPUT, Note, PRIMARY, chip, money, useCanEdit } from './adminUi';
+import { api, INPUT, Note, PRIMARY, chip, money, useCanEdit, type ApiResult } from './adminUi';
 import ProductEditor from './ProductEditor';
 import { necklaceSoldOutText } from './NecklaceStock';
 import { daysAfter, firstDayOf, lastDayOf, saleOf, shortDay, today } from '../../lib/adminSale';
@@ -83,7 +84,7 @@ export default function ProductsTab() {
     });
     setEditing(null);
     setNote(problem
-      ? { text: `Saved “${product.name}”, but no bracelet picture could be made (${problem}). It shows as its whole photo in the builder. Try a photo with a see-through background and the link at the top.`, type: 'warn' }
+      ? { text: `Saved “${product.name}”, but no bracelet picture could be made (${problem}). It shows as its whole photo in the builder. A bigger photo with the link at the top works best.`, type: 'warn' }
       : { text: `Saved “${product.name}”. The sites show it within a minute.`, type: 'ok' });
   };
 
@@ -113,22 +114,27 @@ export default function ProductsTab() {
     }
   };
 
-  /** The selected products, all switched the same way (after asking). */
-  const bulkSet = async (fields: { sold_out: boolean }, verb: string) => {
-    const chosen = (products ?? []).filter(p => selected.has(p.id));
-    if (chosen.length === 0) return;
-    const names = chosen.slice(0, 3).map(p => `“${p.name}”`).join(', ');
-    const more = chosen.length > 3 ? ` and ${chosen.length - 3} more` : '';
-    if (!confirm(`${verb} ${plural(chosen.length, 'product')}?\n\n${names}${more}`)) return;
-    setBulkBusy(true);
-    const d = await api('POST', '/api/admin/products/bulk', { ids: chosen.map(p => p.id), ...fields });
-    setBulkBusy(false);
-    if (!d.success) return setNote({ text: d.error ?? 'Could not save. Please try again.', type: 'error' });
-    const updated = d.products as AdminProduct[];
+  const chosen = useMemo(() => (products ?? []).filter(p => selected.has(p.id)), [products, selected]);
+
+  /** After the bar changed the selected products: puts them in the list and clears the ticks. */
+  const bulkSaved = (updated: AdminProduct[]) => {
     const byId = new Map(updated.map(p => [p.id, p]));
     setProducts(list => list?.map(p => byId.get(p.id) ?? p) ?? null);
     setSelected(new Set());
     setNote({ text: `Saved ${plural(updated.length, 'product')}. The sites show it within a minute.`, type: 'ok' });
+  };
+
+  /** The selected products, all switched the same way (after asking). */
+  const bulkSet = async (fields: { sold_out: boolean }, verb: string) => {
+    if (chosen.length === 0) return;
+    const names = chosen.slice(0, 3).map(p => `“${p.name}”`).join(', ');
+    const more = chosen.length > 3 ? ` and ${chosen.length - 3} more` : '';
+    if (!(await askConfirm({ title: `${verb} ${plural(chosen.length, 'product')}?`, text: `${names}${more}`, yes: verb, no: 'Cancel' }))) return;
+    setBulkBusy(true);
+    const d = await api('POST', '/api/admin/products/bulk', { ids: chosen.map(p => p.id), ...fields });
+    setBulkBusy(false);
+    if (!d.success) return setNote({ text: d.error ?? 'Could not save. Please try again.', type: 'error' });
+    bulkSaved(d.products as AdminProduct[]);
   };
 
   // What the page and search show, before the sold out filter (its count comes from this)
@@ -240,7 +246,6 @@ export default function ProductsTab() {
       {sections.length === 0 && (
         <div className="mt-6 rounded-2xl border border-navy/10 bg-white px-6 py-10 text-center">
           <p className="font-semibold text-navy">No products match.</p>
-          <p className="mt-1 text-sm text-muted">Try another word, or show everything again.</p>
           <button onClick={clearFilters} className="mt-4 min-h-10 px-4 rounded-full border border-navy/20 text-sm font-semibold text-navy hover:bg-sky-tint-light">Clear search and filters</button>
         </div>
       )}
@@ -266,7 +271,7 @@ export default function ProductsTab() {
         ))}
       </div>
 
-      {canEdit && <BulkBar count={selected.size} busy={bulkBusy} onSet={bulkSet} onClear={() => setSelected(new Set())} />}
+      {canEdit && <BulkBar chosen={chosen} busy={bulkBusy} onSet={bulkSet} onPriced={bulkSaved} onClear={() => setSelected(new Set())} />}
 
       {editing && (
         <ProductEditor
@@ -497,15 +502,19 @@ function Tick({ checked, mixed = false, onChange, label }: { checked: boolean; m
 }
 
 /** Slides up from the bottom while products are ticked: change them all at once. */
-function BulkBar({ count, busy, onSet, onClear }: {
-  count: number; busy: boolean;
+function BulkBar({ chosen, busy, onSet, onPriced, onClear }: {
+  chosen: AdminProduct[]; busy: boolean;
   onSet: (fields: { sold_out: boolean }, verb: string) => void;
+  onPriced: (updated: AdminProduct[]) => void;
   onClear: () => void;
 }) {
+  const count = chosen.length;
   // Keeps the last number while sliding away
   const last = useRef(count);
   if (count) last.current = count;
   const open = count > 0;
+  const [pricing, setPricing] = useState<'price' | 'sale' | null>(null);
+  useEffect(() => { if (!open) setPricing(null); }, [open]);
   const btn = 'min-h-10 px-3 sm:px-4 rounded-full text-sm font-semibold transition-colors disabled:opacity-50';
 
   return (
@@ -517,14 +526,28 @@ function BulkBar({ count, busy, onSet, onClear }: {
         <p className="mr-auto pl-2 sm:pl-0 text-sm font-semibold tabular-nums" aria-live="polite">
           <span key={last.current} className="admin-count inline-block">{last.current}</span> selected
         </p>
-        <button onClick={onClear} disabled={busy} className={`${btn} sm:order-last text-white/75 hover:text-white hover:bg-white/10 inline-flex items-center gap-1.5`}>
+        <button onClick={onClear} disabled={busy} hidden={!!pricing} className={`${btn} sm:order-last text-white/75 hover:text-white hover:bg-white/10 inline-flex items-center gap-1.5`}>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" className="w-4 h-4" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
           Clear
         </button>
-        <div className="basis-full sm:basis-auto grid grid-cols-2 sm:flex gap-1.5">
-          <button onClick={() => onSet({ sold_out: true }, 'Mark as sold out:')} disabled={busy} className={`${btn} bg-white/10 hover:bg-danger`}>Mark sold out</button>
-          <button onClick={() => onSet({ sold_out: false }, 'Mark as in stock:')} disabled={busy} className={`${btn} bg-pastel-blue text-navy hover:bg-white`}>{busy ? 'Saving…' : 'Mark in stock'}</button>
-        </div>
+        {pricing ? (
+          <div className="basis-full px-1 pb-1">
+            <PriceForm
+              key={pricing} dark focus={pricing}
+              products={chosen} label={`${last.current} for`} title={`Change ${plural(count, 'product')}?`}
+              send={body => api('POST', '/api/admin/products/bulk', { ids: chosen.map(p => p.id), ...body })}
+              onSaved={updated => { setPricing(null); onPriced(updated); }}
+              onCancel={() => setPricing(null)}
+            />
+          </div>
+        ) : (
+          <div className="basis-full sm:basis-auto grid grid-cols-2 sm:flex gap-1.5">
+            <button onClick={() => setPricing('price')} disabled={busy} className={`${btn} bg-white/10 hover:bg-white/20`}>Set price</button>
+            <button onClick={() => setPricing('sale')} disabled={busy} className={`${btn} bg-white/10 hover:bg-[#c2306f]`}>Put on sale</button>
+            <button onClick={() => onSet({ sold_out: true }, 'Mark as sold out')} disabled={busy} className={`${btn} bg-white/10 hover:bg-danger`}>Mark sold out</button>
+            <button onClick={() => onSet({ sold_out: false }, 'Mark as in stock')} disabled={busy} className={`${btn} bg-pastel-blue text-navy hover:bg-white`}>{busy ? 'Saving…' : 'Mark in stock'}</button>
+          </div>
+        )}
       </div>
     </div>
   );
@@ -535,26 +558,46 @@ function BulkBar({ count, busy, onSet, onClear }: {
  * product in the section. Single products can still be changed with Edit.
  */
 function SectionPrice({ section, all, onSaved }: { section: string; all: AdminProduct[]; onSaved: (updated: AdminProduct[], section: string) => void }) {
-  const prices = [...new Set(all.map(p => p.price_aed))];
-  const sales = [...new Set(all.map(p => saleOf(p)?.price ?? null))];
   const [open, setOpen] = useState(false);
-  const [price, setPrice] = useState('');
-  const [sale, setSale] = useState('');
-  const [from, setFrom] = useState('');
-  const [until, setUntil] = useState('');
+  if (!open) {
+    return (
+      <div className="flex items-center gap-3 text-sm">
+        <span className="text-muted tabular-nums">{priceText(all)}</span>
+        <button onClick={() => setOpen(true)} className="lift min-h-9 px-4 rounded-full border border-navy/20 bg-white font-semibold text-navy hover:bg-sky-tint-light">Price for all</button>
+      </div>
+    );
+  }
+  return (
+    <PriceForm
+      products={all} label={`All ${all.length} for`} title={`Change all ${all.length} in “${section}”?`}
+      send={body => api('POST', '/api/admin/products/section-price', { section, ...body })}
+      onSaved={updated => { setOpen(false); onSaved(updated, section); }}
+      onCancel={() => setOpen(false)}
+    />
+  );
+}
+
+/**
+ * One price and/or one sale (with its days) for several products: a section's
+ * "Price for all", or the ticked ones in the bar. An empty price keeps each
+ * one's own; an empty sale ends theirs.
+ */
+function PriceForm({ products, label, title, send, onSaved, onCancel, dark = false, focus = 'price' }: {
+  products: AdminProduct[]; label: string; title: string;
+  send: (body: Record<string, unknown>) => Promise<ApiResult>;
+  onSaved: (updated: AdminProduct[]) => void; onCancel: () => void;
+  dark?: boolean; focus?: 'price' | 'sale';
+}) {
+  const prices = [...new Set(products.map(p => p.price_aed))];
+  const sales = [...new Set(products.map(p => saleOf(p)?.price ?? null))];
+  // The products' own sale days, else the sale on in the shop, else this week
+  const withSale = products.find(p => saleOf(p));
+  const [price, setPrice] = useState(prices.length === 1 ? String(prices[0]) : '');
+  const [sale, setSale] = useState(sales.length === 1 && sales[0] !== null ? String(sales[0]) : '');
+  const [from, setFrom] = useState(withSale?.sale_starts_at ? firstDayOf(withSale.sale_starts_at) : today());
+  const [until, setUntil] = useState(withSale?.sale_ends_at ? lastDayOf(withSale.sale_ends_at) : daysAfter(today(), 6));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  const start = () => {
-    setPrice(prices.length === 1 ? String(prices[0]) : '');
-    setSale(sales.length === 1 && sales[0] !== null ? String(sales[0]) : '');
-    // The section's own sale days, else the sale on in the shop, else this week
-    const withSale = all.find(p => saleOf(p));
-    setFrom(withSale?.sale_starts_at ? firstDayOf(withSale.sale_starts_at) : today());
-    setUntil(withSale?.sale_ends_at ? lastDayOf(withSale.sale_ends_at) : daysAfter(today(), 6));
-    setError(null);
-    setOpen(true);
-  };
 
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -569,60 +612,50 @@ function SectionPrice({ section, all, onSaved }: { section: string; all: AdminPr
       sale.trim() !== '' ? `go on sale for ${money(s)} from ${shortDay(from)} to the end of ${shortDay(until)}` : hadSale && 'have no sale',
     ].filter(Boolean).join(' and ');
     if (!what) return setError('Nothing to change.');
-    if (!confirm(`All ${all.length} in “${section}” will ${what}. Go ahead?`)) return;
+    if (!(await askConfirm({ title, text: `They will ${what}.`, yes: 'Save', no: 'Cancel' }))) return;
     setBusy(true);
     setError(null);
-    const d = await api('POST', '/api/admin/products/section-price', {
-      section,
+    const d = await send({
       ...(price.trim() !== '' ? { price_aed: n } : {}),
       ...(sale.trim() !== '' ? { sale_price_aed: s, sale_from: from, sale_until: until } : hadSale ? { sale_price_aed: '' } : {}),
     });
     setBusy(false);
     if (!d.success) return setError(d.error ?? 'Could not save. Please try again.');
-    setOpen(false);
-    onSaved(d.products as AdminProduct[], section);
+    onSaved(d.products as AdminProduct[]);
   };
 
-  if (!open) {
-    return (
-      <div className="flex items-center gap-3 text-sm">
-        <span className="text-muted tabular-nums">{priceText(all)}</span>
-        <button onClick={start} className="lift min-h-9 px-4 rounded-full border border-navy/20 bg-white font-semibold text-navy hover:bg-sky-tint-light">Price for all</button>
-      </div>
-    );
-  }
-
   const small = 'min-h-9 px-2.5 border-2 border-navy/25 rounded-lg text-base text-navy outline-none focus:border-accent-blue bg-white';
+  const text = dark ? 'text-white' : 'text-navy';
   return (
-    <form onSubmit={save} className="admin-note-in w-full flex flex-wrap items-center justify-end gap-x-3 gap-y-2 pt-1 text-sm">
-      <label className="flex items-center gap-2 font-semibold text-navy">
-        All {all.length} for
+    <form onSubmit={save} className={`admin-note-in w-full flex flex-wrap items-center justify-end gap-x-3 gap-y-2 pt-1 text-sm ${text}`}>
+      <label className="flex items-center gap-2 font-semibold">
+        {label}
         <input
-          autoFocus type="number" inputMode="decimal" min="0" step="0.01" value={price} onChange={e => setPrice(e.target.value)}
-          placeholder="keep" className={`w-24 ${small}`} aria-label={`Price for every product in ${section} (empty keeps each one’s price)`}
+          autoFocus={focus === 'price'} onFocus={e => e.target.select()} type="number" inputMode="decimal" min="0" step="0.01" value={price} onChange={e => setPrice(e.target.value)}
+          placeholder="keep" className={`w-24 ${small}`} aria-label="Price (empty keeps each one’s price)"
         />
         AED
       </label>
-      <label className="flex items-center gap-2 font-semibold text-navy">
+      <label className="flex items-center gap-2 font-semibold">
         Sale
         <input
-          type="number" inputMode="decimal" min="0" step="0.01" value={sale} onChange={e => setSale(e.target.value)}
-          placeholder="none" className={`w-24 ${small}`} aria-label={`Sale price for every product in ${section} (empty = no sale)`}
+          autoFocus={focus === 'sale'} onFocus={e => e.target.select()} type="number" inputMode="decimal" min="0" step="0.01" value={sale} onChange={e => setSale(e.target.value)}
+          placeholder="none" className={`w-24 ${small}`} aria-label="Sale price (empty = no sale)"
         />
         AED
       </label>
       {sale.trim() !== '' && (
-        <span className="admin-note-in flex items-center gap-2 font-semibold text-navy">
+        <span className="admin-note-in flex items-center gap-2 font-semibold">
           <input type="date" value={from} onChange={e => setFrom(e.target.value)} className={`w-[9.5rem] ${small}`} aria-label="Sale starts" />
           to
           <input type="date" min={from} value={until} onChange={e => setUntil(e.target.value)} className={`w-[9.5rem] ${small}`} aria-label="Last day of the sale" />
         </span>
       )}
       <span className="flex items-center gap-1">
-        <button type="submit" disabled={busy} className="min-h-9 px-4 rounded-full bg-navy text-white font-bold hover:bg-pastel-blue hover:text-navy disabled:opacity-60">{busy ? 'Saving…' : 'Save'}</button>
-        <button type="button" disabled={busy} onClick={() => setOpen(false)} className="min-h-9 px-3 rounded-full font-semibold text-navy hover:bg-sky-tint-light">Cancel</button>
+        <button type="submit" disabled={busy} className={`min-h-9 px-4 rounded-full font-bold disabled:opacity-60 ${dark ? 'bg-pastel-blue text-navy hover:bg-white' : 'bg-navy text-white hover:bg-pastel-blue hover:text-navy'}`}>{busy ? 'Saving…' : 'Save'}</button>
+        <button type="button" disabled={busy} onClick={onCancel} className={`min-h-9 px-3 rounded-full font-semibold ${dark ? 'text-white/80 hover:bg-white/10 hover:text-white' : 'text-navy hover:bg-sky-tint-light'}`}>Cancel</button>
       </span>
-      {error && <p role="alert" className="basis-full text-right text-danger font-medium">{error}</p>}
+      {error && <p role="alert" className={`basis-full text-right font-medium ${dark ? 'text-[#ffb4c8]' : 'text-danger'}`}>{error}</p>}
     </form>
   );
 }

@@ -1,9 +1,10 @@
 "use client";
 
+import { askConfirm } from './ConfirmBox';
 import { useEffect, useState } from 'react';
 import { spotifyLink } from '@/lib/spotifyCharm';
 import { thumbUrl } from '../charmEditor/stripImages';
-import { api, Note, chip, money, useCanEdit, whatsappLink } from './adminUi';
+import { api, Note, chip, money, ordersChanged, useCanEdit, whatsappLink } from './adminUi';
 import CustomerPhoto, { type OrderPhoto } from './CustomerPhoto';
 import SpotifySong, { type OrderSong } from './SpotifySong';
 
@@ -42,6 +43,7 @@ const STATUSES: { id: string; label: string; color: string }[] = [
 const statusOf = (id: string) => STATUSES.find(s => s.id === id) ?? { id, label: id, color: '#5a6b85' };
 
 const PAYMENT: Record<string, string> = { ziina: 'Ziina (card)', cod: 'Cash on Delivery', bank: 'Bank Transfer' };
+const PAYMENT_SHORT: Record<string, string> = { ziina: 'Ziina', cod: 'Cash on Delivery', bank: 'Bank Transfer' };
 
 type RawPhoto = { path?: string; crop?: OrderPhoto['crop'] };
 type RawSong = { track?: string; song?: string; artist?: string; colour?: string; ink?: string };
@@ -132,7 +134,7 @@ export default function OrdersTab() {
   useEffect(() => {
     setOrders(null);
     api('GET', `/api/admin/orders${filter ? `?status=${filter}` : ''}`).then(d => {
-      if (d.success) setOrders(d.orders as Order[]);
+      if (d.success) { setOrders(d.orders as Order[]); ordersChanged(); }
       else setNote({ text: d.error ?? 'Could not load the orders.', type: 'error' });
     });
   }, [filter]);
@@ -145,24 +147,34 @@ export default function OrdersTab() {
   }, [canEdit]);
 
   const setStatus = async (order: Order, status: string) => {
-    if (status === 'cancelled' && !confirm(`Cancel order #${order.order_number}? This can’t be undone (any promo code use is given back). The customer isn’t emailed. Let them know yourself.`)) return;
+    if (status === 'cancelled' && !(await askConfirm({
+      title: `Cancel order #${order.order_number}?`,
+      text: 'This can’t be undone, and any promo code use is given back. The customer isn’t emailed, so let them know yourself.',
+      yes: 'Cancel order', no: 'Keep it', danger: true,
+    }))) return;
     setSaving(order.id);
     const d = await api('PATCH', '/api/admin/orders', { id: order.id, status });
     setSaving(null);
     if (d.success) {
       setOrders(list => list?.map(o => (o.id === order.id ? d.order as Order : o)) ?? null);
+      ordersChanged();
       setNote({ text: `Order #${order.order_number} is now “${statusOf(status).label}”.`, type: 'ok' });
     } else setNote({ text: d.error ?? 'Could not change the status.', type: 'error' });
   };
 
   const remove = async (order: Order) => {
     const giveBack = order.status === 'cancelled' ? '' : ' It’s cancelled first, so its stock and any promo code use are given back.';
-    if (!confirm(`Delete order #${order.order_number} (${order.customer_name})? It’s removed for good, with any customer photos.${giveBack} The customer isn’t emailed.`)) return;
+    if (!(await askConfirm({
+      title: `Delete order #${order.order_number} (${order.customer_name})?`,
+      text: `It’s removed for good, with any customer photos.${giveBack} The customer isn’t emailed.`,
+      yes: 'Delete order', danger: true,
+    }))) return;
     setSaving(order.id);
     const d = await api('DELETE', '/api/admin/orders', { id: order.id });
     setSaving(null);
     if (d.success) {
       setOrders(list => list?.filter(o => o.id !== order.id) ?? null);
+      ordersChanged();
       setOpen(null);
       setNote({ text: `Order #${order.order_number} was deleted.`, type: 'ok' });
     } else setNote({ text: d.error ?? 'Could not delete the order.', type: 'error' });
@@ -219,10 +231,15 @@ export default function OrdersTab() {
   );
 }
 
-/** A month's line above its orders: the month, how many orders, and their total (cancelled ones, crossed out, not counted unless only cancelled are shown). */
+/** A month's line above its orders: the month, how many orders, their total (cancelled ones, crossed out, not counted unless only cancelled are shown), and that total by how it's paid. */
 function MonthHeader({ label, orders, countCancelled, partial }: { label: string; orders: Order[]; countCancelled: boolean; partial: boolean }) {
   const counted = countCancelled ? orders : orders.filter(o => o.status !== 'cancelled');
   const sum = counted.reduce((n, o) => n + Number(o.total_aed), 0);
+  // By how it's paid, and how much of it is still to confirm (not yet paid)
+  const by = new Map<string, number>();
+  for (const o of counted) by.set(o.payment_method, (by.get(o.payment_method) ?? 0) + Number(o.total_aed));
+  const ways = [...by].sort((a, b) => b[1] - a[1]);
+  const toConfirm = counted.filter(o => o.status === 'pending').reduce((n, o) => n + Number(o.total_aed), 0);
   return (
     <div className="admin-note-in flex flex-wrap items-center gap-x-3 gap-y-1">
       <h3 className="text-lg font-bold text-navy">{label}</h3>
@@ -231,6 +248,12 @@ function MonthHeader({ label, orders, countCancelled, partial }: { label: string
         {counted.length} order{counted.length === 1 ? '' : 's'}
         {' · '}<b className="text-base text-navy">{total(sum)}</b>
       </p>
+      {ways.length > 1 || toConfirm > 0 ? (
+        <p className="admin-note-in basis-full flex flex-wrap justify-end gap-x-4 gap-y-0.5 text-sm text-muted tabular-nums [animation-delay:80ms]">
+          {ways.map(([way, n]) => <span key={way}>{PAYMENT_SHORT[way] ?? way} <b className="font-semibold text-navy">{total(n)}</b></span>)}
+          {toConfirm > 0 && <span style={{ color: statusOf('pending').color }}>To confirm <b className="font-semibold">{total(toConfirm)}</b></span>}
+        </p>
+      ) : null}
       {partial && <p className="basis-full text-right text-xs text-muted">Only the latest {LIST_LIMIT} orders are loaded, so this month may have more.</p>}
     </div>
   );

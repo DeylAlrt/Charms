@@ -32,6 +32,12 @@ export async function listOrders(status: string | null) {
   return supabase<unknown[]>(`/rest/v1/orders?select=${ORDER_COLUMNS}${filter}&order=created_at.desc&limit=300`);
 }
 
+/** How many orders are waiting to be confirmed (the number by Orders in the menu). */
+export async function countToConfirm() {
+  const rows = await supabase<{ id: string }[]>('/rest/v1/orders?select=id&status=eq.pending&limit=1000');
+  return rows.length;
+}
+
 /**
  * Changes an order's status. Cancelling gives its promo code use back (the
  * database does that); a cancelled order stays cancelled.

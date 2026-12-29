@@ -5,7 +5,7 @@ import Link from 'next/link';
 import SiteHeader from '../SiteHeader';
 import OrderCard, { ContactUs, type CustomerOrder } from './OrderCard';
 
-/** navillera.vercel.app/order/<token> - the "Manage my order" link in an order email. */
+/** builder.navilleracharms.com/order/<token> - the "Manage my order" link in an order email. */
 export default function OrderLinkClient({ token }: { token: string }) {
   const [order, setOrder] = useState<CustomerOrder | null>(null);
   const [error, setError] = useState<string | null>(null);

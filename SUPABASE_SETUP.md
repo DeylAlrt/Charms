@@ -1,6 +1,6 @@
 # Supabase setup: notes for the main site (navilleracharms.com)
 
-The charm builder (navillera.vercel.app, this repo) and the main site share one Supabase project.
+The charm builder (builder.navilleracharms.com, this repo) and the main site share one Supabase project.
 The SQL lives in this repo's `supabase/` folder.
 
 ## Connection (safe to put in website code)
@@ -76,9 +76,9 @@ everything from the `products` table:
 
 | What | Endpoint (POST, JSON) |
 |---|---|
-| Cash on Delivery / Bank Transfer | `https://navillera.vercel.app/api/shop-order` |
-| Pay online (Ziina) | `https://navillera.vercel.app/api/shop-payment-intent` (returns `redirect_url`) |
-| Contact form | `https://navillera.vercel.app/api/contact` |
+| Cash on Delivery / Bank Transfer | `https://builder.navilleracharms.com/api/shop-order` |
+| Pay online (Ziina) | `https://builder.navilleracharms.com/api/shop-payment-intent` (returns `redirect_url`) |
+| Contact form | `https://builder.navilleracharms.com/api/contact` |
 
 Order body: `name, phone, email, address, notes, deliveryOptionId, paymentMethod ('cod'|'bank'),
 promoCode, items: [{ subcollection, file, qty }], website, turnstileToken`
@@ -97,7 +97,7 @@ Codes live in Supabase (`discount_codes`: `percent_off`, `first_order_only`, `ex
 `times_used`, `is_active`). The main site must **not** keep its own list of codes or its
 "already ordered on this device" lock any more:
 
-- **Apply button:** POST `https://navillera.vercel.app/api/check-promo` with `{ code, email?, phone? }`
+- **Apply button:** POST `https://builder.navilleracharms.com/api/check-promo` with `{ code, email?, phone? }`
   → `{ success: true, code, percent }` (`percent` is a fraction: `0.05` = 5%) or
   `{ success: false, error }` - show `error` as it is. Limited to 10 tries per 10 minutes per visitor.
 - **Placing the order:** send `promoCode` as now. The server checks it again with the customer's

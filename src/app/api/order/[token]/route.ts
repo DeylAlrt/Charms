@@ -5,7 +5,7 @@ import { cancelAnswer, isUuid } from '@/lib/cancelAnswer';
 
 /**
  * An order reached through the private "Manage my order" link in its email
- * (navillera.vercel.app/order/<token>): no sign-in needed, only this order.
+ * (builder.navilleracharms.com/order/<token>): no sign-in needed, only this order.
  */
 
 type Params = { params: Promise<{ token: string }> };

@@ -25,7 +25,7 @@ async function post(url: string, body: unknown) {
   }
 }
 
-/** navillera.vercel.app/account - sign in with an email code, then see and cancel your orders. */
+/** builder.navilleracharms.com/account - sign in with an email code, then see and cancel your orders. */
 export default function AccountClient() {
   const [step, setStep] = useState<Step>('loading');
   const [email, setEmail] = useState('');

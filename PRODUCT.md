@@ -4,7 +4,7 @@
 
 This file covers both parts of Navillera Charm Studio: the main shop
 (NavilleraCharms, www.navilleracharms.com) and the bracelet builder with its
-account and admin pages (Charms, navillera.vercel.app). The same file sits in
+account and admin pages (Charms, builder.navilleracharms.com). The same file sits in
 both projects; keep the two copies identical.
 
 ## Platform
@@ -36,7 +36,7 @@ for more charms.
 ## Positioning
 
 - **Design-your-own builder:** customers build a bracelet charm by charm and
-  see it before they order (navillera.vercel.app).
+  see it before they order (builder.navilleracharms.com).
 - **Photo charms:** Custom Charms (photo charms and a heart locket) carry the
   customer's own picture, uploaded when they order.
 - **Student-founded and affordable:** founded in December 2024 by an

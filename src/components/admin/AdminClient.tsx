@@ -40,7 +40,7 @@ function Icon({ name, className = 'w-[18px] h-[18px]' }: { name: string; classNa
   );
 }
 
-/** navillera.vercel.app/admin - sign in with an email link, then manage products, orders and promo codes. */
+/** builder.navilleracharms.com/admin - sign in with an email link, then manage products, orders and promo codes. */
 export default function AdminClient() {
   const [me, setMe] = useState<Me | null>(null);
   const [checking, setChecking] = useState(true);

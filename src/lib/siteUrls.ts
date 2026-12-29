@@ -1,7 +1,10 @@
 import type { NextRequest } from 'next/server';
 
 /** The builder's public address. */
-export const BUILDER_URL = 'https://navillera.vercel.app';
+export const BUILDER_URL = 'https://builder.navilleracharms.com';
+
+/** Its old address, which still opens the same builder (links in older emails, bookmarks). */
+export const OLD_BUILDER_URL = 'https://navillera.vercel.app';
 
 /**
  * The address to put in links that leave the site: pictures in order emails

@@ -1,7 +1,7 @@
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { emailForToken, endSession, sendSignInLink } from './customerAuth';
-import { BUILDER_URL } from './siteUrls';
+import { BUILDER_URL, OLD_BUILDER_URL } from './siteUrls';
 import { supabase } from './supabaseServer';
 
 /**
@@ -118,13 +118,15 @@ function unseal(token: unknown, kind: Claims['kind']): Claims | null {
 // ---------------------------------------------------------------------------
 
 /**
- * Where the link may send the admin back to: this site only (the live site,
- * this Vercel deployment, or your own computer) - never a site named in the request.
+ * Where the link may send the admin back to: this site only (the live site at
+ * its new or old address, this Vercel deployment, or your own computer) - never
+ * a site named in the request.
  */
 function trustedOrigin(request: NextRequest): string {
   const origin = request.nextUrl.origin;
   const allowed = [
     BUILDER_URL,
+    OLD_BUILDER_URL,
     process.env.VERCEL_URL && `https://${process.env.VERCEL_URL}`,
     process.env.VERCEL_BRANCH_URL && `https://${process.env.VERCEL_BRANCH_URL}`,
   ];

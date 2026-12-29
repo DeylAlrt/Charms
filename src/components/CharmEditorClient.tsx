@@ -12,15 +12,18 @@ import SpotifySheet from './charmEditor/SpotifySheet';
 import { isSpotifyCategory } from './charmEditor/spotify';
 import { photoKindOf } from '@/lib/photoCharms';
 import SiteHeader from './SiteHeader';
+import SaleStrip from './charmEditor/SaleStrip';
 import type { Charm } from './charmEditorUtils';
 import { applyBuilderProducts, type ProductRow } from './liveProducts';
 
 type Props = {
   /** The products from Supabase (or the backup copy). */
   products: ProductRow[];
+  /** When the sale on now ends (src/lib/sale.ts), or null when there's none. */
+  saleEndsAt?: string | null;
 };
 
-export default function CharmEditorClient({ products }: Props) {
+export default function CharmEditorClient({ products, saleEndsAt = null }: Props) {
   // Before anything reads the charm list: fill it with the products.
   applyBuilderProducts(products);
 
@@ -78,6 +81,7 @@ export default function CharmEditorClient({ products }: Props) {
       <SiteHeader cartCount={cartCount} onOpenCart={checkout.openCart} />
 
       <div className="w-full flex flex-col flex-1 overflow-hidden px-4 sm:px-6 md:px-40 lg:px-30 xl:px-24 pb-4">
+        <SaleStrip endsAt={saleEndsAt} />
         <BraceletStrip
           bracelet={bracelet.bracelet}
           maxSlots={bracelet.maxSlots}

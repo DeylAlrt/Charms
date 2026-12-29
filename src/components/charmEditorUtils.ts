@@ -38,6 +38,9 @@ export type Charm = {
 /** Price in AED, taken from the main site's catalogue (see charmCatalogue.ts), or the watch list for a watch. */
 export const getPrice = (filename: string): number => getCatalogueEntry(filename)?.price ?? getWatch(filename)?.price ?? 0;
 
+/** The normal price of a charm on sale (crossed out next to its sale price), or undefined when it isn't on sale. */
+export const getWasPrice = (filename: string): number | undefined => getCatalogueEntry(filename)?.wasPrice;
+
 /** A product photo given as a full link (e.g. ImageKit) rather than a file in public/charms. */
 export const isWebLink = (filename: string) => /^https?:\/\//i.test(filename);
 

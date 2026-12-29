@@ -1,6 +1,7 @@
 import { setCatalogueEntries, type CatalogueEntry } from './charmCatalogue';
 import { setWatches, type Watch } from './charmEditor/watches';
 import { setPictures } from './charmEditor/stripImages';
+import type { SaleColumns } from '@/lib/sale';
 
 /**
  * Products from the Supabase `products` table (only the active ones - hidden
@@ -8,7 +9,7 @@ import { setPictures } from './charmEditor/stripImages';
  * (src/data/products-backup.json) if Supabase can't be reached. Prices, sold
  * out and hiding are changed in the Supabase dashboard, not in the code.
  */
-export type ProductRow = {
+export type ProductRow = SaleColumns & {
   name: string;
   category: string;
   section: string;
@@ -92,6 +93,7 @@ export function applyBuilderProducts(rows: ProductRow[]) {
       displayName: isGoldSet(r) && !/gold/i.test(r.name) ? `Gold ${r.name}` : r.name,
       category: r.builder_category!,
       price: Number(r.price_aed),
+      wasPrice: r.was_price_aed,
       soldOut: isRowSoldOut(r),
     }));
   setCatalogueEntries(entries);

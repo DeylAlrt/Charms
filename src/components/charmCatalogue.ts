@@ -11,6 +11,8 @@ export type CatalogueEntry = {
   displayName: string;
   category: string;
   price: number;
+  /** The normal price while the charm is on sale (price is then the sale price, src/lib/sale.ts). */
+  wasPrice?: number;
   soldOut: boolean;
 };
 

@@ -331,3 +331,35 @@ body {
 }
 
 @keyframes admin-fade { from { opacity: 0; } to { opacity: 1; } }
+
+/* ---------- Sale (src/lib/sale.ts): the strip above the bracelet, and "Sale" in the cart ---------- */
+.sale-strip {
+  position: relative; overflow: hidden;
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  padding: 6px 12px; border-radius: 999px;
+  background: #ffe6f2; color: #13294b;
+  font-size: 12.5px; line-height: 1.25; text-align: center;
+  animation: sale-strip-in 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.sale-strip b { color: #c2306f; font-weight: 700; }
+.sale-strip__text { position: relative; z-index: 1; }
+/* A soft light running across now and then */
+.sale-strip::after {
+  content: ''; position: absolute; inset: 0; width: 40%;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.85), transparent);
+  translate: -120% 0; animation: sale-strip-shine 4.5s ease-in-out 1s infinite;
+}
+.sale-strip__spark { width: 13px; height: 13px; flex-shrink: 0; fill: #fd9ac8; animation: sale-spark 2.4s ease-in-out infinite; }
+.sale-strip__spark--2 { fill: #7fc4ec; animation-delay: -1.2s; }
+@keyframes sale-strip-in { from { opacity: 0; translate: 0 -8px; } to { opacity: 1; translate: 0 0; } }
+@keyframes sale-strip-shine { 0% { translate: -120% 0; } 45%, 100% { translate: 320% 0; } }
+@keyframes sale-spark { 0%, 100% { scale: 0.7; rotate: 0deg; opacity: 0.7; } 50% { scale: 1.15; rotate: 45deg; opacity: 1; } }
+@media (min-width: 640px) { .sale-strip { font-size: 13.5px; } }
+
+.sale-tag {
+  display: inline-block; padding: 1px 7px; border-radius: 999px;
+  background: #ffe6f2; color: #c2306f;
+  font-size: 11px; font-weight: 700; letter-spacing: 0.02em;
+  animation: sale-tag-in 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+@keyframes sale-tag-in { from { opacity: 0; scale: 0.6; } to { opacity: 1; scale: 1; } }

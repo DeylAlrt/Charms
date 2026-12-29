@@ -13,9 +13,13 @@ const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_pJ9zqlsj92-PfgkMmntg3w_6Zz3h588
 const COLUMNS = 'id,name,category,section,builder_category,kind,metal,price_aed,image_path,image_url,sold_out,sort_order,picture,sold_out_options';
 const FILE = new URL('../src/data/products-backup.json', import.meta.url);
 
-const res = await fetch(`${SUPABASE_URL}/rest/v1/products?select=${COLUMNS}&order=category,section,sort_order,image_path`, {
+// With the sale prices (src/lib/sale.ts), or without them before Supabase has those columns (400)
+const SALE_COLUMNS = 'sale_price_aed,sale_starts_at,sale_ends_at';
+const get = columns => fetch(`${SUPABASE_URL}/rest/v1/products?select=${columns}&order=category,section,sort_order,image_path`, {
   headers: { apikey: SUPABASE_PUBLISHABLE_KEY },
 });
+let res = await get(`${COLUMNS},${SALE_COLUMNS}`);
+if (res.status === 400) res = await get(COLUMNS);
 if (!res.ok) throw new Error(`Supabase answered ${res.status}: ${await res.text()}`);
 const products = (await res.json()).map(p => ({ ...p, price_aed: Number(p.price_aed) }));
 if (!Array.isArray(products) || products.length === 0) throw new Error('No products came back - keeping the old copy.');

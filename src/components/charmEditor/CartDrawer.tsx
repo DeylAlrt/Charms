@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { getPrice, type Charm } from '../charmEditorUtils';
+import { getPrice, getWasPrice, type Charm } from '../charmEditorUtils';
 import type { useCheckout } from './useCheckout';
 import { DELIVERY_METHODS, DELIVERY_OPTIONS, PAYMENT_OPTIONS, formatFee } from './orderOptions';
 import { thumbUrl } from './stripImages';
@@ -170,6 +170,7 @@ export default function CartDrawer({ checkout, bracelet, subtotal, onDecrement, 
                 {bundleText && <BundleProgress text={bundleText} unlocked={bundle.unlocked} />}
                 {items.map(({ item, count }) => {
                   const free = bundle.freeQty.get(item.filename) ?? 0;
+                  const was = item.watchPart === undefined ? getWasPrice(item.filename) : undefined;
                   const own = item.photo || item.spotify;   // one of a kind: its own line, taken off on its own
                   return (
                   <div key={own ? item.id : item.filename} className="cart-line-in relative flex items-center gap-4 p-4 rounded-2xl bg-sky-tint-light">
@@ -220,10 +221,12 @@ export default function CartDrawer({ checkout, bracelet, subtotal, onDecrement, 
                         </button>
                       </div>
                       )}
+                      {/* On sale: the normal price crossed out (src/lib/sale.ts); free bundle charms the same way */}
                       <span className="mt-1.5 flex flex-wrap items-baseline gap-x-2 font-bold text-navy">
-                        {free > 0 && <s className="text-sm font-normal text-muted">{(getPrice(item.filename) * count).toFixed(2)} AED</s>}
+                        {(free > 0 || was !== undefined) && <s className="text-sm font-normal text-muted">{((was ?? getPrice(item.filename)) * count).toFixed(2)} AED</s>}
                         <span>{(getPrice(item.filename) * (count - free)).toFixed(2)} AED</span>
-                        {free > 0 && <span className="text-xs font-bold uppercase tracking-wide text-success">{free === count ? 'Free' : `${free} free`}</span>}
+                        {free > 0 ? <span className="text-xs font-bold uppercase tracking-wide text-success">{free === count ? 'Free' : `${free} free`}</span>
+                          : was !== undefined && <span className="sale-tag">Sale</span>}
                       </span>
                     </div>
                   </div>

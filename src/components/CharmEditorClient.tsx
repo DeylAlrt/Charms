@@ -12,7 +12,7 @@ import SpotifySheet from './charmEditor/SpotifySheet';
 import { isSpotifyCategory } from './charmEditor/spotify';
 import { photoKindOf } from '@/lib/photoCharms';
 import SiteHeader from './SiteHeader';
-import SaleStrip from './charmEditor/SaleStrip';
+import SalePopup from './charmEditor/SalePopup';
 import type { Charm } from './charmEditorUtils';
 import { applyBuilderProducts, type ProductRow } from './liveProducts';
 
@@ -79,9 +79,9 @@ export default function CharmEditorClient({ products, saleEndsAt = null }: Props
       onContextMenu={(e) => { if (!(e.target as HTMLElement).closest('input, textarea')) e.preventDefault(); }}
     >
       <SiteHeader cartCount={cartCount} onOpenCart={checkout.openCart} />
+      <SalePopup endsAt={saleEndsAt} />
 
       <div className="w-full flex flex-col flex-1 overflow-hidden px-4 sm:px-6 md:px-40 lg:px-30 xl:px-24 pb-4">
-        <SaleStrip endsAt={saleEndsAt} />
         <BraceletStrip
           bracelet={bracelet.bracelet}
           maxSlots={bracelet.maxSlots}

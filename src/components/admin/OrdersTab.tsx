@@ -102,6 +102,24 @@ const greeting = (o: Order) => [
 
 const when = (iso: string) => new Date(iso).toLocaleString('en-AE', { timeZone: 'Asia/Dubai', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
 
+/** How many orders the list loads at most (listOrders in src/lib/adminOrders.ts). */
+const LIST_LIMIT = 300;
+
+/** "1,234.50 AED". */
+const total = (n: number) => `${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} AED`;
+
+/** The orders by month (in the UAE), newest first, as the list comes. */
+function byMonth(orders: Order[]) {
+  const months: { key: string; label: string; orders: Order[] }[] = [];
+  for (const o of orders) {
+    const d = new Date(o.created_at);
+    const key = d.toLocaleDateString('en-CA', { timeZone: 'Asia/Dubai' }).slice(0, 7);
+    if (months.at(-1)?.key !== key) months.push({ key, label: d.toLocaleDateString('en-GB', { timeZone: 'Asia/Dubai', month: 'long', year: 'numeric' }), orders: [] });
+    months.at(-1)!.orders.push(o);
+  }
+  return months;
+}
+
 /** The latest orders, newest first, with their status to change. */
 export default function OrdersTab() {
   const [orders, setOrders] = useState<Order[] | null>(null);
@@ -157,9 +175,14 @@ export default function OrdersTab() {
         {STATUSES.map(s => <button key={s.id} onClick={() => setFilter(s.id)} className={chip(filter === s.id)}>{s.label}</button>)}
       </div>
       <Note note={note} />
-      {!orders ? <p className="text-muted">Loading orders…</p> : orders.length === 0 ? <p className="text-muted">No orders here.</p> : (
+      {!orders ? <p className="text-muted">Loading orders…</p> : orders.length === 0 ? <p className="text-muted">No orders here.</p> : byMonth(orders).map((m, mi, months) => (
+        <section key={m.key} aria-label={m.label} className="space-y-2 [&+section]:pt-3">
+          <MonthHeader
+            label={m.label} orders={m.orders} countCancelled={filter === 'cancelled'}
+            partial={orders.length >= LIST_LIMIT && mi === months.length - 1}
+          />
         <ul className="space-y-2">
-          {orders.map(o => {
+          {m.orders.map(o => {
             const s = statusOf(o.status);
             const isOpen = open === o.id;
             return (
@@ -168,9 +191,12 @@ export default function OrdersTab() {
                   <button onClick={() => setOpen(isOpen ? null : o.id)} className="flex-1 min-w-52 text-left" aria-expanded={isOpen}>
                     <p className="font-bold text-navy">#{o.order_number} · {o.customer_name}</p>
                     <p className="text-sm text-muted">
-                      {when(o.created_at)} · {o.source === 'builder' ? 'Bracelet' : 'Shop'} · {PAYMENT[o.payment_method]} · <b className="text-navy">{money(o.total_aed)}</b>
+                      {when(o.created_at)} · {o.source === 'builder' ? 'Bracelet' : 'Shop'} · {PAYMENT[o.payment_method]}
                     </p>
                   </button>
+                  <span className={`ml-auto text-base font-bold tabular-nums ${o.status === 'cancelled' ? 'text-muted line-through' : 'text-navy'}`}>
+                    {total(Number(o.total_aed))}
+                  </span>
                   <select
                     value={o.status} disabled={!canEdit || saving === o.id || o.status === 'cancelled'}
                     onChange={e => setStatus(o, e.target.value)}
@@ -187,7 +213,25 @@ export default function OrdersTab() {
             );
           })}
         </ul>
-      )}
+        </section>
+      ))}
+    </div>
+  );
+}
+
+/** A month's line above its orders: the month, how many orders, and their total (cancelled ones, crossed out, not counted unless only cancelled are shown). */
+function MonthHeader({ label, orders, countCancelled, partial }: { label: string; orders: Order[]; countCancelled: boolean; partial: boolean }) {
+  const counted = countCancelled ? orders : orders.filter(o => o.status !== 'cancelled');
+  const sum = counted.reduce((n, o) => n + Number(o.total_aed), 0);
+  return (
+    <div className="admin-note-in flex flex-wrap items-center gap-x-3 gap-y-1">
+      <h3 className="text-lg font-bold text-navy">{label}</h3>
+      <span className="flex-1 min-w-8 h-0.5 rounded-full bg-navy/10" aria-hidden="true" />
+      <p className="text-sm text-muted tabular-nums">
+        {counted.length} order{counted.length === 1 ? '' : 's'}
+        {' · '}<b className="text-base text-navy">{total(sum)}</b>
+      </p>
+      {partial && <p className="basis-full text-right text-xs text-muted">Only the latest {LIST_LIMIT} orders are loaded, so this month may have more.</p>}
     </div>
   );
 }

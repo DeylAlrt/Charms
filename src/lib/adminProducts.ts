@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { makePictures, pictureBase } from './charmPictures.mjs';
 import { AdminError } from './admin';
 import { DESCRIPTION_MAX } from './productLimits';
+import { isDay, saleEnd, saleStart } from './adminSale';
 import { cleanSoldOutOptions, type SoldOutOptions } from './necklace';
 import { SUPABASE_URL } from './supabaseConfig';
 import { secretHeaders, supabase } from './supabaseServer';
@@ -39,14 +40,21 @@ export type AdminProduct = {
   description: string | null;
   /** The necklace's sold out chains, flowers and letters (necklace.ts). */
   sold_out_options: SoldOutOptions;
-  /** Whether it has a bracelet picture (builder products without one show as their whole photo). */
-  has_picture: boolean;
+  /** Its sale (src/lib/sale.ts): the price while it runs, from its start until its end; null = none. */
+  sale_price_aed: number | null;
+  sale_starts_at: string | null;
+  sale_ends_at: string | null;
 };
 
-const COLUMNS = 'id,name,category,section,builder_category,kind,metal,price_aed,image_path,image_url,sold_out,is_active,sort_order,description,picture,sold_out_options';
+const COLUMNS = 'id,name,category,section,builder_category,kind,metal,price_aed,image_path,image_url,sold_out,is_active,sort_order,description,sold_out_options,sale_price_aed,sale_starts_at,sale_ends_at';
 
-type Row = Omit<AdminProduct, 'has_picture'> & { picture: unknown };
-const toProduct = ({ picture, ...row }: Row): AdminProduct => ({ ...row, price_aed: Number(row.price_aed), sold_out_options: cleanSoldOutOptions(row.sold_out_options), has_picture: picture != null });
+type Row = AdminProduct;
+const toProduct = (row: Row): AdminProduct => ({
+  ...row,
+  price_aed: Number(row.price_aed),
+  sale_price_aed: row.sale_price_aed == null ? null : Number(row.sale_price_aed),
+  sold_out_options: cleanSoldOutOptions(row.sold_out_options),
+});
 
 /** Every product, hidden ones included. */
 export async function listProducts(): Promise<AdminProduct[]> {
@@ -105,12 +113,36 @@ export function cleanFields(input: Record<string, unknown>, partial: boolean): R
   if ('sold_out' in input) out.sold_out = input.sold_out === true;
   if ('sold_out_options' in input) out.sold_out_options = cleanSoldOutOptions(input.sold_out_options);
   if ('is_active' in input) out.is_active = input.is_active === true;
+  Object.assign(out, cleanSale(input));
   if ('sort_order' in input) {
     const n = Number(input.sort_order);
     if (!Number.isInteger(n)) throw new AdminError('The position must be a whole number.');
     out.sort_order = n;
   }
   return out;
+}
+
+/**
+ * The sale fields, if given: sale_price_aed (empty = no sale) and the days it
+ * runs, sale_from and sale_until (date inputs, UAE days; until = its last day).
+ */
+function cleanSale(input: Record<string, unknown>): Record<string, unknown> {
+  if (!('sale_price_aed' in input)) return {};
+  const v = input.sale_price_aed;
+  if (v === '' || v == null) return { sale_price_aed: null, sale_starts_at: null, sale_ends_at: null };
+  const price = Number(v);
+  if (!Number.isFinite(price) || price < 0 || price > 100000) throw new AdminError('Please enter a sale price (0 or more), or leave it empty for no sale.');
+  if (!isDay(input.sale_from) || !isDay(input.sale_until)) throw new AdminError('Please pick the first and last day of the sale.');
+  if (input.sale_until < input.sale_from) throw new AdminError('The sale’s last day can’t be before its first day.');
+  return { sale_price_aed: Math.round(price * 100) / 100, sale_starts_at: saleStart(input.sale_from), sale_ends_at: saleEnd(input.sale_until) };
+}
+
+/** A sale price has to be lower than the price, or the sites ignore it. */
+function checkSaleBelowPrice(fields: Record<string, unknown>, currentPrice?: number) {
+  const sale = fields.sale_price_aed, price = (fields.price_aed as number | undefined) ?? currentPrice;
+  if (typeof sale === 'number' && price !== undefined && !(sale < price)) {
+    throw new AdminError(`The sale price has to be lower than the price (${price.toFixed(2)} AED).`);
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -182,6 +214,7 @@ const tellSites = () => revalidateTag('products');
 /** Adds a product (its photo already uploaded to `original`). */
 export async function addProduct(input: Record<string, unknown>) {
   const fields = cleanFields(input, false);
+  checkSaleBelowPrice(fields);
   if (typeof input.original !== 'string') throw new AdminError('Please add a photo.');
   // Listed last in its section
   const last = await supabase<{ sort_order: number }[]>(`/rest/v1/products?select=sort_order&section=eq.${encodeURIComponent(String(fields.section))}&order=sort_order.desc&limit=1`);
@@ -200,10 +233,12 @@ export async function updateProduct(id: unknown, input: Record<string, unknown>)
   if (typeof id !== 'string' || !/^[0-9a-f-]{36}$/.test(id)) throw new AdminError('That product was not found.');
   const fields = cleanFields(input, true);
   let problem: string | null = null;
+  const needsCurrent = typeof input.original === 'string' || (typeof fields.sale_price_aed === 'number' && fields.price_aed === undefined);
+  const [current] = needsCurrent ? await supabase<Row[]>(`/rest/v1/products?select=${COLUMNS}&id=eq.${id}`) : [];
+  if (needsCurrent && !current) throw new AdminError('That product was not found.');
+  checkSaleBelowPrice(fields, current ? Number(current.price_aed) : undefined);
   if (typeof input.original === 'string') {
     // The pictures depend on the product's name, section and kind: use the new ones where given
-    const [current] = await supabase<Row[]>(`/rest/v1/products?select=${COLUMNS}&id=eq.${id}`);
-    if (!current) throw new AdminError('That product was not found.');
     const made = await makeProductPictures(input.original, { ...current, ...fields } as never);
     ({ problem } = made);
     Object.assign(fields, { image_path: made.image_path, image_url: made.image_url, picture: made.picture });
@@ -242,17 +277,30 @@ export async function setManyProducts(ids: unknown, input: Record<string, unknow
 }
 
 /**
- * Sets the price of every product in a section (hidden ones too), e.g. all
- * "Gold Concave Links". Each product can still get its own price afterwards.
+ * "Price for all": one price and/or one sale for every product in a section
+ * (hidden ones too), e.g. all "Gold Concave Links". An empty price keeps each
+ * product's own; an empty sale price ends the section's sale. Products whose
+ * price isn't above the sale price get no sale. Each product can still be
+ * changed on its own afterwards.
  */
-export async function setSectionPrice(section: unknown, price: unknown) {
+export async function setSectionPrice(section: unknown, input: Record<string, unknown>) {
   const name = str(section, 'section');
-  const { price_aed } = cleanFields({ price_aed: price }, true);
-  const rows = await supabase<Row[]>(`/rest/v1/products?section=eq.${encodeURIComponent(name)}&select=${COLUMNS}`, {
-    method: 'PATCH',
-    headers: { Prefer: 'return=representation' },
-    body: { price_aed },
-  });
+  const keepPrice = input.price_aed === '' || input.price_aed == null;
+  const price = keepPrice ? {} : cleanFields({ price_aed: input.price_aed }, true);
+  const sale = cleanSale(input);
+  if (keepPrice && !('sale_price_aed' in sale)) throw new AdminError('Nothing to change.');
+  checkSaleBelowPrice({ ...price, ...sale });
+  const where = `/rest/v1/products?section=eq.${encodeURIComponent(name)}`;
+  const patch = (filter: string, body: Record<string, unknown>) =>
+    supabase<Row[]>(`${where}${filter}&select=${COLUMNS}`, { method: 'PATCH', headers: { Prefer: 'return=representation' }, body });
+
+  let rows = keepPrice ? [] : await patch('', price);
+  if (typeof sale.sale_price_aed === 'number') {
+    // The sale where the price is above it; none where it isn't
+    rows = [...await patch(`&price_aed=gt.${sale.sale_price_aed}`, sale), ...await patch(`&price_aed=lte.${sale.sale_price_aed}`, { sale_price_aed: null, sale_starts_at: null, sale_ends_at: null })];
+  } else if ('sale_price_aed' in sale) {
+    rows = await patch('', sale);
+  }
   if (rows.length === 0) throw new AdminError('That section was not found.');
   tellSites();
   return { products: rows.map(toProduct) };

@@ -4,8 +4,9 @@ import { useEffect, useMemo, useState } from 'react';
 import { photoUrl } from '../charmEditor/stripImages';
 import type { AdminProduct } from '../../lib/adminProducts';
 import { DESCRIPTION_MAX } from '../../lib/productLimits';
+import { daysAfter, firstDayOf, lastDayOf, saleOf, today } from '../../lib/adminSale';
 import type { SoldOutOptions } from '../../lib/necklace';
-import { api, INPUT, LABEL, Note, PRIMARY, SECONDARY, Toggle } from './adminUi';
+import { api, INPUT, LABEL, money, Note, PRIMARY, SECONDARY, Toggle } from './adminUi';
 import NecklaceStock from './NecklaceStock';
 
 const PAGES = [
@@ -34,12 +35,29 @@ type Form = {
   kind: string;
   metal: string;
   price_aed: string;
+  /** Empty = no sale; the days are UAE days, the last one included. */
+  sale_price_aed: string;
+  sale_from: string;
+  sale_until: string;
   description: string;
   sold_out: boolean;
   is_active: boolean;
 };
 
-const formOf = (p: AdminProduct | null): Form => ({
+const SALE_KEYS = ['sale_price_aed', 'sale_from', 'sale_until'] as const;
+
+/**
+ * The days a new sale starts with: the product's own, else the sale on now
+ * (or coming) in the shop, else today for a week.
+ */
+function saleDays(p: AdminProduct | null, products: AdminProduct[]) {
+  const own = p?.sale_starts_at && p.sale_ends_at ? p : null;
+  const running = own ?? products.find(x => saleOf(x));
+  if (running?.sale_starts_at && running.sale_ends_at) return { from: firstDayOf(running.sale_starts_at), until: lastDayOf(running.sale_ends_at) };
+  return { from: today(), until: daysAfter(today(), 6) };
+}
+
+const formOf = (p: AdminProduct | null, products: AdminProduct[]): Form => ({
   name: p?.name ?? '',
   section: p?.section ?? '',
   category: p?.category ?? 'links',
@@ -47,6 +65,9 @@ const formOf = (p: AdminProduct | null): Form => ({
   kind: p?.kind ?? 'charm',
   metal: p?.metal ?? '',
   price_aed: p ? String(p.price_aed) : '',
+  sale_price_aed: p?.sale_price_aed != null ? String(p.sale_price_aed) : '',
+  sale_from: saleDays(p, products).from,
+  sale_until: saleDays(p, products).until,
   description: p?.description ?? '',
   sold_out: p?.sold_out ?? false,
   is_active: p?.is_active ?? true,
@@ -62,7 +83,7 @@ export default function ProductEditor({ product, products, onClose, onSaved, onD
   onSaved: (product: AdminProduct, problem: string | null) => void;
   onDeleted: (product: AdminProduct) => void;
 }) {
-  const [form, setForm] = useState<Form>(() => formOf(product));
+  const [form, setForm] = useState<Form>(() => formOf(product, products));
   // The necklace's sold out chains, flowers and letters (saved with the rest)
   const [soldOutOptions, setSoldOutOptions] = useState<SoldOutOptions>(() => product?.sold_out_options ?? {});
   const optionsChanged = JSON.stringify(soldOutOptions) !== JSON.stringify(product?.sold_out_options ?? {});
@@ -120,7 +141,11 @@ export default function ProductEditor({ product, products, onClose, onSaved, onD
     e.preventDefault();
     if (busy) return;
     if (!product && !file) return setNote({ text: 'Please add a photo.', type: 'error' });
-    if (product && !file && !optionsChanged && Object.keys(changedFields(product, form)).length === 0) return onClose();
+    if (product && !file && !optionsChanged && Object.keys(changedFields(product, products, form)).length === 0) return onClose();
+    if (form.sale_price_aed !== '' && !(Number(form.sale_price_aed) < Number(form.price_aed))) {
+      return setNote({ text: `The sale price has to be lower than the price (${money(form.price_aed)}).`, type: 'error' });
+    }
+    if (form.sale_price_aed !== '' && form.sale_until < form.sale_from) return setNote({ text: 'The sale’s last day can’t be before its first day.', type: 'error' });
     setNote(null);
 
     let original: string | undefined;
@@ -142,7 +167,7 @@ export default function ProductEditor({ product, products, onClose, onSaved, onD
     const fields = { ...form, ...(original ? { original } : {}) };
     const options = optionsChanged ? { sold_out_options: soldOutOptions } : {};
     const d = product
-      ? await api('PATCH', '/api/admin/products', { id: product.id, ...changedFields(product, fields), ...options })
+      ? await api('PATCH', '/api/admin/products', { id: product.id, ...changedFields(product, products, fields), ...options })
       : await api('POST', '/api/admin/products', { ...fields, ...options });
     setBusy(null);
     if (d.success) onSaved(d.product as AdminProduct, (d.problem as string | null) ?? null);
@@ -191,8 +216,14 @@ export default function ProductEditor({ product, products, onClose, onSaved, onD
               <span className={LABEL}>Price (AED)</span>
               <input required type="number" inputMode="decimal" min="0" step="0.01" value={form.price_aed} onChange={e => set('price_aed', e.target.value)} className={INPUT} />
             </label>
+            <label className="block">
+              <span className={LABEL}>Sale price (AED) <span className="font-normal text-muted">(empty = no sale)</span></span>
+              <input type="number" inputMode="decimal" min="0" step="0.01" value={form.sale_price_aed} onChange={e => set('sale_price_aed', e.target.value)} className={INPUT} />
+            </label>
           </div>
         </div>
+
+        {form.sale_price_aed !== '' && <SaleDays form={form} set={set} />}
 
         <div className="grid sm:grid-cols-2 gap-3">
           <label className="block">
@@ -272,12 +303,35 @@ export default function ProductEditor({ product, products, onClose, onSaved, onD
   );
 }
 
-/** Only what changed (so an edit never overwrites something it didn't touch). */
-function changedFields(product: AdminProduct, fields: Form & { original?: string }) {
-  const before = formOf(product);
+/** The sale's first and last day. */
+function SaleDays({ form, set }: { form: Form; set: <K extends keyof Form>(key: K, value: Form[K]) => void }) {
+  const lower = form.price_aed !== '' && Number(form.sale_price_aed) < Number(form.price_aed);
+  return (
+    <div className="admin-note-in rounded-2xl bg-sky-tint-light/60 p-4 space-y-3">
+      <div className="grid grid-cols-2 gap-3">
+        <label className="block">
+          <span className={LABEL}>Sale starts</span>
+          <input required type="date" value={form.sale_from} onChange={e => set('sale_from', e.target.value)} className={INPUT} />
+        </label>
+        <label className="block">
+          <span className={LABEL}>Last day of the sale</span>
+          <input required type="date" min={form.sale_from} value={form.sale_until} onChange={e => set('sale_until', e.target.value)} className={INPUT} />
+        </label>
+      </div>
+      {!lower && <p className="admin-note-in text-sm font-semibold text-danger">The sale price has to be lower than the price.</p>}
+    </div>
+  );
+}
+
+/** Only what changed (so an edit never overwrites something it didn't touch). A changed sale sends all its fields. */
+function changedFields(product: AdminProduct, products: AdminProduct[], fields: Form & { original?: string }) {
+  const before = formOf(product, products);
   const out: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(fields)) {
     if (key === 'original' || before[key as keyof Form] !== value) out[key] = value;
   }
+  const saleChanged = before.sale_price_aed !== fields.sale_price_aed || (fields.sale_price_aed !== '' && SALE_KEYS.some(k => before[k] !== fields[k]));
+  for (const k of SALE_KEYS) delete out[k];
+  if (saleChanged) for (const k of SALE_KEYS) out[k] = fields[k];
   return out;
 }

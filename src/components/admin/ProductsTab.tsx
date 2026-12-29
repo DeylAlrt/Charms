@@ -6,6 +6,7 @@ import type { AdminProduct } from '../../lib/adminProducts';
 import { api, INPUT, Note, PRIMARY, chip, money, useCanEdit } from './adminUi';
 import ProductEditor from './ProductEditor';
 import { necklaceSoldOutText } from './NecklaceStock';
+import { daysAfter, firstDayOf, lastDayOf, saleOf, shortDay, today } from '../../lib/adminSale';
 
 const PAGES = [
   { id: '', label: 'All' },
@@ -97,7 +98,7 @@ export default function ProductsTab() {
   const sectionSaved = (updated: AdminProduct[], section: string) => {
     const byId = new Map(updated.map(p => [p.id, p]));
     setProducts(list => list?.map(p => byId.get(p.id) ?? p) ?? null);
-    setNote({ text: `All ${updated.length} in “${section}” now cost ${money(updated[0].price_aed)}. The sites show it within a minute.`, type: 'ok' });
+    setNote({ text: `Saved all ${updated.length} in “${section}”: ${priceText(updated)}. The sites show it within a minute.`, type: 'ok' });
   };
 
   const quickSet = async (p: AdminProduct, fields: Partial<AdminProduct>) => {
@@ -375,7 +376,7 @@ function Section({ section, list, all, open, onToggle, canEdit, selected, saving
           </span>
         </button>
         {canEdit
-          ? <div className={`${open ? 'flex' : 'hidden'} sm:flex basis-full sm:basis-auto justify-end`}><SectionPrice section={section} all={all} onSaved={onSectionSaved} /></div>
+          ? <div className={`${open ? 'flex' : 'hidden'} sm:flex basis-full sm:basis-auto has-[form]:basis-full justify-end`}><SectionPrice section={section} all={all} onSaved={onSectionSaved} /></div>
           : <span className="hidden sm:block text-sm text-muted tabular-nums">{priceText(all)}</span>}
       </div>
 
@@ -410,15 +411,31 @@ function Section({ section, list, all, open, onToggle, canEdit, selected, saving
 
 const priceText = (all: AdminProduct[]) => {
   const prices = [...new Set(all.map(p => p.price_aed))];
-  return prices.length === 1 ? money(prices[0]) : 'Mixed prices';
+  const sales = [...new Set(all.map(p => saleOf(p)?.price ?? null))];
+  const price = prices.length === 1 ? money(prices[0]) : 'Mixed prices';
+  if (sales.length === 1 && sales[0] === null) return price;
+  if (sales.length === 1) return `${price} → ${money(sales[0])} on sale`;
+  return `${price}, some on sale`;
 };
+
+/** A product's price, and its sale (on now, or coming) with the old price crossed out. */
+function Price({ p }: { p: AdminProduct }) {
+  const sale = saleOf(p);
+  if (!sale) return <>{money(p.price_aed)}</>;
+  return (
+    <span className="admin-note-in inline-flex flex-wrap items-baseline gap-x-1.5">
+      <s className="text-muted">{Number(p.price_aed).toFixed(2)}</s>
+      <span className="font-semibold text-[#c2306f]">{money(sale.price)}</span>
+      <span className="basis-full text-xs font-medium text-[#c2306f]">{sale.started ? `Sale until ${shortDay(sale.until)}` : `Sale ${shortDay(sale.from)} – ${shortDay(sale.until)}`}</span>
+    </span>
+  );
+}
 
 function Row({ p, index, list, animate, canEdit, ticked, busy, onTick, onQuickSet, onEdit }: {
   p: AdminProduct; index: number; list: AdminProduct[]; animate: boolean; canEdit: boolean; ticked: boolean; busy: boolean;
   onTick: SectionProps['onTick']; onQuickSet: SectionProps['onQuickSet']; onEdit: SectionProps['onEdit'];
 }) {
   const necklace = p.category === 'necklaces' ? necklaceSoldOutText(p.sold_out_options) : null;
-  const noPicture = p.builder_category && !p.has_picture;
 
   return (
     <li
@@ -434,11 +451,10 @@ function Row({ p, index, list, animate, canEdit, ticked, busy, onTick, onQuickSe
         {canEdit
           ? <button onClick={() => onEdit(p)} className="block max-w-full text-left text-[15px] sm:text-base font-semibold leading-snug text-navy hover:text-accent-blue hover:underline underline-offset-2 decoration-accent-blue/40 focus-visible:outline-none focus-visible:underline">{p.name}</button>
           : <p className="font-semibold leading-snug text-navy">{p.name}</p>}
-        <p className="text-sm text-muted tabular-nums sm:hidden">{money(p.price_aed)}</p>
-        {noPicture && <p className="text-xs font-semibold text-[#9a5f0c]">No bracelet picture</p>}
+        <p className="text-sm text-muted tabular-nums sm:hidden"><Price p={p} /></p>
         {necklace && <p className="text-xs font-semibold text-danger">{necklace}</p>}
       </div>
-      <span className="hidden sm:block text-sm text-navy tabular-nums">{money(p.price_aed)}</span>
+      <span className="hidden sm:block text-sm text-navy tabular-nums"><Price p={p} /></span>
       <span className="grid place-items-center">
         <Switch on={p.sold_out} tone="danger" disabled={!canEdit || busy} label={`Sold out: ${p.name}`} onChange={on => onQuickSet(p, { sold_out: on })} />
       </span>
@@ -515,26 +531,52 @@ function BulkBar({ count, busy, onSet, onClear }: {
 }
 
 /**
- * "Price for all" in a section's header: one price for every product in the
- * section. Single products can still be changed with Edit.
+ * "Price for all" in a section's header: one price and/or one sale for every
+ * product in the section. Single products can still be changed with Edit.
  */
 function SectionPrice({ section, all, onSaved }: { section: string; all: AdminProduct[]; onSaved: (updated: AdminProduct[], section: string) => void }) {
   const prices = [...new Set(all.map(p => p.price_aed))];
+  const sales = [...new Set(all.map(p => saleOf(p)?.price ?? null))];
   const [open, setOpen] = useState(false);
   const [price, setPrice] = useState('');
+  const [sale, setSale] = useState('');
+  const [from, setFrom] = useState('');
+  const [until, setUntil] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const start = () => { setPrice(prices.length === 1 ? String(prices[0]) : ''); setError(null); setOpen(true); };
+  const start = () => {
+    setPrice(prices.length === 1 ? String(prices[0]) : '');
+    setSale(sales.length === 1 && sales[0] !== null ? String(sales[0]) : '');
+    // The section's own sale days, else the sale on in the shop, else this week
+    const withSale = all.find(p => saleOf(p));
+    setFrom(withSale?.sale_starts_at ? firstDayOf(withSale.sale_starts_at) : today());
+    setUntil(withSale?.sale_ends_at ? lastDayOf(withSale.sale_ends_at) : daysAfter(today(), 6));
+    setError(null);
+    setOpen(true);
+  };
 
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
-    const n = Number(price);
-    if (price.trim() === '' || !Number.isFinite(n) || n < 0) return setError('Please enter a price (0 or more).');
-    if (!confirm(`Set all ${all.length} in “${section}” to ${money(n)}?`)) return;
+    const n = Number(price), s = Number(sale);
+    if (price.trim() !== '' && (!Number.isFinite(n) || n < 0)) return setError('Please enter a price (0 or more), or leave it empty to keep each one’s price.');
+    if (sale.trim() !== '' && (!Number.isFinite(s) || s < 0)) return setError('Please enter a sale price (0 or more), or leave it empty for no sale.');
+    if (sale.trim() !== '' && price.trim() !== '' && !(s < n)) return setError('The sale price has to be lower than the price.');
+    if (sale.trim() !== '' && (!from || !until || until < from)) return setError('Please pick the sale’s first and last day.');
+    const hadSale = sales.some(x => x !== null);
+    const what = [
+      price.trim() !== '' && `cost ${money(n)}`,
+      sale.trim() !== '' ? `go on sale for ${money(s)} from ${shortDay(from)} to the end of ${shortDay(until)}` : hadSale && 'have no sale',
+    ].filter(Boolean).join(' and ');
+    if (!what) return setError('Nothing to change.');
+    if (!confirm(`All ${all.length} in “${section}” will ${what}. Go ahead?`)) return;
     setBusy(true);
     setError(null);
-    const d = await api('POST', '/api/admin/products/section-price', { section, price_aed: n });
+    const d = await api('POST', '/api/admin/products/section-price', {
+      section,
+      ...(price.trim() !== '' ? { price_aed: n } : {}),
+      ...(sale.trim() !== '' ? { sale_price_aed: s, sale_from: from, sale_until: until } : hadSale ? { sale_price_aed: '' } : {}),
+    });
     setBusy(false);
     if (!d.success) return setError(d.error ?? 'Could not save. Please try again.');
     setOpen(false);
@@ -550,20 +592,37 @@ function SectionPrice({ section, all, onSaved }: { section: string; all: AdminPr
     );
   }
 
+  const small = 'min-h-9 px-2.5 border-2 border-navy/25 rounded-lg text-base text-navy outline-none focus:border-accent-blue bg-white';
   return (
-    <form onSubmit={save} className="admin-note-in flex flex-wrap items-center gap-2 text-sm">
+    <form onSubmit={save} className="admin-note-in w-full flex flex-wrap items-center justify-end gap-x-3 gap-y-2 pt-1 text-sm">
       <label className="flex items-center gap-2 font-semibold text-navy">
         All {all.length} for
         <input
           autoFocus type="number" inputMode="decimal" min="0" step="0.01" value={price} onChange={e => setPrice(e.target.value)}
-          className="w-24 min-h-9 px-2.5 border-2 border-navy/25 rounded-lg text-base text-navy outline-none focus:border-accent-blue bg-white"
-          aria-label={`Price for every product in ${section}`}
+          placeholder="keep" className={`w-24 ${small}`} aria-label={`Price for every product in ${section} (empty keeps each one’s price)`}
         />
         AED
       </label>
-      <button type="submit" disabled={busy} className="min-h-9 px-4 rounded-full bg-navy text-white font-bold hover:bg-pastel-blue hover:text-navy disabled:opacity-60">{busy ? 'Saving…' : 'Save'}</button>
-      <button type="button" disabled={busy} onClick={() => setOpen(false)} className="min-h-9 px-3 rounded-full font-semibold text-navy hover:bg-sky-tint-light">Cancel</button>
-      {error && <p role="alert" className="basis-full text-danger font-medium">{error}</p>}
+      <label className="flex items-center gap-2 font-semibold text-navy">
+        Sale
+        <input
+          type="number" inputMode="decimal" min="0" step="0.01" value={sale} onChange={e => setSale(e.target.value)}
+          placeholder="none" className={`w-24 ${small}`} aria-label={`Sale price for every product in ${section} (empty = no sale)`}
+        />
+        AED
+      </label>
+      {sale.trim() !== '' && (
+        <span className="admin-note-in flex items-center gap-2 font-semibold text-navy">
+          <input type="date" value={from} onChange={e => setFrom(e.target.value)} className={`w-[9.5rem] ${small}`} aria-label="Sale starts" />
+          to
+          <input type="date" min={from} value={until} onChange={e => setUntil(e.target.value)} className={`w-[9.5rem] ${small}`} aria-label="Last day of the sale" />
+        </span>
+      )}
+      <span className="flex items-center gap-1">
+        <button type="submit" disabled={busy} className="min-h-9 px-4 rounded-full bg-navy text-white font-bold hover:bg-pastel-blue hover:text-navy disabled:opacity-60">{busy ? 'Saving…' : 'Save'}</button>
+        <button type="button" disabled={busy} onClick={() => setOpen(false)} className="min-h-9 px-3 rounded-full font-semibold text-navy hover:bg-sky-tint-light">Cancel</button>
+      </span>
+      {error && <p role="alert" className="basis-full text-right text-danger font-medium">{error}</p>}
     </form>
   );
 }

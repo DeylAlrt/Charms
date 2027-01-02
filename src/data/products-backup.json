@@ -1,5 +1,5 @@
 {
- "savedAt": "2026-12-31T08:48:35.981Z",
+ "savedAt": "2027-01-02T08:40:55.211Z",
  "products": [
   {
    "id": "774185b7-c67d-4137-99c7-6e0cd4f36d93",
@@ -401,31 +401,6 @@
    "sale_ends_at": null
   },
   {
-   "id": "d9c24b9b-103e-4b93-8c41-027202950a21",
-   "name": "Frog",
-   "category": "links",
-   "section": "Animals",
-   "builder_category": "Animals",
-   "kind": "charm",
-   "metal": "silver",
-   "price_aed": 9.99,
-   "image_path": "Animal Links/Animal_Premium_Links (1).png",
-   "image_url": null,
-   "sold_out": false,
-   "sort_order": 10,
-   "picture": {
-    "h": 202,
-    "w": 230,
-    "x": 12,
-    "y": 8,
-    "lh": 186
-   },
-   "sold_out_options": {},
-   "sale_price_aed": 6.99,
-   "sale_starts_at": "2026-12-27T20:00:00+00:00",
-   "sale_ends_at": "2027-01-08T20:00:00+00:00"
-  },
-  {
    "id": "a0e778fe-55d3-4a15-9668-8e9ce8218ae8",
    "name": "Golden Retriever",
    "category": "links",
@@ -661,7 +636,7 @@
    "price_aed": 9.99,
    "image_path": "Car Links/Cars_Premium_Charms (2).png",
    "image_url": null,
-   "sold_out": false,
+   "sold_out": true,
    "sort_order": 20,
    "picture": {
     "h": 194,
@@ -869,6 +844,31 @@
     "x": 15,
     "y": 8,
     "lh": 187
+   },
+   "sold_out_options": {},
+   "sale_price_aed": 6.99,
+   "sale_starts_at": "2026-12-27T20:00:00+00:00",
+   "sale_ends_at": "2027-01-08T20:00:00+00:00"
+  },
+  {
+   "id": "d9c24b9b-103e-4b93-8c41-027202950a21",
+   "name": "Keroppi",
+   "category": "links",
+   "section": "Characters",
+   "builder_category": "Animals",
+   "kind": "charm",
+   "metal": "silver",
+   "price_aed": 9.99,
+   "image_path": "Animal Links/Animal_Premium_Links (1).png",
+   "image_url": null,
+   "sold_out": false,
+   "sort_order": 10,
+   "picture": {
+    "h": 202,
+    "w": 230,
+    "x": 12,
+    "y": 8,
+    "lh": 186
    },
    "sold_out_options": {},
    "sale_price_aed": 6.99,
@@ -1186,7 +1186,7 @@
    "price_aed": 9.99,
    "image_path": "Character Links/Character_Premium_Charms  (15).png",
    "image_url": null,
-   "sold_out": false,
+   "sold_out": true,
    "sort_order": 150,
    "picture": {
     "h": 197,
@@ -1399,31 +1399,6 @@
    "sale_price_aed": 6.99,
    "sale_starts_at": "2026-12-27T20:00:00+00:00",
    "sale_ends_at": "2027-01-08T20:00:00+00:00"
-  },
-  {
-   "id": "187db824-b838-495d-9ff9-56b4c67db7c2",
-   "name": "Hello Kitty Spider-man",
-   "category": "links",
-   "section": "Characters",
-   "builder_category": "Characters",
-   "kind": "charm",
-   "metal": "silver",
-   "price_aed": 9.99,
-   "image_path": "Characters/Hello Kitty Spider-man 301a01.webp",
-   "image_url": null,
-   "sold_out": false,
-   "sort_order": 231,
-   "picture": {
-    "h": 182,
-    "w": 212,
-    "x": 4,
-    "y": 8,
-    "lh": 165
-   },
-   "sold_out_options": {},
-   "sale_price_aed": null,
-   "sale_starts_at": null,
-   "sale_ends_at": null
   },
   {
    "id": "1113e9b3-9fdb-4c21-80e9-14297cbb8e65",
@@ -8504,7 +8479,7 @@
    "price_aed": 9.99,
    "image_path": "Premium Links/Premium_Silver_Links (37).png",
    "image_url": null,
-   "sold_out": false,
+   "sold_out": true,
    "sort_order": 370,
    "picture": {
     "h": 191,
@@ -8529,7 +8504,7 @@
    "price_aed": 9.99,
    "image_path": "Premium Links/Premium_Silver_Links (38).png",
    "image_url": null,
-   "sold_out": false,
+   "sold_out": true,
    "sort_order": 380,
    "picture": {
     "h": 193,
